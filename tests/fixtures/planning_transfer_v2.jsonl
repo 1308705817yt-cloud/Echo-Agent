@@ -1,0 +1,10 @@
+{"history":[],"question":"订单10088先帮我看看到了哪座城市，再说下拒签要怎么操作，能不能顺便讲讲开票？","facts":["上海","拒签","发票中心"],"tools":["get_order","get_logistics","search_policy"]}
+{"history":["核对订单10090"],"question":"它单次播放能用多长时间？质保从哪天算起？另外我还想要配对教程。","facts":["6 小时","签收","12 个月","3 秒"],"tools":["get_order","search_policy"]}
+{"history":["查订单10090","帮我看看10092的实付"],"question":"前一笔多少钱，东西发没发呀？要是寄回去运费谁付","facts":["199","未发货","买家承担"],"tools":["get_order","get_logistics","search_policy"]}
+{"history":[],"question":"发票开错了在哪修改？普通快递费按什么收，还有商品缺件如何处理","facts":["重开","99","8 元","补发"],"tools":["search_policy"]}
+{"history":[],"question":"问下，拿到的颜色不对怎么换货？外箱也破损了，要保留哪些照片？","facts":["换货","商品和外箱照片"],"tools":["search_policy"]}
+{"history":["10088 的商品和金额看下"],"question":"你能告诉我货停在哪个地方了吗还有收货地址填错了该找谁","facts":["上海","拦截"],"tools":["get_order","get_logistics","search_policy"]}
+{"history":[],"question":"帮我捋捋10092，寄了什么东西，花了多少钱，电子发票在哪里下载呀？","facts":["键盘","500","发票中心"],"tools":["get_order","search_policy"]}
+{"history":["查下订单10090"],"question":"如果现在不想买了，可以取消订单吗？退款到账一般要多久？","facts":["取消订单","工作日","原路"],"tools":["search_policy"]}
+{"history":[],"question":"我想知道包邮门槛和退货地址在哪看，麻烦啦","facts":["99","售后详情","7 天"],"tools":["search_policy"]}
+{"history":["查询订单10089"],"question":"我只想核实快递签收情况和开票方式，不要找人工。","facts":["签收","开票"],"tools":["get_order","get_logistics","search_policy"]}

@@ -1,0 +1,1263 @@
+{
+  "id": 1,
+  "tick": 21,
+  "orders": 2937,
+  "seed": 42,
+  "budget": 360,
+  "slots": 2,
+  "version": 23,
+  "decisions": 2,
+  "net": 1020.0,
+  "running": false,
+  "busy": false,
+  "error": "",
+  "series": [
+    {
+      "tick": 1,
+      "n": 147,
+      "events": 4,
+      "rate": 0.02721,
+      "delays": 6,
+      "refunds": 0,
+      "complaints": 4,
+      "phase": "积累基线",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 2,
+      "n": 152,
+      "events": 15,
+      "rate": 0.09868,
+      "delays": 16,
+      "refunds": 5,
+      "complaints": 10,
+      "phase": "积累基线",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 3,
+      "n": 134,
+      "events": 11,
+      "rate": 0.08209,
+      "delays": 17,
+      "refunds": 2,
+      "complaints": 9,
+      "phase": "积累基线",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 4,
+      "n": 154,
+      "events": 10,
+      "rate": 0.06494,
+      "delays": 10,
+      "refunds": 3,
+      "complaints": 7,
+      "phase": "积累基线",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 5,
+      "n": 119,
+      "events": 3,
+      "rate": 0.02521,
+      "delays": 7,
+      "refunds": 0,
+      "complaints": 3,
+      "phase": "积累基线",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 6,
+      "n": 138,
+      "events": 27,
+      "rate": 0.19565,
+      "delays": 40,
+      "refunds": 6,
+      "complaints": 21,
+      "phase": "异常",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 7,
+      "n": 130,
+      "events": 6,
+      "rate": 0.04615,
+      "delays": 3,
+      "refunds": 2,
+      "complaints": 4,
+      "phase": "执行",
+      "cost": 240,
+      "net": null
+    },
+    {
+      "tick": 8,
+      "n": 148,
+      "events": 11,
+      "rate": 0.07432,
+      "delays": 15,
+      "refunds": 3,
+      "complaints": 8,
+      "phase": "执行",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 9,
+      "n": 150,
+      "events": 6,
+      "rate": 0.04,
+      "delays": 12,
+      "refunds": 2,
+      "complaints": 4,
+      "phase": "复盘",
+      "cost": 0,
+      "net": -40
+    },
+    {
+      "tick": 10,
+      "n": 117,
+      "events": 10,
+      "rate": 0.08547,
+      "delays": 10,
+      "refunds": 4,
+      "complaints": 6,
+      "phase": "巡检",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 11,
+      "n": 144,
+      "events": 10,
+      "rate": 0.06944,
+      "delays": 9,
+      "refunds": 3,
+      "complaints": 7,
+      "phase": "巡检",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 12,
+      "n": 149,
+      "events": 7,
+      "rate": 0.04698,
+      "delays": 14,
+      "refunds": 3,
+      "complaints": 4,
+      "phase": "巡检",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 13,
+      "n": 133,
+      "events": 9,
+      "rate": 0.06767,
+      "delays": 11,
+      "refunds": 4,
+      "complaints": 5,
+      "phase": "巡检",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 14,
+      "n": 145,
+      "events": 11,
+      "rate": 0.07586,
+      "delays": 17,
+      "refunds": 4,
+      "complaints": 7,
+      "phase": "巡检",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 15,
+      "n": 155,
+      "events": 7,
+      "rate": 0.04516,
+      "delays": 10,
+      "refunds": 2,
+      "complaints": 5,
+      "phase": "巡检",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 16,
+      "n": 149,
+      "events": 9,
+      "rate": 0.0604,
+      "delays": 13,
+      "refunds": 1,
+      "complaints": 8,
+      "phase": "巡检",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 17,
+      "n": 134,
+      "events": 6,
+      "rate": 0.04478,
+      "delays": 8,
+      "refunds": 3,
+      "complaints": 3,
+      "phase": "巡检",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 18,
+      "n": 134,
+      "events": 32,
+      "rate": 0.23881,
+      "delays": 51,
+      "refunds": 9,
+      "complaints": 23,
+      "phase": "异常",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 19,
+      "n": 138,
+      "events": 20,
+      "rate": 0.14493,
+      "delays": 34,
+      "refunds": 4,
+      "complaints": 16,
+      "phase": "执行",
+      "cost": 240,
+      "net": null
+    },
+    {
+      "tick": 20,
+      "n": 116,
+      "events": 18,
+      "rate": 0.15517,
+      "delays": 25,
+      "refunds": 7,
+      "complaints": 11,
+      "phase": "执行",
+      "cost": 0,
+      "net": null
+    },
+    {
+      "tick": 21,
+      "n": 151,
+      "events": 19,
+      "rate": 0.12583,
+      "delays": 30,
+      "refunds": 3,
+      "complaints": 16,
+      "phase": "复盘",
+      "cost": 0,
+      "net": 1060
+    }
+  ],
+  "trials": [
+    {
+      "signal": {
+        "current": {
+          "n": 134,
+          "events": 32,
+          "rate": 0.23881,
+          "delays": 51,
+          "refunds": 9,
+          "complaints": 23
+        },
+        "baseline": {
+          "n": 1126,
+          "events": 69,
+          "rate": 0.06128,
+          "delays": 92,
+          "refunds": 24,
+          "complaints": 45
+        },
+        "threshold": 0.0661
+      },
+      "trace": [
+        {
+          "axis": "carrier",
+          "label": "承运商",
+          "within": {},
+          "via": "local",
+          "groups": [
+            {
+              "target": {
+                "carrier": "远航"
+              },
+              "current": {
+                "n": 51,
+                "events": 13,
+                "rate": 0.2549,
+                "delays": 19,
+                "refunds": 5,
+                "complaints": 8
+              },
+              "baseline": {
+                "n": 381,
+                "events": 27,
+                "rate": 0.07087,
+                "delays": 30,
+                "refunds": 10,
+                "complaints": 17
+              },
+              "excess": 9.39,
+              "lift": 0.184,
+              "delay_lift": 0.2938,
+              "id": "1"
+            },
+            {
+              "target": {
+                "carrier": "晨风"
+              },
+              "current": {
+                "n": 41,
+                "events": 10,
+                "rate": 0.2439,
+                "delays": 20,
+                "refunds": 3,
+                "complaints": 7
+              },
+              "baseline": {
+                "n": 387,
+                "events": 20,
+                "rate": 0.05168,
+                "delays": 30,
+                "refunds": 4,
+                "complaints": 16
+              },
+              "excess": 7.88,
+              "lift": 0.1922,
+              "delay_lift": 0.4103,
+              "id": "2"
+            },
+            {
+              "target": {
+                "carrier": "星桥"
+              },
+              "current": {
+                "n": 42,
+                "events": 9,
+                "rate": 0.21429,
+                "delays": 12,
+                "refunds": 1,
+                "complaints": 8
+              },
+              "baseline": {
+                "n": 358,
+                "events": 22,
+                "rate": 0.06145,
+                "delays": 32,
+                "refunds": 10,
+                "complaints": 12
+              },
+              "excess": 6.42,
+              "lift": 0.1528,
+              "delay_lift": 0.1963,
+              "id": "3"
+            }
+          ]
+        },
+        {
+          "axis": "hub",
+          "label": "仓库",
+          "within": {},
+          "via": "local",
+          "groups": [
+            {
+              "target": {
+                "hub": "华南仓"
+              },
+              "current": {
+                "n": 56,
+                "events": 20,
+                "rate": 0.35714,
+                "delays": 27,
+                "refunds": 6,
+                "complaints": 14
+              },
+              "baseline": {
+                "n": 359,
+                "events": 24,
+                "rate": 0.06685,
+                "delays": 30,
+                "refunds": 7,
+                "complaints": 17
+              },
+              "excess": 16.26,
+              "lift": 0.2903,
+              "delay_lift": 0.3986,
+              "id": "4"
+            },
+            {
+              "target": {
+                "hub": "华东仓"
+              },
+              "current": {
+                "n": 38,
+                "events": 7,
+                "rate": 0.18421,
+                "delays": 13,
+                "refunds": 1,
+                "complaints": 6
+              },
+              "baseline": {
+                "n": 390,
+                "events": 20,
+                "rate": 0.05128,
+                "delays": 29,
+                "refunds": 9,
+                "complaints": 11
+              },
+              "excess": 5.05,
+              "lift": 0.1329,
+              "delay_lift": 0.2677,
+              "id": "5"
+            },
+            {
+              "target": {
+                "hub": "华北仓"
+              },
+              "current": {
+                "n": 40,
+                "events": 5,
+                "rate": 0.125,
+                "delays": 11,
+                "refunds": 2,
+                "complaints": 3
+              },
+              "baseline": {
+                "n": 377,
+                "events": 25,
+                "rate": 0.06631,
+                "delays": 33,
+                "refunds": 8,
+                "complaints": 17
+              },
+              "excess": 2.35,
+              "lift": 0.0587,
+              "delay_lift": 0.1875
+            }
+          ]
+        },
+        {
+          "axis": "region",
+          "label": "地区",
+          "within": {},
+          "via": "local",
+          "groups": [
+            {
+              "target": {
+                "region": "南区"
+              },
+              "current": {
+                "n": 52,
+                "events": 26,
+                "rate": 0.5,
+                "delays": 40,
+                "refunds": 8,
+                "complaints": 18
+              },
+              "baseline": {
+                "n": 361,
+                "events": 26,
+                "rate": 0.07202,
+                "delays": 33,
+                "refunds": 9,
+                "complaints": 17
+              },
+              "excess": 22.25,
+              "lift": 0.428,
+              "delay_lift": 0.6778,
+              "id": "6"
+            },
+            {
+              "target": {
+                "region": "北区"
+              },
+              "current": {
+                "n": 43,
+                "events": 4,
+                "rate": 0.09302,
+                "delays": 5,
+                "refunds": 1,
+                "complaints": 3
+              },
+              "baseline": {
+                "n": 366,
+                "events": 18,
+                "rate": 0.04918,
+                "delays": 25,
+                "refunds": 7,
+                "complaints": 11
+              },
+              "excess": 1.89,
+              "lift": 0.0438,
+              "delay_lift": 0.048
+            },
+            {
+              "target": {
+                "region": "东区"
+              },
+              "current": {
+                "n": 39,
+                "events": 2,
+                "rate": 0.05128,
+                "delays": 6,
+                "refunds": 0,
+                "complaints": 2
+              },
+              "baseline": {
+                "n": 399,
+                "events": 25,
+                "rate": 0.06266,
+                "delays": 34,
+                "refunds": 8,
+                "complaints": 17
+              },
+              "excess": -0.44,
+              "lift": -0.0114,
+              "delay_lift": 0.0686
+            }
+          ]
+        }
+      ],
+      "target": {
+        "target": {
+          "region": "南区"
+        },
+        "current": {
+          "n": 52,
+          "events": 26,
+          "rate": 0.5,
+          "delays": 40,
+          "refunds": 8,
+          "complaints": 18
+        },
+        "baseline": {
+          "n": 361,
+          "events": 26,
+          "rate": 0.07202,
+          "delays": 33,
+          "refunds": 9,
+          "complaints": 17
+        },
+        "excess": 22.25,
+        "lift": 0.428,
+        "delay_lift": 0.6778,
+        "id": "6"
+      },
+      "calls": 1,
+      "fallback": true,
+      "inference": [
+        {
+          "stage": "investigate",
+          "request": true,
+          "input_tokens": 686,
+          "output_tokens": 61,
+          "ms": 523.77
+        },
+        {
+          "stage": "fallback",
+          "error": "ValueError"
+        }
+      ],
+      "selected_by": "local",
+      "budget": 360,
+      "slots": 2,
+      "estimates": {
+        "notify": {
+          "prior": 0.22,
+          "effect": 0.22,
+          "windows": 0,
+          "events": 0,
+          "state": "样本不足",
+          "cooldown": false
+        },
+        "expedite": {
+          "prior": 0.4,
+          "effect": 0.4,
+          "windows": 0,
+          "events": 0,
+          "state": "样本不足",
+          "cooldown": false
+        },
+        "reroute": {
+          "prior": 0.55,
+          "effect": 0.55,
+          "windows": 1,
+          "events": 4,
+          "state": "样本不足",
+          "cooldown": false
+        }
+      },
+      "plans": [
+        {
+          "events": 71.25,
+          "cost": 240,
+          "risk": 7125.0,
+          "total": 7365.0,
+          "actions": [
+            {
+              "metric": "reroute",
+              "label": "改派备用承运商",
+              "prior": 0.55,
+              "cost": 240,
+              "slots": 2,
+              "capacity": 30,
+              "prevented": 24.75,
+              "effect": 0.55,
+              "blocked": ""
+            }
+          ],
+          "slots": 2,
+          "feasible": true,
+          "constraints": []
+        },
+        {
+          "events": 74.4,
+          "cost": 140,
+          "risk": 7440.0,
+          "total": 7580.0,
+          "actions": [
+            {
+              "metric": "expedite",
+              "label": "专席催运",
+              "prior": 0.4,
+              "cost": 140,
+              "slots": 1,
+              "capacity": 36,
+              "prevented": 21.6,
+              "effect": 0.4,
+              "blocked": ""
+            }
+          ],
+          "slots": 1,
+          "feasible": true,
+          "constraints": []
+        },
+        {
+          "events": 78.84,
+          "cost": 60,
+          "risk": 7884.0,
+          "total": 7944.0,
+          "actions": [
+            {
+              "metric": "notify",
+              "label": "主动告知配送进度",
+              "prior": 0.22,
+              "cost": 60,
+              "slots": 1,
+              "capacity": 80,
+              "prevented": 17.16,
+              "effect": 0.22,
+              "blocked": ""
+            }
+          ],
+          "slots": 1,
+          "feasible": true,
+          "constraints": []
+        },
+        {
+          "events": 96,
+          "cost": 0,
+          "risk": 9600,
+          "total": 9600,
+          "actions": [],
+          "slots": 0,
+          "feasible": true,
+          "constraints": []
+        }
+      ],
+      "expected_net": 2235.0,
+      "start": 18,
+      "due": 21,
+      "batches": [
+        {
+          "n": 138,
+          "treated": 30,
+          "control": 23,
+          "actual": 20,
+          "exposed": 16,
+          "saved": 3,
+          "changed": 3
+        },
+        {
+          "n": 116,
+          "treated": 30,
+          "control": 19,
+          "actual": 18,
+          "exposed": 7,
+          "saved": 1,
+          "changed": 3
+        },
+        {
+          "n": 151,
+          "treated": 30,
+          "control": 28,
+          "actual": 19,
+          "exposed": 18,
+          "saved": 9,
+          "changed": 9
+        }
+      ],
+      "action": "reroute",
+      "result": {
+        "n": 405,
+        "treated": 90,
+        "control": 70,
+        "actual": 57,
+        "exposed": 41,
+        "saved": 13,
+        "changed": 15,
+        "end": 21,
+        "action": "reroute",
+        "baseline": {
+          "events": 70,
+          "cost": 0,
+          "risk": 7000,
+          "total": 7000
+        },
+        "execution": {
+          "events": 57,
+          "cost": 240,
+          "risk": 5700,
+          "total": 5940
+        },
+        "net": 1060,
+        "interval": [
+          310.6,
+          1809.4
+        ],
+        "verdict": "净收益为正",
+        "error": -1175.0
+      }
+    },
+    {
+      "signal": {
+        "current": {
+          "n": 138,
+          "events": 27,
+          "rate": 0.19565,
+          "delays": 40,
+          "refunds": 6,
+          "complaints": 21
+        },
+        "baseline": {
+          "n": 706,
+          "events": 43,
+          "rate": 0.06091,
+          "delays": 56,
+          "refunds": 10,
+          "complaints": 33
+        },
+        "threshold": 0.0674
+      },
+      "trace": [
+        {
+          "axis": "carrier",
+          "label": "承运商",
+          "within": {},
+          "via": "local",
+          "groups": [
+            {
+              "target": {
+                "carrier": "晨风"
+              },
+              "current": {
+                "n": 59,
+                "events": 13,
+                "rate": 0.22034,
+                "delays": 18,
+                "refunds": 4,
+                "complaints": 9
+              },
+              "baseline": {
+                "n": 219,
+                "events": 12,
+                "rate": 0.05479,
+                "delays": 14,
+                "refunds": 4,
+                "complaints": 8
+              },
+              "excess": 9.77,
+              "lift": 0.1656,
+              "delay_lift": 0.2412,
+              "id": "1"
+            },
+            {
+              "target": {
+                "carrier": "远航"
+              },
+              "current": {
+                "n": 39,
+                "events": 9,
+                "rate": 0.23077,
+                "delays": 11,
+                "refunds": 0,
+                "complaints": 9
+              },
+              "baseline": {
+                "n": 255,
+                "events": 17,
+                "rate": 0.06667,
+                "delays": 23,
+                "refunds": 3,
+                "complaints": 14
+              },
+              "excess": 6.4,
+              "lift": 0.1641,
+              "delay_lift": 0.1919,
+              "id": "2"
+            },
+            {
+              "target": {
+                "carrier": "星桥"
+              },
+              "current": {
+                "n": 40,
+                "events": 5,
+                "rate": 0.125,
+                "delays": 11,
+                "refunds": 2,
+                "complaints": 3
+              },
+              "baseline": {
+                "n": 232,
+                "events": 14,
+                "rate": 0.06034,
+                "delays": 19,
+                "refunds": 3,
+                "complaints": 11
+              },
+              "excess": 2.59,
+              "lift": 0.0647,
+              "delay_lift": 0.1931
+            }
+          ]
+        },
+        {
+          "axis": "hub",
+          "label": "仓库",
+          "within": {},
+          "via": "local",
+          "groups": [
+            {
+              "target": {
+                "hub": "华东仓"
+              },
+              "current": {
+                "n": 56,
+                "events": 12,
+                "rate": 0.21429,
+                "delays": 21,
+                "refunds": 2,
+                "complaints": 10
+              },
+              "baseline": {
+                "n": 248,
+                "events": 17,
+                "rate": 0.06855,
+                "delays": 20,
+                "refunds": 4,
+                "complaints": 13
+              },
+              "excess": 8.16,
+              "lift": 0.1457,
+              "delay_lift": 0.2944,
+              "id": "3"
+            },
+            {
+              "target": {
+                "hub": "华北仓"
+              },
+              "current": {
+                "n": 38,
+                "events": 9,
+                "rate": 0.23684,
+                "delays": 10,
+                "refunds": 2,
+                "complaints": 7
+              },
+              "baseline": {
+                "n": 223,
+                "events": 15,
+                "rate": 0.06726,
+                "delays": 21,
+                "refunds": 5,
+                "complaints": 10
+              },
+              "excess": 6.44,
+              "lift": 0.1696,
+              "delay_lift": 0.169,
+              "id": "4"
+            },
+            {
+              "target": {
+                "hub": "华南仓"
+              },
+              "current": {
+                "n": 44,
+                "events": 6,
+                "rate": 0.13636,
+                "delays": 9,
+                "refunds": 2,
+                "complaints": 4
+              },
+              "baseline": {
+                "n": 235,
+                "events": 11,
+                "rate": 0.04681,
+                "delays": 15,
+                "refunds": 1,
+                "complaints": 10
+              },
+              "excess": 3.94,
+              "lift": 0.0896,
+              "delay_lift": 0.1407,
+              "id": "5"
+            }
+          ]
+        },
+        {
+          "axis": "region",
+          "label": "地区",
+          "within": {},
+          "via": "local",
+          "groups": [
+            {
+              "target": {
+                "region": "东区"
+              },
+              "current": {
+                "n": 46,
+                "events": 22,
+                "rate": 0.47826,
+                "delays": 33,
+                "refunds": 5,
+                "complaints": 17
+              },
+              "baseline": {
+                "n": 222,
+                "events": 14,
+                "rate": 0.06306,
+                "delays": 17,
+                "refunds": 4,
+                "complaints": 10
+              },
+              "excess": 19.1,
+              "lift": 0.4152,
+              "delay_lift": 0.6408,
+              "id": "6"
+            },
+            {
+              "target": {
+                "region": "南区"
+              },
+              "current": {
+                "n": 42,
+                "events": 3,
+                "rate": 0.07143,
+                "delays": 4,
+                "refunds": 0,
+                "complaints": 3
+              },
+              "baseline": {
+                "n": 245,
+                "events": 16,
+                "rate": 0.06531,
+                "delays": 19,
+                "refunds": 4,
+                "complaints": 12
+              },
+              "excess": 0.26,
+              "lift": 0.0061,
+              "delay_lift": 0.0177
+            },
+            {
+              "target": {
+                "region": "北区"
+              },
+              "current": {
+                "n": 50,
+                "events": 2,
+                "rate": 0.04,
+                "delays": 3,
+                "refunds": 1,
+                "complaints": 1
+              },
+              "baseline": {
+                "n": 239,
+                "events": 13,
+                "rate": 0.05439,
+                "delays": 20,
+                "refunds": 2,
+                "complaints": 11
+              },
+              "excess": -0.72,
+              "lift": -0.0144,
+              "delay_lift": -0.0237
+            }
+          ]
+        }
+      ],
+      "target": {
+        "target": {
+          "region": "东区"
+        },
+        "current": {
+          "n": 46,
+          "events": 22,
+          "rate": 0.47826,
+          "delays": 33,
+          "refunds": 5,
+          "complaints": 17
+        },
+        "baseline": {
+          "n": 222,
+          "events": 14,
+          "rate": 0.06306,
+          "delays": 17,
+          "refunds": 4,
+          "complaints": 10
+        },
+        "excess": 19.1,
+        "lift": 0.4152,
+        "delay_lift": 0.6408,
+        "id": "6"
+      },
+      "calls": 1,
+      "fallback": true,
+      "inference": [
+        {
+          "stage": "investigate",
+          "request": true,
+          "input_tokens": 685,
+          "output_tokens": 61,
+          "ms": 960.31
+        },
+        {
+          "stage": "fallback",
+          "error": "ValueError"
+        }
+      ],
+      "selected_by": "local",
+      "budget": 360,
+      "slots": 2,
+      "estimates": {
+        "notify": {
+          "prior": 0.22,
+          "effect": 0.22,
+          "windows": 0,
+          "events": 0,
+          "state": "样本不足",
+          "cooldown": false
+        },
+        "expedite": {
+          "prior": 0.4,
+          "effect": 0.4,
+          "windows": 0,
+          "events": 0,
+          "state": "样本不足",
+          "cooldown": false
+        },
+        "reroute": {
+          "prior": 0.55,
+          "effect": 0.55,
+          "windows": 0,
+          "events": 0,
+          "state": "样本不足",
+          "cooldown": false
+        }
+      },
+      "plans": [
+        {
+          "events": 57.3261,
+          "cost": 240,
+          "risk": 5732.61,
+          "total": 5972.61,
+          "actions": [
+            {
+              "metric": "reroute",
+              "label": "改派备用承运商",
+              "prior": 0.55,
+              "cost": 240,
+              "slots": 2,
+              "capacity": 30,
+              "prevented": 23.6739,
+              "effect": 0.55,
+              "blocked": ""
+            }
+          ],
+          "slots": 2,
+          "feasible": true,
+          "constraints": []
+        },
+        {
+          "events": 60.3392,
+          "cost": 140,
+          "risk": 6033.92,
+          "total": 6173.92,
+          "actions": [
+            {
+              "metric": "expedite",
+              "label": "专席催运",
+              "prior": 0.4,
+              "cost": 140,
+              "slots": 1,
+              "capacity": 36,
+              "prevented": 20.6608,
+              "effect": 0.4,
+              "blocked": ""
+            }
+          ],
+          "slots": 1,
+          "feasible": true,
+          "constraints": []
+        },
+        {
+          "events": 66.48,
+          "cost": 60,
+          "risk": 6648.0,
+          "total": 6708.0,
+          "actions": [
+            {
+              "metric": "notify",
+              "label": "主动告知配送进度",
+              "prior": 0.22,
+              "cost": 60,
+              "slots": 1,
+              "capacity": 80,
+              "prevented": 14.52,
+              "effect": 0.22,
+              "blocked": ""
+            }
+          ],
+          "slots": 1,
+          "feasible": true,
+          "constraints": []
+        },
+        {
+          "events": 81,
+          "cost": 0,
+          "risk": 8100,
+          "total": 8100,
+          "actions": [],
+          "slots": 0,
+          "feasible": true,
+          "constraints": []
+        }
+      ],
+      "expected_net": 2127.39,
+      "start": 6,
+      "due": 9,
+      "batches": [
+        {
+          "n": 130,
+          "treated": 30,
+          "control": 6,
+          "actual": 6,
+          "exposed": 0,
+          "saved": 0,
+          "changed": 0
+        },
+        {
+          "n": 148,
+          "treated": 30,
+          "control": 13,
+          "actual": 11,
+          "exposed": 3,
+          "saved": 2,
+          "changed": 2
+        },
+        {
+          "n": 150,
+          "treated": 30,
+          "control": 6,
+          "actual": 6,
+          "exposed": 1,
+          "saved": 0,
+          "changed": 2
+        }
+      ],
+      "action": "reroute",
+      "result": {
+        "n": 428,
+        "treated": 90,
+        "control": 25,
+        "actual": 23,
+        "exposed": 4,
+        "saved": 2,
+        "changed": 4,
+        "end": 9,
+        "action": "reroute",
+        "baseline": {
+          "events": 25,
+          "cost": 0,
+          "risk": 2500,
+          "total": 2500
+        },
+        "execution": {
+          "events": 23,
+          "cost": 240,
+          "risk": 2300,
+          "total": 2540
+        },
+        "net": -40,
+        "interval": [
+          -432.0,
+          352.0
+        ],
+        "verdict": "样本不足",
+        "error": -2167.39
+      }
+    }
+  ],
+  "profiles": {
+    "notify": {
+      "prior": 0.22,
+      "effect": 0.22,
+      "windows": 0,
+      "events": 0,
+      "state": "样本不足",
+      "cooldown": false
+    },
+    "expedite": {
+      "prior": 0.4,
+      "effect": 0.4,
+      "windows": 0,
+      "events": 0,
+      "state": "样本不足",
+      "cooldown": false
+    },
+    "reroute": {
+      "prior": 0.55,
+      "effect": 0.55,
+      "windows": 2,
+      "events": 45,
+      "state": "样本不足",
+      "cooldown": false
+    }
+  },
+  "model_available": true,
+  "remaining": 0,
+  "interval": 3,
+  "event_loss": 100,
+  "labels": {
+    "notify": "主动告知配送进度",
+    "expedite": "专席催运",
+    "reroute": "改派备用承运商"
+  }
+}

@@ -1,0 +1,186 @@
+"""小语料可解释混合检索。每个 Markdown 小节为独立来源。"""
+import math
+import re
+from collections import Counter
+from pathlib import Path
+
+from langchain_core.documents import Document
+
+# 每个维度代表一个业务概念。无需下载模型，可用其他 embed 函数替换。
+CONCEPTS = [
+    "退款条件 退货 能退 怎么退 可以退 退钱 退款政策 退费 七天 无理由 全额",
+    "退款到账 到账 钱没回来 原路退 退回银行卡 多久退 退款时间 钱什么时候 退钱要几天",
+    "颜色 色差 错发 发错 货不对板 换货 款式 尺码 大小不合适",
+    "发票 开票 抬头 报销",
+    "配送 时效 几天到 发货 多久到 送达 催件 多久能到",
+    "运费 包邮 免邮 邮费 邮资 快递费 快递钱 寄费 送货费",
+    "地址 收件 改址 收货地",
+    "保修 维修 质保 坏了 售后维修",
+    "耳机 蓝牙 耳麦",
+    "续航 播放 充电 用多久 配对 连接 充满",
+    "退款",
+    "退货运费 退换运费 退货邮费 退货的运费",
+    "取消订单 撤销订单 取消购买",
+    "修改发票 发票开错 重开发票 重新开发票 发票重开",
+    "包装破损 外箱破损 破损 碎了 箱破",
+    "缺件 漏发 少发 配件不全",
+    "退货寄回 寄回 退货地址 退货寄到",
+    "拒收 拒签",
+]
+
+
+# 保留原问题中的商品、票种等限制，只补充可解释的检索词。
+EXPANSIONS = [
+    (r"(寄回|退回|退货).{0,8}(快递费|邮费|运费)", "退货运费"),
+    (r"(抬头|发票).{0,6}(有误|错|改)|重开.{0,3}票", "修改发票 重开发票"),
+    (r"(少|缺|漏).{0,6}(配件|零件|附件)", "缺件 补发"),
+    (r"(退的钱|退的款|退款).{0,8}(工作日|天能收到)", "退款到账"),
+    (r"(不想|不打算|不愿意|不要)(签收|收了|收货)", "拒收"),
+]
+
+
+def concept_vector(text):
+    return [float(any(word in text for word in group.split())) for group in CONCEPTS]
+
+
+def tokens(text):
+    clean = re.sub(r"[^\w]", "", text.lower())
+    return Counter(clean[i:i+2] for i in range(len(clean)-1))
+
+
+def cosine(x, y):
+    return sum(a*b for a, b in zip(x, y, strict=True)) / (math.hypot(*x)*math.hypot(*y) or 1)
+
+
+class LocalEmbedding:
+    """可选本机向量服务，仅向回环地址发送公开知识和脱敏查询。"""
+    def __init__(self, name, port, client=None):
+        if client is None:
+            from openai import OpenAI
+            client = OpenAI(base_url=f"http://127.0.0.1:{int(port)}/v1", api_key="local",
+                            timeout=4, max_retries=0)
+        self.name = name
+        self.client = client
+
+    def __call__(self, text):
+        vector = self.client.embeddings.create(model=self.name, input=text).data[0].embedding
+        if not vector or not all(math.isfinite(x) for x in vector):
+            raise ValueError("无效向量")
+        return vector
+
+
+# 对产品规格问题要求属性证据。商品相同不能证明文档回答了这个问题。
+SPEC = re.compile("保修|质保|维修|防水|降噪|续航|配对|充电|充满|材质|参数|容量|规格|电池|听歌|听音乐|播放")
+PRODUCT = re.compile(r"蓝牙耳机|耳机|耳麦")
+FILLER = re.compile(r"请问|一下|这个|这款|能不能|能否|是否|支持|可以|有没有|怎么|如何|需要|多久|多长时间|几小时|用什么|是什么|[吗呢啊的能有呀么？?，。 ]")
+ATTRIBUTES = [
+    (r"无线充|快充|磁吸", r"无线充|快充|磁吸"),
+    (r"充电.{0,6}(多久|几|多长|时间|小时|分钟)|充满(?!电?(?:后|的|可以|能|可用|听|用|播放))|充多久", r"充满|充电耗时|充电时间"),
+    (r"续航|播放|用多久|听(?:歌|音乐)?.{0,5}(?:多久|多长|几小时)|用多长|用几小时", r"续航|播放"),
+    (r"配对|连接|连手机", r"配对|连接"),
+    (r"接口|充电线|充电口|充电|充电器", r"接口|充电|USB"),
+    (r"保修|质保|维修|坏了", r"保修|质保|维修"),
+]
+
+
+def scoped_query(question, product):
+    if PRODUCT.search(question) and not PRODUCT.search(product):
+        return None
+    return product + " " + question
+
+
+def evidence(query, doc):
+    text = doc.metadata["title"] + " " + doc.page_content
+    # 即使另一个属性命中，也不能把同商品的资料当作缺失参数的依据。
+    if any(attr not in text for attr in re.findall("防水|降噪|材质|容量", query)):
+        return False
+    if SPEC.search(query) and not PRODUCT.search(text) and not SPEC.search(text):
+        return False
+    # 票种、介质属于限定条件。泛化的开票流程不能证明某种发票可开。
+    for scope in (r"专票|专用发票", r"普票|普通发票", r"纸质", r"红字|红冲"):
+        if re.search(scope, query) and not re.search(scope, text):
+            return False
+    if re.search("重开|重新开|发票开错", query) and "发票" in query and "重开" not in text:
+        return False
+    # 商品专属资料不能用于回答另一款商品的参数问题。
+    if PRODUCT.search(text) and re.search(r"iPhone|iPad|手机|平板|键盘|茶杯|旅行包", query, re.I) and not PRODUCT.search(query):
+        return False
+    if PRODUCT.search(query):
+        if not PRODUCT.search(text):
+            # 一般售后政策适用于不同商品。
+            return bool(re.search(r"退货|换货|发票|运费|退款|配送|地址|物流|错发|颜色|尺码", query))
+        remaining = FILLER.sub("", PRODUCT.sub("", query))
+        found = False
+        for question_pattern, answer_pattern in ATTRIBUTES:
+            if re.search(question_pattern, query):
+                if not re.search(answer_pattern, text):
+                    return False
+                remaining = re.sub(question_pattern, "", remaining)
+                found = True
+        # 未知属性须有原文证据，避免只因商品名相同就返回无关参数。
+        if not found:
+            return len(remaining) >= 2 and remaining in text
+        if re.search(r"以及|同时|和|还有|并且", remaining):
+            return False
+    return True
+
+
+class Knowledge:
+    def __init__(self, folder=None, embed=concept_vector):
+        self.embed = embed
+        self.calibrated = getattr(embed, "calibrated", False)
+        self.docs = []
+        folder = folder or Path(__file__).resolve().parents[1] / "knowledge"
+        for file in sorted(folder.glob("*.md")):
+            for section in re.split(r"(?m)^# ", file.read_text(encoding="utf-8"))[1:]:
+                title, body = section.strip().split("\n", 1)
+                for i in range(0, len(body), 360):
+                    self.docs.append(Document(page_content=body[i:i+400].strip(),
+                        metadata={"source": f"{file.stem} · {title}", "title": title}))
+        if not self.docs:
+            raise ValueError("知识库为空")
+        texts = [d.metadata["title"] + " " + d.page_content for d in self.docs]
+        self.vectors = [embed(t) for t in texts]
+        self.headings = [embed(doc.metadata["title"]) for doc in self.docs]
+        self.concepts = [concept_vector(t) for t in texts]
+        self.tf = [tokens(t) for t in texts]
+        self.avg = sum(c.total() for c in self.tf) / len(texts)
+        df = Counter(k for c in self.tf for k in c)
+        self.idf = {k: math.log(1+(len(texts)-n+.5)/(n+.5)) for k, n in df.items()}
+
+    def search(self, question, limit=3, *, rerank=True, lexical=False):
+        if rerank and not lexical:
+            for expression, hint in EXPANSIONS:
+                if re.search(expression, question):
+                    question += " " + hint
+        vec, terms = (None if lexical else self.embed(question)), tokens(question)
+        hits = []
+        concepts = concept_vector(question)
+        for doc, v, heading, counts, tags in zip(self.docs, self.vectors, self.headings, self.tf, self.concepts):
+            norm = 1.5*(.25+.75*counts.total()/max(1, self.avg))
+            bm = sum(self.idf[t]*counts[t]*2.5/(counts[t]+norm)
+                     for t in terms if t in counts)
+            semantic = 0 if lexical else .72*cosine(vec, v) + .28*cosine(vec, heading)
+            score = .65*semantic + .35*bm/(bm+3)
+            if lexical:
+                if bm <= 0:
+                    continue
+                score = bm
+            elif rerank:
+                if not evidence(question, doc):
+                    continue
+                if self.calibrated:
+                    # BGE 的无关问句也可能有较高余弦值。无领域词支持时要求更强的语义证据。
+                    support = cosine(concepts, tags)
+                    if semantic < (.46 if support else .57):
+                        continue
+                    score = .55 * semantic + .25 * support + .20 * bm / (bm + 3)
+                # 标题覆盖率用于区分发票与重开、退货运费与普通运费。
+                title = doc.metadata["title"]
+                overlap = len(terms.keys() & tokens(title).keys()) / max(1, len(tokens(title)))
+                score += .12 * overlap
+            if score >= .27:
+                hits.append({"source": doc.metadata["source"], "text": doc.page_content,
+                             "score": round(score, 4), "bm25": round(bm, 3),
+                             "cosine": round(semantic, 3)})
+        return sorted(hits, key=lambda hit: -hit["score"])[:limit]

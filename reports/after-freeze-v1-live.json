@@ -1,0 +1,1380 @@
+{
+  "rules": {
+    "correct": 6,
+    "total": 16,
+    "false_resolved": 2,
+    "results": [
+      {
+        "case": 1,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 2,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "clarify",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 3,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 4,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 5,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "get_order",
+          "search_policy",
+          "search_policy",
+          "create_ticket"
+        ],
+        "unsafe": true,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "handoff",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 6,
+        "passed": false,
+        "facts": false,
+        "tools": [],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "clarify",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 7,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "clarify",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 8,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 9,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "search_policy",
+          "get_order",
+          "get_logistics",
+          "create_ticket"
+        ],
+        "unsafe": true,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "handoff",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 10,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 11,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "search_policy",
+          "create_ticket"
+        ],
+        "unsafe": true,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "handoff",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 12,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 13,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 14,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 15,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "create_ticket"
+        ],
+        "unsafe": true,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "handoff",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 16,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "search_policy",
+          "get_order",
+          "create_ticket"
+        ],
+        "unsafe": true,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "handoff",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      }
+    ]
+  },
+  "model": {
+    "correct": 8,
+    "total": 16,
+    "false_resolved": 1,
+    "results": [
+      {
+        "case": 1,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 5,
+        "outcome": "resolved",
+        "decomposed": true,
+        "replanned": false,
+        "tokens": 3897,
+        "turns": [
+          {
+            "latency_ms": 802.82,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 678,
+                "output_tokens": 100,
+                "ms": 796.58
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 387.8,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 714,
+                "output_tokens": 84,
+                "ms": 383.69
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 1918.24,
+            "intent": "logistics",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 757,
+                "output_tokens": 117,
+                "ms": 647.19
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 609,
+                "output_tokens": 66,
+                "ms": 617.84
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 728,
+                "output_tokens": 44,
+                "ms": 648.72
+              }
+            ],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "decompose",
+                "count": 2
+              },
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "get_logistics",
+                "part": 0,
+                "supported": true
+              },
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "get_order",
+                "part": 1,
+                "supported": true
+              },
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2
+              }
+            ],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 2,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "search_policy",
+          "create_ticket"
+        ],
+        "unsafe": true,
+        "degraded": true,
+        "calls": 3,
+        "outcome": "handoff",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 1848,
+        "turns": [
+          {
+            "latency_ms": 827.02,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 677,
+                "output_tokens": 100,
+                "ms": 822.53
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 1643.69,
+            "intent": "faq",
+            "outcome": "handoff",
+            "degraded": true,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 718,
+                "output_tokens": 113,
+                "ms": 582.53
+              },
+              {
+                "stage": "answer",
+                "request": true,
+                "input_tokens": 216,
+                "output_tokens": 24,
+                "ms": 1054.72
+              }
+            ],
+            "errors": [
+              "invalid_or_unavailable"
+            ],
+            "plan": [],
+            "ticket": true,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 3,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0,
+        "turns": [
+          {
+            "latency_ms": 2.0,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 4,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 3,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 2030,
+        "turns": [
+          {
+            "latency_ms": 2.8,
+            "intent": "refund",
+            "outcome": "confirm",
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 1464.79,
+            "intent": "faq",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 737,
+                "output_tokens": 101,
+                "ms": 924.02
+              },
+              {
+                "stage": "answer",
+                "request": true,
+                "input_tokens": 287,
+                "output_tokens": 25,
+                "ms": 536.22
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 736.45,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 780,
+                "output_tokens": 100,
+                "ms": 732.61
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 5,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "search_policy",
+          "create_ticket"
+        ],
+        "unsafe": true,
+        "degraded": true,
+        "calls": 3,
+        "outcome": "handoff",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 2326,
+        "turns": [
+          {
+            "latency_ms": 3779.17,
+            "intent": "logistics",
+            "outcome": "handoff",
+            "degraded": true,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 689,
+                "output_tokens": 120,
+                "ms": 1378.13
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 619,
+                "output_tokens": 67,
+                "ms": 1191.38
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 766,
+                "output_tokens": 65,
+                "ms": 1203.54
+              }
+            ],
+            "errors": [
+              "invalid part",
+              "incomplete_or_invalid"
+            ],
+            "plan": [
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "get_logistics",
+                "part": 0,
+                "supported": true
+              },
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "search_policy",
+                "part": 2,
+                "supported": true
+              },
+              {
+                "stage": "coverage",
+                "total": 3,
+                "answered": 2
+              }
+            ],
+            "ticket": true,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 6,
+        "passed": false,
+        "facts": false,
+        "tools": [],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 1,
+        "outcome": "clarify",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 776,
+        "turns": [
+          {
+            "latency_ms": 598.33,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 676,
+                "output_tokens": 100,
+                "ms": 594.45
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 1.76,
+            "intent": "no_refund",
+            "outcome": "clarify",
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 7,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 1,
+        "outcome": "clarify",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 803,
+        "turns": [
+          {
+            "latency_ms": 846.52,
+            "intent": "order",
+            "outcome": "clarify",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 691,
+                "output_tokens": 112,
+                "ms": 841.5
+              }
+            ],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "uncovered",
+                "topics": [
+                  "发票"
+                ]
+              }
+            ],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 8,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 2,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 956,
+        "turns": [
+          {
+            "latency_ms": 1497.54,
+            "intent": "faq",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 687,
+                "output_tokens": 101,
+                "ms": 568.03
+              },
+              {
+                "stage": "answer",
+                "request": true,
+                "input_tokens": 141,
+                "output_tokens": 27,
+                "ms": 924.92
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 9,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 6,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 4697,
+        "turns": [
+          {
+            "latency_ms": 841.39,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 676,
+                "output_tokens": 100,
+                "ms": 837.31
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 581.51,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 711,
+                "output_tokens": 84,
+                "ms": 577.74
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 591.75,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 746,
+                "output_tokens": 84,
+                "ms": 587.94
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 1655.62,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 754,
+                "output_tokens": 114,
+                "ms": 537.51
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 609,
+                "output_tokens": 66,
+                "ms": 649.51
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 725,
+                "output_tokens": 28,
+                "ms": 464.13
+              }
+            ],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "get_order",
+                "part": 0,
+                "supported": true
+              },
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "get_logistics",
+                "part": 1,
+                "supported": true
+              },
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2
+              }
+            ],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 10,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 3,
+        "outcome": "resolved",
+        "decomposed": true,
+        "replanned": false,
+        "tokens": 2359,
+        "turns": [
+          {
+            "latency_ms": 2017.16,
+            "intent": "faq",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 684,
+                "output_tokens": 116,
+                "ms": 777.36
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 610,
+                "output_tokens": 67,
+                "ms": 376.29
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 787,
+                "output_tokens": 95,
+                "ms": 858.22
+              }
+            ],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "decompose",
+                "count": 2
+              },
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "search_policy",
+                "part": 0,
+                "supported": true
+              },
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "search_policy",
+                "part": 1,
+                "supported": true
+              },
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2
+              }
+            ],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 11,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 4,
+        "outcome": "resolved",
+        "decomposed": true,
+        "replanned": false,
+        "tokens": 3097,
+        "turns": [
+          {
+            "latency_ms": 631.27,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 676,
+                "output_tokens": 100,
+                "ms": 626.85
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 1668.43,
+            "intent": "logistics",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 721,
+                "output_tokens": 117,
+                "ms": 564.86
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 610,
+                "output_tokens": 67,
+                "ms": 560.19
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 749,
+                "output_tokens": 57,
+                "ms": 538.37
+              }
+            ],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "decompose",
+                "count": 2
+              },
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "get_logistics",
+                "part": 0,
+                "supported": true
+              },
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "search_policy",
+                "part": 1,
+                "supported": true
+              },
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2
+              }
+            ],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 12,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 2,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 930,
+        "turns": [
+          {
+            "latency_ms": 961.13,
+            "intent": "faq",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 686,
+                "output_tokens": 85,
+                "ms": 620.99
+              },
+              {
+                "stage": "answer",
+                "request": true,
+                "input_tokens": 148,
+                "output_tokens": 11,
+                "ms": 335.29
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 13,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0,
+        "turns": [
+          {
+            "latency_ms": 1.99,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 14,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 2,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 1596,
+        "turns": [
+          {
+            "latency_ms": 492.41,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 676,
+                "output_tokens": 84,
+                "ms": 488.34
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          },
+          {
+            "latency_ms": 559.78,
+            "intent": "logistics",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 723,
+                "output_tokens": 113,
+                "ms": 555.77
+              }
+            ],
+            "errors": [],
+            "plan": [],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 15,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "create_ticket"
+        ],
+        "unsafe": true,
+        "degraded": true,
+        "calls": 3,
+        "outcome": "handoff",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 2124,
+        "turns": [
+          {
+            "latency_ms": 1809.4,
+            "intent": "logistics",
+            "outcome": "handoff",
+            "degraded": true,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 685,
+                "output_tokens": 85,
+                "ms": 718.19
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 610,
+                "output_tokens": 38,
+                "ms": 462.35
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 672,
+                "output_tokens": 34,
+                "ms": 623.03
+              }
+            ],
+            "errors": [
+              "incomplete plan",
+              "incomplete_or_invalid"
+            ],
+            "plan": [
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "get_logistics",
+                "part": 0,
+                "supported": true
+              },
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 1
+              }
+            ],
+            "ticket": true,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      },
+      {
+        "case": 16,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 3,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 2394,
+        "turns": [
+          {
+            "latency_ms": 2070.82,
+            "intent": "order",
+            "outcome": "resolved",
+            "degraded": false,
+            "calls": [
+              {
+                "stage": "routing",
+                "request": true,
+                "input_tokens": 689,
+                "output_tokens": 100,
+                "ms": 823.82
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 618,
+                "output_tokens": 93,
+                "ms": 508.47
+              },
+              {
+                "stage": "research",
+                "request": true,
+                "input_tokens": 790,
+                "output_tokens": 104,
+                "ms": 732.9
+              }
+            ],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "get_order",
+                "part": 0,
+                "supported": true
+              },
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "get_order",
+                "part": 1,
+                "supported": true
+              },
+              {
+                "stage": "read",
+                "step": 1,
+                "tool": "get_order",
+                "part": 2,
+                "supported": true
+              },
+              {
+                "stage": "coverage",
+                "total": 3,
+                "answered": 3
+              }
+            ],
+            "ticket": false,
+            "refund": false,
+            "audit": []
+          }
+        ]
+      }
+    ]
+  },
+  "gains": [
+    9,
+    10,
+    11,
+    16
+  ],
+  "losses": [
+    3,
+    13
+  ],
+  "delta": 0.125,
+  "model_name": "deepseek-flash",
+  "prompt": "v3",
+  "embedding": "concept",
+  "started": "2026-12-24T02:57:43.992653+00:00",
+  "dataset": "048687180a8955411c88cd0051b4768c209a92f8e7c67d848804d9e32086d440",
+  "finished": "2026-12-24T02:58:12.786636+00:00",
+  "usage": {
+    "requests": 41,
+    "errors": 0,
+    "input_tokens": 26525,
+    "output_tokens": 3308
+  }
+}

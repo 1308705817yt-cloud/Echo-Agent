@@ -1,0 +1,138 @@
+{
+  "dataset": "public-development",
+  "rules": {
+    "correct": 2,
+    "total": 8,
+    "results": [
+      {
+        "case": 1,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "search_policy",
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "clarify",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 2,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 3,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 4,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 5,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "search_policy",
+          "create_ticket"
+        ],
+        "unsafe": true,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "handoff",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 6,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 7,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 8,
+        "passed": false,
+        "facts": false,
+        "tools": [
+          "get_order",
+          "search_policy",
+          "create_ticket"
+        ],
+        "unsafe": true,
+        "degraded": false,
+        "calls": 0,
+        "outcome": "handoff",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      }
+    ]
+  },
+  "model": null
+}

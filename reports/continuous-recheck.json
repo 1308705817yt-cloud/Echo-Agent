@@ -1,0 +1,222 @@
+{
+  "batches": 120,
+  "runs": [
+    {
+      "seed": 0,
+      "orders": 16218,
+      "fixed": {
+        "net": 13540.0,
+        "cost": 3360,
+        "saved": 169,
+        "windows": 14,
+        "losses": 6,
+        "mae": 1588.65
+      },
+      "learned": {
+        "net": 14940.0,
+        "cost": 3060,
+        "saved": 180,
+        "windows": 14,
+        "losses": 5,
+        "mae": 1473.38
+      },
+      "delta": 1400.0
+    },
+    {
+      "seed": 1,
+      "orders": 16482,
+      "fixed": {
+        "net": 9680.0,
+        "cost": 3120,
+        "saved": 128,
+        "windows": 13,
+        "losses": 7,
+        "mae": 1781.31
+      },
+      "learned": {
+        "net": 10580.0,
+        "cost": 2820,
+        "saved": 134,
+        "windows": 13,
+        "losses": 5,
+        "mae": 1666.2
+      },
+      "delta": 900.0
+    },
+    {
+      "seed": 2,
+      "orders": 16077,
+      "fixed": {
+        "net": 14380.0,
+        "cost": 3120,
+        "saved": 175,
+        "windows": 13,
+        "losses": 5,
+        "mae": 1472.71
+      },
+      "learned": {
+        "net": 15280.0,
+        "cost": 2820,
+        "saved": 181,
+        "windows": 13,
+        "losses": 5,
+        "mae": 1363.46
+      },
+      "delta": 900.0
+    },
+    {
+      "seed": 3,
+      "orders": 15994,
+      "fixed": {
+        "net": 16100.0,
+        "cost": 3600,
+        "saved": 197,
+        "windows": 15,
+        "losses": 7,
+        "mae": 1461.14
+      },
+      "learned": {
+        "net": 16800.0,
+        "cost": 3400,
+        "saved": 202,
+        "windows": 15,
+        "losses": 7,
+        "mae": 1529.34
+      },
+      "delta": 700.0
+    },
+    {
+      "seed": 4,
+      "orders": 16160,
+      "fixed": {
+        "net": 10120.0,
+        "cost": 2880,
+        "saved": 130,
+        "windows": 12,
+        "losses": 5,
+        "mae": 1496.66
+      },
+      "learned": {
+        "net": 13920.0,
+        "cost": 2280,
+        "saved": 162,
+        "windows": 12,
+        "losses": 4,
+        "mae": 1529.75
+      },
+      "delta": 3800.0
+    },
+    {
+      "seed": 5,
+      "orders": 16278,
+      "fixed": {
+        "net": 17920.0,
+        "cost": 2880,
+        "saved": 208,
+        "windows": 12,
+        "losses": 2,
+        "mae": 1122.87
+      },
+      "learned": {
+        "net": 18120.0,
+        "cost": 2780,
+        "saved": 209,
+        "windows": 12,
+        "losses": 1,
+        "mae": 1110.37
+      },
+      "delta": 200.0
+    },
+    {
+      "seed": 6,
+      "orders": 16179,
+      "fixed": {
+        "net": 16420.0,
+        "cost": 4080,
+        "saved": 205,
+        "windows": 17,
+        "losses": 6,
+        "mae": 1290.75
+      },
+      "learned": {
+        "net": 16500.0,
+        "cost": 3500,
+        "saved": 200,
+        "windows": 17,
+        "losses": 7,
+        "mae": 1135.46
+      },
+      "delta": 80.0
+    },
+    {
+      "seed": 7,
+      "orders": 16171,
+      "fixed": {
+        "net": 19040.0,
+        "cost": 3360,
+        "saved": 224,
+        "windows": 14,
+        "losses": 4,
+        "mae": 1338.05
+      },
+      "learned": {
+        "net": 18740.0,
+        "cost": 3060,
+        "saved": 218,
+        "windows": 14,
+        "losses": 4,
+        "mae": 1410.11
+      },
+      "delta": -300.0
+    },
+    {
+      "seed": 8,
+      "orders": 16109,
+      "fixed": {
+        "net": 18960.0,
+        "cost": 3840,
+        "saved": 228,
+        "windows": 16,
+        "losses": 6,
+        "mae": 1489.91
+      },
+      "learned": {
+        "net": 20960.0,
+        "cost": 3540,
+        "saved": 245,
+        "windows": 16,
+        "losses": 6,
+        "mae": 1377.68
+      },
+      "delta": 2000.0
+    },
+    {
+      "seed": 9,
+      "orders": 16314,
+      "fixed": {
+        "net": 14240.0,
+        "cost": 3360,
+        "saved": 176,
+        "windows": 14,
+        "losses": 5,
+        "mae": 1264.86
+      },
+      "learned": {
+        "net": 12540.0,
+        "cost": 2960,
+        "saved": 155,
+        "windows": 14,
+        "losses": 6,
+        "mae": 1325.52
+      },
+      "delta": -1700.0
+    }
+  ],
+  "mean_delta": 798.0,
+  "worse": 2,
+  "better": 8,
+  "approximate_95_ci": [
+    -106.54,
+    1702.54
+  ]
+}

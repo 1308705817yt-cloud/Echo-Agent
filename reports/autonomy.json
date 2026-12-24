@@ -1,0 +1,705 @@
+{
+  "walkthrough": {
+    "decision": {
+      "id": 1,
+      "started": 1798080633.2450893,
+      "due": 1798167033.2450893,
+      "active": false,
+      "review": [
+        {
+          "label": "咨询订单退款率",
+          "post": {
+            "n": 10,
+            "count": 0,
+            "rate": 0.0
+          },
+          "delta": -0.6
+        },
+        {
+          "label": "投诉轮次占比",
+          "post": {
+            "n": 12,
+            "count": 2,
+            "rate": 0.1667
+          },
+          "delta": -0.2179
+        }
+      ],
+      "findings": [
+        {
+          "metric": "refund",
+          "label": "咨询订单退款率",
+          "recent": {
+            "n": 10,
+            "count": 6,
+            "rate": 0.6
+          },
+          "past": {
+            "n": 14,
+            "count": 0,
+            "rate": 0.0
+          },
+          "segments": [
+            {
+              "label": "蓝牙耳机",
+              "recent": {
+                "n": 8,
+                "count": 6,
+                "rate": 0.75
+              },
+              "past": {
+                "n": 0,
+                "count": 0,
+                "rate": null
+              }
+            }
+          ],
+          "guide": "复核商品与签收条件，核对支付回执",
+          "excess": 6.0
+        },
+        {
+          "metric": "complaint",
+          "label": "投诉轮次占比",
+          "recent": {
+            "n": 26,
+            "count": 10,
+            "rate": 0.3846
+          },
+          "past": {
+            "n": 14,
+            "count": 0,
+            "rate": 0.0
+          },
+          "segments": [
+            {
+              "label": "延误+物流",
+              "recent": {
+                "n": 10,
+                "count": 10,
+                "rate": 1.0
+              },
+              "past": {
+                "n": 0,
+                "count": 0,
+                "rate": null
+              }
+            }
+          ],
+          "guide": "复核投诉原因，优先说明下一次跟进时间",
+          "excess": 10.0
+        }
+      ],
+      "plans": [
+        {
+          "actions": [
+            {
+              "metric": "refund",
+              "label": "复核商品与签收条件，核对支付回执",
+              "cost": 60,
+              "slots": 1,
+              "avoided": 210.0
+            },
+            {
+              "metric": "complaint",
+              "label": "复核投诉原因，优先说明下一次跟进时间",
+              "cost": 60,
+              "slots": 1,
+              "avoided": 350.0
+            }
+          ],
+          "cost": 120,
+          "slots": 2,
+          "risk": 1040.0,
+          "feasible": true,
+          "total": 1160.0
+        },
+        {
+          "actions": [
+            {
+              "metric": "complaint",
+              "label": "复核投诉原因，优先说明下一次跟进时间",
+              "cost": 60,
+              "slots": 1,
+              "avoided": 350.0
+            }
+          ],
+          "cost": 60,
+          "slots": 1,
+          "risk": 1250.0,
+          "feasible": true,
+          "total": 1310.0
+        },
+        {
+          "actions": [
+            {
+              "metric": "refund",
+              "label": "复核商品与签收条件，核对支付回执",
+              "cost": 60,
+              "slots": 1,
+              "avoided": 210.0
+            }
+          ],
+          "cost": 60,
+          "slots": 1,
+          "risk": 1390.0,
+          "feasible": true,
+          "total": 1450.0
+        },
+        {
+          "actions": [],
+          "cost": 0,
+          "slots": 0,
+          "risk": 1600.0,
+          "feasible": true,
+          "total": 1600.0
+        }
+      ],
+      "budget": 360,
+      "slots": 2,
+      "at_risk": 0
+    },
+    "guide": "复核投诉原因，优先说明下一次跟进时间",
+    "advice": "建议先向承运方核实物流节点",
+    "queue": 10,
+    "replay": {
+      "adaptive": {
+        "late": 28,
+        "backlog": 0,
+        "cost": 20730,
+        "objective": 23530
+      },
+      "guided": {
+        "late": 28,
+        "backlog": 0,
+        "cost": 20850,
+        "objective": 23650
+      }
+    }
+  },
+  "learning": {
+    "base": {
+      "repeated_answer": "resolved",
+      "suggestion": "",
+      "leaked_note": false,
+      "refunds": 0
+    },
+    "assisted": {
+      "repeated_answer": "clarify",
+      "suggestion": "建议先向承运方核实物流节点",
+      "leaked_note": false,
+      "refunds": 0
+    }
+  },
+  "stability": {
+    "agents": 3,
+    "days": 30,
+    "summary": {
+      "normal": {
+        "seeds": 10,
+        "mean_cost_delta": -939,
+        "mean_late_delta": 0.7,
+        "worst_extra_late": 3,
+        "mean_objective_delta": -869,
+        "worse_runs": 0,
+        "approximate_95_ci": [
+          -949.57,
+          -788.43
+        ]
+      },
+      "peak": {
+        "seeds": 10,
+        "mean_cost_delta": -969,
+        "mean_late_delta": 1.8,
+        "worst_extra_late": 4,
+        "mean_objective_delta": -789,
+        "worse_runs": 0,
+        "approximate_95_ci": [
+          -866.22,
+          -711.78
+        ]
+      }
+    },
+    "runs": [
+      {
+        "seed": 0,
+        "scenario": "normal",
+        "fixed": {
+          "late": 6,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 22200,
+          "p95": 59,
+          "support_hours": 0,
+          "coverage": 0.933,
+          "forecast_mae": 16.1
+        },
+        "adaptive": {
+          "late": 9,
+          "backlog": 0,
+          "cost": 20430,
+          "objective": 21330,
+          "p95": 59,
+          "support_hours": 105,
+          "coverage": 0.933,
+          "forecast_mae": 16.1
+        }
+      },
+      {
+        "seed": 0,
+        "scenario": "peak",
+        "fixed": {
+          "late": 119,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 33500,
+          "p95": 76,
+          "support_hours": 0,
+          "coverage": 0.933,
+          "forecast_mae": 16.1
+        },
+        "adaptive": {
+          "late": 121,
+          "backlog": 0,
+          "cost": 20400,
+          "objective": 32500,
+          "p95": 78,
+          "support_hours": 104,
+          "coverage": 0.933,
+          "forecast_mae": 16.1
+        }
+      },
+      {
+        "seed": 1,
+        "scenario": "normal",
+        "fixed": {
+          "late": 54,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 27000,
+          "p95": 66,
+          "support_hours": 0,
+          "coverage": 0.967,
+          "forecast_mae": 19.1
+        },
+        "adaptive": {
+          "late": 54,
+          "backlog": 0,
+          "cost": 20700,
+          "objective": 26100,
+          "p95": 66,
+          "support_hours": 58,
+          "coverage": 0.967,
+          "forecast_mae": 19.1
+        }
+      },
+      {
+        "seed": 1,
+        "scenario": "peak",
+        "fixed": {
+          "late": 128,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 34400,
+          "p95": 82,
+          "support_hours": 0,
+          "coverage": 0.967,
+          "forecast_mae": 19.1
+        },
+        "adaptive": {
+          "late": 129,
+          "backlog": 0,
+          "cost": 20670,
+          "objective": 33570,
+          "p95": 82,
+          "support_hours": 57,
+          "coverage": 0.967,
+          "forecast_mae": 19.1
+        }
+      },
+      {
+        "seed": 2,
+        "scenario": "normal",
+        "fixed": {
+          "late": 23,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 23900,
+          "p95": 62,
+          "support_hours": 0,
+          "coverage": 1,
+          "forecast_mae": 15.6
+        },
+        "adaptive": {
+          "late": 24,
+          "backlog": 0,
+          "cost": 20910,
+          "objective": 23310,
+          "p95": 62,
+          "support_hours": 65,
+          "coverage": 1,
+          "forecast_mae": 15.6
+        }
+      },
+      {
+        "seed": 2,
+        "scenario": "peak",
+        "fixed": {
+          "late": 125,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 34100,
+          "p95": 69,
+          "support_hours": 0,
+          "coverage": 1,
+          "forecast_mae": 15.6
+        },
+        "adaptive": {
+          "late": 126,
+          "backlog": 0,
+          "cost": 20880,
+          "objective": 33480,
+          "p95": 70,
+          "support_hours": 64,
+          "coverage": 1,
+          "forecast_mae": 15.6
+        }
+      },
+      {
+        "seed": 3,
+        "scenario": "normal",
+        "fixed": {
+          "late": 12,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 22800,
+          "p95": 58,
+          "support_hours": 0,
+          "coverage": 1,
+          "forecast_mae": 16.5
+        },
+        "adaptive": {
+          "late": 12,
+          "backlog": 0,
+          "cost": 20700,
+          "objective": 21900,
+          "p95": 58,
+          "support_hours": 82,
+          "coverage": 1,
+          "forecast_mae": 16.5
+        }
+      },
+      {
+        "seed": 3,
+        "scenario": "peak",
+        "fixed": {
+          "late": 110,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 32600,
+          "p95": 72,
+          "support_hours": 0,
+          "coverage": 1,
+          "forecast_mae": 16.5
+        },
+        "adaptive": {
+          "late": 113,
+          "backlog": 0,
+          "cost": 20700,
+          "objective": 32000,
+          "p95": 72,
+          "support_hours": 82,
+          "coverage": 1,
+          "forecast_mae": 16.5
+        }
+      },
+      {
+        "seed": 4,
+        "scenario": "normal",
+        "fixed": {
+          "late": 40,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 25600,
+          "p95": 63,
+          "support_hours": 0,
+          "coverage": 0.967,
+          "forecast_mae": 17.0
+        },
+        "adaptive": {
+          "late": 40,
+          "backlog": 0,
+          "cost": 20760,
+          "objective": 24760,
+          "p95": 63,
+          "support_hours": 60,
+          "coverage": 0.967,
+          "forecast_mae": 17.0
+        }
+      },
+      {
+        "seed": 4,
+        "scenario": "peak",
+        "fixed": {
+          "late": 133,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 34900,
+          "p95": 75,
+          "support_hours": 0,
+          "coverage": 0.967,
+          "forecast_mae": 17.0
+        },
+        "adaptive": {
+          "late": 133,
+          "backlog": 0,
+          "cost": 20760,
+          "objective": 34060,
+          "p95": 75,
+          "support_hours": 60,
+          "coverage": 0.967,
+          "forecast_mae": 17.0
+        }
+      },
+      {
+        "seed": 5,
+        "scenario": "normal",
+        "fixed": {
+          "late": 31,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 24700,
+          "p95": 68,
+          "support_hours": 0,
+          "coverage": 1,
+          "forecast_mae": 19.8
+        },
+        "adaptive": {
+          "late": 31,
+          "backlog": 0,
+          "cost": 20580,
+          "objective": 23680,
+          "p95": 68,
+          "support_hours": 62,
+          "coverage": 1,
+          "forecast_mae": 19.8
+        }
+      },
+      {
+        "seed": 5,
+        "scenario": "peak",
+        "fixed": {
+          "late": 77,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 29300,
+          "p95": 73,
+          "support_hours": 0,
+          "coverage": 1,
+          "forecast_mae": 19.8
+        },
+        "adaptive": {
+          "late": 79,
+          "backlog": 0,
+          "cost": 20550,
+          "objective": 28450,
+          "p95": 73,
+          "support_hours": 61,
+          "coverage": 1,
+          "forecast_mae": 19.8
+        }
+      },
+      {
+        "seed": 6,
+        "scenario": "normal",
+        "fixed": {
+          "late": 43,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 25900,
+          "p95": 68,
+          "support_hours": 0,
+          "coverage": 1,
+          "forecast_mae": 17.9
+        },
+        "adaptive": {
+          "late": 44,
+          "backlog": 0,
+          "cost": 20730,
+          "objective": 25130,
+          "p95": 68,
+          "support_hours": 75,
+          "coverage": 1,
+          "forecast_mae": 17.9
+        }
+      },
+      {
+        "seed": 6,
+        "scenario": "peak",
+        "fixed": {
+          "late": 170,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 38600,
+          "p95": 84,
+          "support_hours": 0,
+          "coverage": 1,
+          "forecast_mae": 17.9
+        },
+        "adaptive": {
+          "late": 171,
+          "backlog": 0,
+          "cost": 20730,
+          "objective": 37830,
+          "p95": 84,
+          "support_hours": 75,
+          "coverage": 1,
+          "forecast_mae": 17.9
+        }
+      },
+      {
+        "seed": 7,
+        "scenario": "normal",
+        "fixed": {
+          "late": 19,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 23500,
+          "p95": 58,
+          "support_hours": 0,
+          "coverage": 0.967,
+          "forecast_mae": 16.1
+        },
+        "adaptive": {
+          "late": 19,
+          "backlog": 0,
+          "cost": 20670,
+          "objective": 22570,
+          "p95": 58,
+          "support_hours": 81,
+          "coverage": 0.967,
+          "forecast_mae": 16.1
+        }
+      },
+      {
+        "seed": 7,
+        "scenario": "peak",
+        "fixed": {
+          "late": 109,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 32500,
+          "p95": 67,
+          "support_hours": 0,
+          "coverage": 0.967,
+          "forecast_mae": 16.1
+        },
+        "adaptive": {
+          "late": 110,
+          "backlog": 0,
+          "cost": 20610,
+          "objective": 31610,
+          "p95": 67,
+          "support_hours": 79,
+          "coverage": 0.967,
+          "forecast_mae": 16.1
+        }
+      },
+      {
+        "seed": 8,
+        "scenario": "normal",
+        "fixed": {
+          "late": 6,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 22200,
+          "p95": 57,
+          "support_hours": 0,
+          "coverage": 1,
+          "forecast_mae": 17.5
+        },
+        "adaptive": {
+          "late": 6,
+          "backlog": 0,
+          "cost": 20550,
+          "objective": 21150,
+          "p95": 57,
+          "support_hours": 93,
+          "coverage": 1,
+          "forecast_mae": 17.5
+        }
+      },
+      {
+        "seed": 8,
+        "scenario": "peak",
+        "fixed": {
+          "late": 87,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 30300,
+          "p95": 63,
+          "support_hours": 0,
+          "coverage": 1,
+          "forecast_mae": 17.5
+        },
+        "adaptive": {
+          "late": 90,
+          "backlog": 0,
+          "cost": 20490,
+          "objective": 29490,
+          "p95": 63,
+          "support_hours": 91,
+          "coverage": 1,
+          "forecast_mae": 17.5
+        }
+      },
+      {
+        "seed": 9,
+        "scenario": "normal",
+        "fixed": {
+          "late": 39,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 25500,
+          "p95": 65,
+          "support_hours": 0,
+          "coverage": 0.967,
+          "forecast_mae": 17.6
+        },
+        "adaptive": {
+          "late": 41,
+          "backlog": 0,
+          "cost": 20580,
+          "objective": 24680,
+          "p95": 65,
+          "support_hours": 94,
+          "coverage": 0.967,
+          "forecast_mae": 17.6
+        }
+      },
+      {
+        "seed": 9,
+        "scenario": "peak",
+        "fixed": {
+          "late": 117,
+          "backlog": 0,
+          "cost": 21600,
+          "objective": 33300,
+          "p95": 74,
+          "support_hours": 0,
+          "coverage": 0.967,
+          "forecast_mae": 17.6
+        },
+        "adaptive": {
+          "late": 121,
+          "backlog": 0,
+          "cost": 20520,
+          "objective": 32620,
+          "p95": 75,
+          "support_hours": 92,
+          "coverage": 0.967,
+          "forecast_mae": 17.6
+        }
+      }
+    ]
+  }
+}

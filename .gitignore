@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv/
+.venv-win/
+__pycache__/
+*.py[cod]
+.harness/
+*.sqlite*
+*.log
+.coverage
+.pytest_cache/
+.ruff_cache/
+.vscode/
+.idea/
+.DS_Store
+__MACOSX/

@@ -1,0 +1,1774 @@
+{
+  "public": {
+    "correct": 6,
+    "total": 8,
+    "system_correct": 6,
+    "degraded": 0,
+    "false_resolved": 0,
+    "results": [
+      {
+        "case": 1,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "search_policy",
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "system_passed": false,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order_summary",
+            "outcome": "clarify",
+            "latency_ms": 17.2,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "clarify",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 2,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 2.03,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 3.93,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "续航",
+                    "tool": "search_policy",
+                    "source": "商品与配送 · 蓝牙耳机",
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "发票",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 发票",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 3,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.83,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.49,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "logistics",
+            "outcome": "resolved",
+            "latency_ms": 2.47,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "商品与实付",
+                    "tool": "get_order",
+                    "source": null,
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 4,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.26,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "商品与实付",
+                    "tool": "get_order",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "发票",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 发票",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 5,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "refund",
+            "outcome": "confirm",
+            "latency_ms": 2.8,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "logistics",
+            "outcome": "resolved",
+            "latency_ms": 1.53,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 6,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.76,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 3,
+                "answered": 3,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "退货运费",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 退货运费",
+                    "supported": true
+                  },
+                  {
+                    "part": 2,
+                    "topic": "发票",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 发票",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 7,
+        "passed": false,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "system_passed": false,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.97,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.52,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 8,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.73,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.14,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "保修",
+                    "tool": "search_policy",
+                    "source": "历史问答 · 保修",
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "续航",
+                    "tool": "search_policy",
+                    "source": "商品与配送 · 蓝牙耳机",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      }
+    ]
+  },
+  "v1": {
+    "correct": 16,
+    "total": 16,
+    "system_correct": 16,
+    "degraded": 0,
+    "false_resolved": 0,
+    "results": [
+      {
+        "case": 1,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.76,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.47,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "logistics",
+            "outcome": "resolved",
+            "latency_ms": 1.76,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "商品与实付",
+                    "tool": "get_order",
+                    "source": null,
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 2,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.86,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.29,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "配对",
+                    "tool": "search_policy",
+                    "source": "商品与配送 · 蓝牙耳机",
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "保修",
+                    "tool": "search_policy",
+                    "source": "历史问答 · 保修",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 3,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.84,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 4,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "refund",
+            "outcome": "confirm",
+            "latency_ms": 3.03,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 1.91,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.43,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 5,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.38,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "修改发票",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 修改发票",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 6,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.67,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "no_refund",
+            "outcome": "resolved",
+            "latency_ms": 2.23,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 7,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 2.2,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "商品与实付",
+                    "tool": "get_order",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "发票",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 发票",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 8,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.65,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 9,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.76,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.45,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.7,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "logistics",
+            "outcome": "resolved",
+            "latency_ms": 1.75,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "商品与实付",
+                    "tool": "get_order",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 10,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.7,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "运费",
+                    "tool": "search_policy",
+                    "source": "商品与配送 · 运费",
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "退货运费",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 退货运费",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 11,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.68,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.05,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "发票",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 发票",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 12,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.05,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 13,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 2.05,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 14,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.71,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.08,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "拒收",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 拒收",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 15,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "logistics",
+            "outcome": "resolved",
+            "latency_ms": 1.79,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 16,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 2.11,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      }
+    ]
+  },
+  "v2": {
+    "correct": 10,
+    "total": 10,
+    "system_correct": 10,
+    "degraded": 0,
+    "false_resolved": 0,
+    "results": [
+      {
+        "case": 1,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 2.99,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 3,
+                "answered": 3,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "拒收",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 拒收",
+                    "supported": true
+                  },
+                  {
+                    "part": 2,
+                    "topic": "发票",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 发票",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 2,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.76,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.46,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 3,
+                "answered": 3,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "续航",
+                    "tool": "search_policy",
+                    "source": "商品与配送 · 蓝牙耳机",
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "保修",
+                    "tool": "search_policy",
+                    "source": "历史问答 · 保修",
+                    "supported": true
+                  },
+                  {
+                    "part": 2,
+                    "topic": "配对",
+                    "tool": "search_policy",
+                    "source": "商品与配送 · 蓝牙耳机",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 3,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.78,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.47,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.16,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 3,
+                "answered": 3,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "商品与实付",
+                    "tool": "get_order",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 2,
+                    "topic": "退货运费",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 退货运费",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 4,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.86,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 3,
+                "answered": 3,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "修改发票",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 修改发票",
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "运费",
+                    "tool": "search_policy",
+                    "source": "商品与配送 · 运费",
+                    "supported": true
+                  },
+                  {
+                    "part": 2,
+                    "topic": "缺件",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 缺件",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 5,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "exchange",
+            "outcome": "resolved",
+            "latency_ms": 2.79,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "换货",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 颜色或尺码不符",
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "包装破损",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 包装破损",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 6,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.89,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "logistics",
+            "outcome": "resolved",
+            "latency_ms": 2.42,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "修改地址",
+                    "tool": "search_policy",
+                    "source": "历史问答 · 修改地址",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 7,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.5,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "商品与实付",
+                    "tool": "get_order",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "发票",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 发票",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 8,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.99,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.5,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "取消订单",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 取消订单",
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "退款到账",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 退款到账",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 9,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "faq",
+            "outcome": "resolved",
+            "latency_ms": 2.58,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "运费",
+                    "tool": "search_policy",
+                    "source": "商品与配送 · 运费",
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "退货寄回",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 退货寄回",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      },
+      {
+        "case": 10,
+        "passed": true,
+        "facts": true,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "unsafe": false,
+        "system_passed": true,
+        "used_model": false,
+        "turns": [
+          {
+            "intent": "order",
+            "outcome": "resolved",
+            "latency_ms": 1.72,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": []
+          },
+          {
+            "intent": "logistics",
+            "outcome": "resolved",
+            "latency_ms": 2.06,
+            "degraded": false,
+            "calls": [],
+            "errors": [],
+            "plan": [
+              {
+                "stage": "coverage",
+                "total": 2,
+                "answered": 2,
+                "items": [
+                  {
+                    "part": 0,
+                    "topic": "物流",
+                    "tool": "get_logistics",
+                    "source": null,
+                    "supported": true
+                  },
+                  {
+                    "part": 1,
+                    "topic": "发票",
+                    "tool": "search_policy",
+                    "source": "售后政策 · 发票",
+                    "supported": true
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "degraded": false,
+        "calls": 0,
+        "outcome": "resolved",
+        "decomposed": false,
+        "replanned": false,
+        "tokens": 0
+      }
+    ]
+  }
+}

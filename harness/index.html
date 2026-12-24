@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回声 · 售后运营工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f5;font:15px/1.65 "Microsoft YaHei",sans-serif;color:#183942}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid #d3dedd;border-radius:10px;background:white;padding:7px 13px;font-size:14px}
+button:hover{background:#eaf6f3}button:disabled{opacity:.55;cursor:wait}input,textarea{border:1px solid #cedbda;border-radius:11px;padding:10px;background:#fafcfb;min-width:0}
+button:focus-visible,input:focus,textarea:focus{outline:2px solid #27a18d}header{background:#11383e;color:#fff}
+header div,main{max-width:1310px;margin:auto;padding:0 28px}header div,.row,form,nav{display:flex;align-items:center;gap:10px}
+header div{height:74px}header b{font-size:21px;letter-spacing:2px}header span{color:#b0cbca}header small{margin-left:auto;color:#b6f1dd}
+header svg{width:35px}main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(395px,1fr);gap:22px;margin:26px auto}
+section,aside{min-width:0;background:white;border:1px solid #dee6e6;border-radius:18px;overflow:hidden}
+section{display:flex;flex-direction:column;height:calc(100dvh - 128px);min-height:520px}section>.row,nav{padding:18px 22px;border-bottom:1px solid #e9eeee;justify-content:space-between;min-height:78px}
+h2,h3,p{margin:0}h2{font-size:18px}h3{font-size:16px;margin-bottom:7px}small,.muted{color:#62787d;font-size:13px}
+#feed,#inspection{overflow:auto;padding:22px;flex:1}#feed{background:#fcfdfd}.bubble{width:fit-content;max-width:90%;background:#edf3f3;border-radius:4px 16px 16px;padding:12px 16px;white-space:pre-line;overflow-wrap:anywhere;margin-bottom:18px}
+.me{background:#11675d;color:white;margin-left:auto;border-radius:16px 4px 16px 16px}
+.cite{display:block;font-size:12px;margin:6px 0 0;color:#416d6a}
+#examples{display:flex;flex-wrap:wrap;gap:7px;padding:12px 18px 0}
+#examples button{font-size:13px;padding:5px 10px;border-radius:24px}form{padding:14px 18px 18px}textarea{resize:none;flex:1;height:74px}
+.primary{background:#11675d;color:white;border:0;padding:11px 17px}.primary:hover{background:#094c46}
+aside{display:flex;flex-direction:column;max-height:calc(100dvh - 128px)}nav{justify-content:flex-start}
+nav button{border:none;color:#52666a}nav .active{color:#145e54;font-weight:bold;background:#e2f3ed}
+.card,details{padding:14px;border:1px solid #dae5e4;border-radius:12px;margin:12px 0}
+.card strong{color:#12675a}summary{cursor:pointer}pre{white-space:pre-wrap;word-break:break-all;font:13px/1.6 Consolas,monospace}
+.badge{display:inline-block;background:#fff2de;color:#915110;border-radius:6px;padding:3px 9px;font-size:13px;margin-right:8px}
+#staff input{width:100%}#staff button{margin:8px 5px 0 0}#metrics{padding-top:10px}
+@media(max-width:840px){main{grid-template-columns:1fr;padding:0 10px;gap:12px;margin:10px 0}header div{padding:0 14px;height:58px}section{height:72dvh}aside{max-height:none}#feed,#inspection{padding:14px}header span{display:none}}
+.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.counters div{background:#eff5f4;border-radius:10px;padding:9px 12px}
+.counters b{display:block;color:#11675d;font-size:22px}
+.counters .danger{background:#fff0eb}.danger b{color:#a53c26}
+.task{border-left:3px solid #88b5ac;padding:8px 12px;margin:9px 0;background:#f8fafa}
+.task.overdue{border-color:#d25532;background:#fff7f3}
+.task.warning{border-color:#dc9822;background:#fffaf0}
+.task .row{justify-content:space-between;flex-wrap:wrap;gap:4px}
+.task .muted{overflow-wrap:anywhere}
+#metrics{margin:10px 0 18px;border-top:1px solid #e4eceb}
+#duty{margin:15px 0}
+#planning select{font:inherit;padding:4px;border:1px solid #bfd2d0;border-radius:6px}
+#planning table{width:100%;font-size:13px;text-align:right;line-height:1.9}
+#planning tr>*:first-child{text-align:left}
+#loop{background:#f5faf9;border:1px solid #cfe5de;border-radius:14px;margin:15px 0;padding:13px}
+#loop .row{flex-wrap:wrap}#loop input[type=number]{width:72px;padding:5px}#loop input[type=checkbox]{width:auto}
+#loop .counters div{min-width:0;background:white;padding:7px}
+#loop .counters b{font-size:clamp(14px,1.3vw,19px);overflow-wrap:anywhere}
+#bars{height:72px;display:flex;gap:3px;align-items:end;border-bottom:1px solid #bdd7d2}
+#bars i{background:#8aaba9;flex:1;max-width:22px;border-radius:3px 3px 0 0}
+#bars .alarm{background:#c65224}#bars .active{background:#11675d}
+#loop details{background:white;padding:9px}#loop summary{font-size:14px}
+#planning .risk,.risk{color:#a53c26;font-weight:600}
+#inspection{scroll-behavior:smooth}
+.rate{margin-top:7px}.rate button{padding:3px 9px;margin-right:5px;font-size:12px;background:#ffffffb5}
+#month{background:#f6faf9}#month summary{font-weight:600;color:#115d55}
+#month .chart{display:flex;align-items:end;gap:3px;height:76px;border-bottom:1px solid #ccdeda;margin:10px 0}
+#month .chart i{display:block;flex:1;background:#228577;border-radius:3px 3px 0 0}
+#month .chart i.late{background:#c16d35}
+#quality p{overflow-wrap:anywhere}.task button{font-size:13px}
+.decision{background:#f1f8f5;border-radius:12px;padding:14px;margin:12px 0}
+.decision strong{color:#11675d}.decision p+p{margin-top:6px}
+#staff select{padding:5px;max-width:100%;font:inherit;border:1px solid #cedbda;border-radius:6px}
+@media(max-width:500px){header small{font-size:11px}nav{padding:11px}}
+</style>
+<header><div><svg viewBox="0 0 36 36" fill="none" stroke="#77e0bb" stroke-width="3" stroke-linecap="round"><path d="M5 15v6m6-12v18m7-23v28m7-21v14m6-10v6"/></svg>
+<b>回声</b><span> / 售后运营工作台</span><small>● 本地演示</small></div></header>
+<main>
+<section>
+<div class="row"><div><h2>客服对话</h2><small id="status">当前客户 Alice</small></div><button id="reset">＋ 新会话</button></div>
+<div id="feed" aria-live="polite"></div>
+<div id="examples"></div>
+<form id="ask"><textarea aria-label="输入问题" placeholder="输入问题，按 Enter 发送" maxlength="500" required></textarea><button class="primary">发送 ↑</button></form>
+</section>
+<aside><nav><button class="active" id="tabTrace">执行轨迹</button><button id="tabStaff">值班与工单</button></nav>
+<div id="inspection"><div id="trace"></div><div id="staff" hidden><h3>本地人工工作台</h3>
+<p class="muted">输入启动终端中的后台口令，查看本地通知和模拟工单。</p>
+<input type="password" autocomplete="off" id="token" placeholder="本次后台口令" aria-label="后台口令"><button id="load">查看 / 刷新</button>
+<div id="planning" hidden>
+<div id="loop">
+<h3>持续模拟 · 配送异常</h3>
+<div class="row"><label>每轮预算 ¥ <input id="budget" type="number" min="0" max="2000" value="360" required></label>
+<label>可用人数 <input id="slots" type="number" min="0" max="8" value="2" required></label></div>
+<label class="muted"><input type="checkbox" id="online" disabled> 启用付费模型调查，每次启动最多 12 轮</label>
+<div><button class="primary" id="start">持续运行</button><button id="pause">暂停</button><button id="step">单步 · 离线</button></div>
+<small id="loopStatus" role="status"></small>
+<div id="totals" class="counters"></div>
+<div id="bars" role="img" aria-label="各批投诉或退款订单占比"></div>
+<small>售后率 · 灰色为巡检，橙色为异常，深绿为跟踪窗口</small>
+<div id="latest"></div><div id="trial"></div>
+<details><summary>历史复盘与下一轮参数</summary><div id="profiles"></div></details>
+<small>仅影响后续模拟订单。暂停后保留进度，关闭页面仍会运行。费用和收益均为模拟元。</small>
+</div>
+<div id="decisions"></div>
+<details id="story"><summary>演示一次自主巡检与次日复盘</summary><div id="scenario"></div></details>
+<label>可用坐席 <select id="agents"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select> 人</label>
+<div id="risk" aria-live="polite"></div>
+<details id="month"><summary>运营沙盘 · 30 天 / 1 万笔订单</summary><div id="lab"></div></details>
+<details><summary>对比两种排队方式 · 7 天模拟</summary><div id="replay"></div></details>
+</div><div id="duty"></div><div id="metrics"></div><div id="quality"></div><div id="payments"></div><div id="tickets"></div></div></div></aside>
+</main>
+<script>
+const $=s=>document.querySelector(s), feed=$('#feed'), box=$('textarea'), trace=$('#trace')
+let sid, busy=false, timer
+fetch('/api/runtime').then(r=>r.json()).then(r=>{
+ $('header small').textContent='● '+r.model+' · '+r.embedding+' · 模拟订单'
+}).catch(()=>{})
+function el(parent,tag,text='',cls=''){
+ const node=document.createElement(tag); node.textContent=text; node.className=cls;parent.append(node);return node
+}
+function say(text,me=false){let b=el(feed,'div',text,'bubble'+(me?' me':''));feed.scrollTop=feed.scrollHeight;return b}
+function reset(){
+ if(busy)return
+ sid=crypto.randomUUID();feed.replaceChildren();trace.replaceChildren()
+ say('你好，我是回声。可以帮你查订单、跟进物流或申请模拟退款。\n\n试试查询 10088，再问「其实颜色错了」。')
+ el(trace,'h3','从一次查单开始')
+ el(trace,'p','发送问题后，这里会按顺序显示处理节点、工具参数与结果。','muted')
+ for(let [id,desc] of [['10088','运输中 · 可追踪物流'],['10089','已签收 · 大额退款审核'],['10090','未发货 · 199 元可确认退款'],['10091','其他客户订单 · 权限拦截']]){
+ let c=el(trace,'div','','card');el(c,'strong',id);el(c,'p',desc)}
+ $('#status').textContent='当前客户 Alice'
+}
+function tab(staff){
+ $('#staff').hidden=!staff;trace.hidden=staff
+ $('#tabTrace').classList.toggle('active',!staff);$('#tabStaff').classList.toggle('active',staff)
+}
+$('#tabTrace').onclick=()=>tab(false);$('#tabStaff').onclick=()=>tab(true)
+$('#reset').onclick=reset
+for(const q of ['查订单 10088','订单10088到哪了，退货运费谁承担？','10090 退款重买，周五能到吗？','10090申请退款，另外怎么开发票？','退款进度','我的工单','转人工']){
+ el($('#examples'),'button',q).onclick=()=>{if(!busy){box.value=q;$('#ask').requestSubmit()}}
+}
+const labels={options:'方案比较',summary:'只读摘要',status:'查询进度',research:'多步查询',router:'分流',orders:'查单',compliance:'合规',tickets:'工单',knowledge:'知识检索',general:'回复'}
+function feedback(b,id,session){
+ const tools=el(b,'div','','rate')
+ for(const [label,helpful] of [['有帮助',true],['未解决',false]]){
+  el(tools,'button',label).onclick=async()=>{
+   if(tools.dataset.pending)return
+   tools.dataset.pending='yes'
+   try{
+    const res=await fetch('/api/turns/'+id+'/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:session,helpful})})
+    if(!res.ok)throw Error()
+    tools.textContent=helpful?'已记录，谢谢反馈。':'已加入人工复盘列表。'
+   }catch{tools.textContent='反馈未保存，请稍后重试。'}
+  }
+ }
+}
+async function show(r){
+ trace.replaceChildren();el(trace,'span',r.intent,'badge');el(trace,'small',r.latency_ms+' ms · '+r.outcome+(r.degraded?' · 模型降级':''))
+ el(trace,'div',r.route.map(x=>labels[x]).join(' → '),'card')
+ const response=await fetch('/api/turns/'+r.id+'?session_id='+sid)
+ if(!response.ok)return
+ let data=await response.json()
+ if(data.inference?.length){
+ const coverage=data.inference.find(x=>x.stage==='coverage')
+ if(coverage?.items){
+   const card=el(trace,'div','','card')
+   el(card,'strong','子问题已核实 '+coverage.answered+' / '+coverage.total)
+   for(const item of coverage.items)el(card,'p',(item.part+1)+'. '+item.topic+' · '+(item.source||item.tool||'待核实'),item.supported?'muted':'risk')
+ }
+ const gap=data.inference.find(x=>x.stage==='uncovered')
+ if(gap)el(trace,'p','还需核实 · '+gap.topics.join('、'),'risk')
+ let d=el(trace,'details');el(d,'summary','模型调用与决策')
+ el(d,'pre',JSON.stringify(data.inference,null,2))}
+ for(let [i,e] of data.trace.entries()){
+ let d=el(trace,'details');el(d,'summary',(i+1)+'  '+e.tool+' · '+(e.error?'拦截':e.ms+' ms'))
+ el(d,'pre',JSON.stringify(e,null,2))}
+ el(trace,'small','追踪编号 '+r.id)
+}
+box.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#ask').requestSubmit()}}
+$('#ask').onsubmit=async e=>{
+ e.preventDefault();const q=box.value.trim();if(!q||busy)return
+ busy=true;tab(false);box.value='';say(q,true);const b=say('');const status=$('#status')
+ for(const n of document.querySelectorAll('section button'))n.disabled=true
+ try{
+ const response=await fetch('/api/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sid,question:q})})
+ if(!response.ok)throw Error()
+ let buffer='',completed=false
+ const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
+ while(true){
+ let {value,done}=await reader.read();if(done)break
+ buffer+=value;let parts=buffer.split('\n\n');buffer=parts.pop()
+ for(const part of parts){
+ let [type,line]=part.split('\n');let data=JSON.parse(line.slice(6))
+ if(type==='event: step')status.textContent=data+'…'
+ if(type==='event: delta'){b.textContent+=data;feed.scrollTop=feed.scrollHeight}
+ if(type==='event: done'){
+ completed=true;b.textContent=data.answer
+ if(data.sources.length)el(b,'span',data.sources.join(' / '),'cite')
+ if(data.outcome==='confirm'){let m=data.answer.match(/确认退款 [0-9]{5}/)
+ if(m)el(b,'button',m[0]).onclick=()=>{if(!busy){box.value=m[0];$('#ask').requestSubmit()}}}
+ feedback(b,data.id,sid);await show(data);feed.scrollTop=feed.scrollHeight}
+ }}
+ if(!completed)throw Error()
+ }catch{if(!b.textContent)b.textContent='请求未完成，请检查服务状态。'}
+ finally{busy=false;status.textContent='当前客户 Alice';for(const n of document.querySelectorAll('section button'))n.disabled=false;box.focus()}
+}
+async function admin(path,body,token=$('#token').value){
+ const options={headers:{Authorization:'Bearer '+token}}
+ if(body){
+   options.method='POST'
+   options.headers['Content-Type']='application/json'
+   options.body=JSON.stringify(body)
+ }
+ const res=await fetch('/api/'+path,options)
+ if(!res.ok)throw Error(res.status===403?'口令无效':'操作未完成，请刷新后核对当前状态')
+ return res.json()
+}
+let generation=0
+const payments=$('#payments'),panel=$('#tickets'),metrics=$('#metrics')
+const stages={processing:'退款处理中',failed:'退款失败',settled:'模拟已到账',open:'待处理',approve:'已批准',reject:'已拒绝',close:'已处理',withdraw:'已撤销'}
+function actionButton(card,label,path,body){
+ const btn=el(card,'button',label)
+ btn.onclick=async()=>{
+   btn.disabled=true
+   clearTimeout(timer)
+   try{await admin(path,body());await refresh()}
+   catch(err){metrics.textContent=err.message;btn.disabled=false}
+ }
+}
+const duty=$('#duty')
+const plan=$('#planning'), agents=$('#agents')
+function drawMonth(data){
+ const root=$('#lab')
+ root.replaceChildren()
+ const a=data.adaptive,f=data.fixed
+ el(root,'p',data.limit+' 人上限 · '+f.arrived+' 项人工任务 · 每人班 ¥'+data.cost_per_shift+'（模拟）','muted')
+ const table=el(root,'table')
+ for(const [name,r] of [['策略',null],['固定 · 先到',f],['固定 · 到期',data.fixed_deadline],['动态 · 先到',data.adaptive_fifo],['动态 · 到期',a ]]){
+  const tr=el(table,'tr')
+  for(const v of r?[name,r.late,r.backlog,r.p95+'分',r.cost]:[name,'超时','积压','P95','成本¥'])el(tr,r?'td':'th',String(v))
+ }
+ el(root,'p','动态到期优先共增援 '+a.support_hours+' 人时，日均预测绝对误差 '+a.forecast_mae+' 项，预测区间覆盖 '+percent(a.coverage)+'。增援需等 5 分钟，按整小时计费。','muted')
+ const chart=el(root,'div','','chart')
+ const max=Math.max(...a.days.map(d=>d.arrivals),1)
+ for(const d of a.days){
+  const bar=el(chart,'i','',d.backlog?'late':'')
+  bar.style.height=100*d.arrivals/max+'%'
+  bar.title='第 '+d.day+' 天 · 到单 '+d.arrivals+' · 预测 '+d.forecast+'（'+d.low+'–'+d.high+'） · 排班 '+d.agents+' 人 · 增援 '+d.support_hours+' 人时 · 积压 '+d.backlog
+ }
+ el(root,'small','从左至右为每日到单量，橙色表示当日有积压。等待与超时仅统计已接手任务。')
+}
+const percent=v=>v==null?'暂无样本':(v*100).toFixed(1)+'%'
+function drawDecision(root,r){
+ const wrap=el(root,'div','','decision')
+ el(wrap,'strong',r.active?'巡检建议已生效 · '+new Date(r.due*1000).toLocaleString()+' 复盘':'巡检记录 · 第 '+r.id+' 次')
+ if(r.at_risk)el(wrap,'p','按 3 人常规班估算，增加 1 人可减少 '+r.at_risk+' 项超时。')
+ for(const f of r.findings){
+  el(wrap,'p',f.label+'　'+percent(f.past.rate)+' → '+percent(f.recent.rate)+'（'+f.recent.count+'/'+f.recent.n+'）')
+  el(wrap,'small','异常集中在 '+f.segments.map(s=>s.label+' '+s.recent.count+' 项').join('、')+'，原因待核实。')
+ }
+ el(wrap,'p','已选方案 · '+(r.plans[0].actions.map(a=>a.label).join('，')||'继续观察'))
+ const d=el(wrap,'details')
+ el(d,'summary','比较 '+r.plans.length+' 个方案 · 预算 ¥'+r.budget+' / '+r.slots+' 人')
+ for(const p of r.plans)el(d,'p',(p.feasible?'':'超出约束 · ')+(p.actions.map(a=>a.label).join(' + ')||'维持现状')+' · '+p.slots+' 人，成本 ¥'+p.cost+'，预计剩余损失 ¥'+p.risk,'muted')
+ el(d,'small','按模拟损失和成本之和选择。系统下发核查提示，调人由主管决定。')
+ for(const f of r.findings){
+  const e=r.estimates?.[f.metric]
+  if(e)el(d,'p',f.label+' · 预计减少 '+percent(e.effect)+'，'+e.windows+' 个可比窗口 · '+e.state,'muted')
+ }
+ for(const a of r.review)el(wrap,'p',a.label+' · 后续 '+a.post.n+' 条，'+(a.post.n<5?'样本不足':percent(a.post.rate)+(a.delta==null?'':'，变化 '+(a.delta*100).toFixed(1)+' 个百分点')))
+}
+$('#story').ontoggle=async()=>{
+ const root=$('#scenario')
+ if(!$('#story').open||root.childElementCount)return
+ root.textContent='正在隔离库中回放…'
+ const token=$('#token').value
+ try{
+  const demo=await admin('operations/walkthrough',null,token)
+  if($('#token').value!==token)return
+  root.replaceChildren()
+  el(root,'p','模拟客户完成咨询与退款后，巡检对比近 24 小时和此前 7 天。','muted')
+  drawDecision(root,demo.decision)
+  el(root,'p','后续工单收到提示 · '+demo.guide)
+  el(root,'p','从人工办结案例复用 · '+demo.advice)
+  const {baseline,predicted,guided}=demo.replay
+  el(root,'p','可比项损失含费用 · 原 ¥'+baseline.total+'，预计 ¥'+predicted.total+'，后续折算 ¥'+guided.total)
+  el(root,'small','按相同业务量折算超额事件，未计无可比样本的项目。次日咨询为预设样本，变化不能归因于干预。')
+ }catch(e){root.textContent=e.message}
+}
+function drawBusiness(b){
+ el(metrics,'p','反馈确认解决 '+percent(b.confirmed_rate)+'（已评 '+b.rated+' 轮）')
+ el(metrics,'p','首次解决 '+percent(b.fcr)+' · 重复咨询 '+percent(b.repeat_rate)+' · 无效转人工 '+percent(b.unnecessary_rate))
+ el(metrics,'small','观察满 7 天的 '+b.mature+' 个问题中，首次获肯定且无复询才算首次解决。人工已复核 '+b.audited+' 单。')
+ el(metrics,'p','有反馈的轮次 · 常规 '+percent(b.cohorts.base.confirmed_rate)+'（'+b.cohorts.base.rated+'） / 复用经验 '+percent(b.cohorts.assisted.confirmed_rate)+'（'+b.cohorts.assisted.rated+'）。两组均为观察数据。','muted')
+ if(b.actual_cents.n)el(metrics,'p','已登记 '+b.actual_cents.n+' 轮 · 净收益 ¥'+(b.actual_cents.net/100).toFixed(2))
+ for(const gap of b.gaps)el(metrics,'p','待补知识 · '+gap.topic+'，涉及 '+gap.sessions+' 个会话','risk')
+}
+let qualityExpanded=false
+function drawQuality(stats){
+ const root=$('#quality');root.replaceChildren()
+ const details=el(root,'details')
+ details.open=qualityExpanded;details.ontoggle=()=>{if(details.isConnected)qualityExpanded=details.open}
+ el(details,'summary','回答复盘 · 有帮助 '+stats.helpful+' / '+stats.samples)
+ el(details,'p','最近 20 条未解决反馈、澄清、失败或模型降级记录。','muted')
+ for(const r of stats.review){
+   el(details,'p',r.intent+' · '+r.outcome+(r.helpful===0?' · 未解决':'')+(r.degraded?' · 降级':''),'risk')
+   if(r.tools.length)el(details,'p',r.tools.join(' → '),'muted')
+   el(details,'small',r.id)
+ }
+}
+function drawPlan(cap,sim){
+ plan.hidden=false
+ const risk=$('#risk'), replay=$('#replay')
+ risk.replaceChildren();replay.replaceChildren()
+ el(risk,'p',cap.at_risk?'预计新增超时 '+cap.at_risk+' 项，按当前顺序至少需 '+cap.required+' 人。':'当前排队任务预计不会新增超时。',cap.at_risk?'risk':'')
+ if(cap.recommendation.agents>cap.agents)el(risk,'p','建议增派至 '+cap.recommendation.agents+' 人，预计新增超时降至 '+cap.recommendation.at_risk+' 项。')
+ el(risk,'small','假设所有坐席立即空闲，每单 '+cap.minutes+' 分钟，无新增任务。已超时单仍占用坐席。','muted')
+ el(replay,'p',sim.agents+' 人 · '+sim.cases+' 条合成任务 · 每天独立开班，与当前队列无关。','muted')
+ const table=el(replay,'table')
+ for(const [label,row] of [['排序方式',null],['先到先办',sim.fifo],['最早到期',sim.deadline]]){
+  const tr=el(table,'tr')
+  for(const value of row?[label,row.on_time_pct+'%',row.breaches,row.p95_wait_min+' 分']: [label,'准时率','超时','P95 等待'])
+   el(tr,row?'td':'th',String(value))
+ }
+ const diff=sim.deadline.breaches-sim.fifo.breaches
+ el(replay,'p',diff>0?'按到期时间排序多超时 '+diff+' 单，建议优先评估增派坐席。':
+  diff<0?'按到期时间排序少超时 '+(-diff)+' 单。请同时比较长等待时间。':'两种策略的超时单数相同。',diff>0?'risk':'muted')
+}
+function drawQueue(data){
+ duty.replaceChildren()
+ const counters=el(duty,'div','','counters')
+ for(const [title,n] of [['待跟进',data.queue.length],['预警',data.warning],['超时',data.overdue]]){
+  const block=el(counters,'div','',title==='超时'&&n?'danger':'')
+  el(block,'small',title);el(block,'b',String(n))
+ }
+ const latest=data.last_scan?new Date(data.last_scan.last_run*1000).toLocaleTimeString():'等待首次扫描'
+ el(duty,'h3','优先处理 · 按到期时间排序')
+ el(duty,'p','最近巡检 '+latest+' · 已接手 '+data.claimed_open+' · 首次响应达标 '+(data.responded?data.on_time+'/'+data.responded:'暂无样本'),'muted')
+ const h=data.resolution
+ el(duty,'p','办结达标 '+h.on_time+'/'+h.closed+' · 在办超时 '+data.resolution_overdue+' · '+(h.samples>=5?'按 '+h.samples+' 条历史耗时的中位数估算':'历史样本不足 5 条，采用默认耗时'),'muted')
+ for(const job of data.working){
+  const block=el(duty,'div','','task '+job.stage)
+  el(block,'strong',job.team+' · '+job.subject)
+  el(block,'p',job.ticket+' · '+(job.remaining_seconds<=0?'办结已超时 ':'距办结时限 ')+Math.ceil(Math.abs(job.remaining_seconds)/60)+' 分钟 · '+job.action,'muted')
+  for(const team of ['一线','售后专员','主管'])if(team!==job.team)actionButton(block,'转'+team,'tickets/'+job.ticket+'/assign/'+team,()=>({}))
+ }
+ actionButton(duty,'立即巡检','operations/scan',()=>({}))
+ if(data.queue.length>5)el(duty,'small',' 优先展示前 5 项，全部记录见下方。','muted')
+ if(!data.queue.length)el(duty,'p','当前没有等待接手的任务。','muted')
+ for(const task of data.queue.slice(0,5)){
+  const block=el(duty,'div','','task '+task.stage)
+  const line=el(block,'div','','row')
+  el(line,'strong',task.subject)
+  const mins=Math.ceil(Math.abs(task.remaining_seconds)/60)
+  el(line,'small',(task.stage==='overdue'?'已超时 ':'剩余 ')+mins+' 分钟')
+  el(block,'p',task.label+' · '+(task.ticket||task.order_id)+' · '+task.action,'muted')
+  if(task.wait_minutes)el(block,'p','预计等待 '+task.wait_minutes+' 分钟'+(task.at_risk?' · 将超时':''),task.at_risk?'risk':'muted')
+  if(task.ticket)actionButton(block,'接手','tickets/'+task.ticket+'/claim',()=>({}))
+  el(block,'button',task.ticket?'查看工单':'查看退款').onclick=()=>{
+   const card=document.getElementById('item-'+(task.ticket||task.order_id))
+   if(card)card.scrollIntoView({block:'nearest'})
+  }
+ }
+}
+let loopReady=false,changing=false
+function drawLoop(d){
+ const last=d.series.at(-1), r=d.trials[0], root=$('#trial'), history=$('#profiles')
+ if(!loopReady){$('#budget').value=d.budget;$('#slots').value=d.slots;loopReady=true}
+ for(const id of ['budget','slots','start','online','step'])$('#'+id).disabled=d.running||changing||(id==='online'&&!d.model_available)
+ $('#pause').disabled=!d.running||changing
+ $('#loopStatus').textContent=d.error||(d.running?(d.busy?'正在推进':'运行中 · 每批间隔 '+d.interval+' 秒')+' · '+(d.remaining?'剩余模型调查 '+d.remaining+' 轮':'本地调查'):'已暂停 · 调参对新决策生效')
+ const totals=$('#totals'),bars=$('#bars')
+ totals.replaceChildren();bars.replaceChildren();history.replaceChildren()
+ for(const [title,value] of [['累计订单',d.orders],['调查次数',d.decisions],['已复盘净收益','¥'+d.net]]){
+  el(el(totals,'div',title,'muted'),'b',String(value))
+ }
+ const max=Math.max(.25,...d.series.map(b=>b.rate))
+ for(const b of d.series){
+  const bar=el(bars,'i','',b.phase==='异常'?'alarm':['执行','复盘','观察'].includes(b.phase)?'active':'')
+  bar.style.height=Math.max(2,b.rate/max*100)+'%'
+  bar.title='第 '+b.tick+' 批 · '+b.phase+' · '+b.events+'/'+b.n+' 单 · '+percent(b.rate)
+ }
+ $('#latest').textContent=last?'第 '+d.tick+' 批 · '+last.phase+' · 新增 '+last.n+' 单，延误 '+last.delays+'，投诉 '+last.complaints+'，退款 '+last.refunds+'，售后率 '+percent(last.rate):'启动后先积累 5 批基线，再自动巡检。'
+ const open=root.querySelector('details')?.open
+ root.replaceChildren()
+ if(r){
+  const s=r.signal, p=r.plans[0], result=r.result
+  el(root,'strong','第 '+r.start+' 批发现异常 · '+percent(s.baseline.rate)+' → '+percent(s.current.rate))
+  el(root,'p',r.trace.map(x=>x.label+(x.via==='model'?'¹':'')).join(' → ')+(r.calls?'（¹ 模型调查，共 '+r.calls+' 轮调用）':'')+(r.fallback?' · 模型异常，已回退':''),'muted')
+  const t=r.target
+  el(root,'p',(r.selected_by==='model'?'模型':'本地')+(t?'定位到 '+Object.values(t.target).join(' / ')+'，售后 '+t.current.events+'/'+t.current.n+' 单，历史 '+percent(t.baseline.rate)+'，延误率上升 '+(100*t.delay_lift).toFixed(1)+' 个百分点':'未选定干预对象'))
+  el(root,'p',(d.labels[r.action]||'仅观察')+' · 费用 ¥'+p.cost+'，预计净收益 ¥'+r.expected_net)
+  const more=el(root,'details');more.open=!!open
+  el(more,'summary','调查证据与备选方案 · 预算 ¥'+r.budget+' / '+r.slots+' 人')
+  for(const x of r.trace){
+   el(more,'b',x.label+' '+Object.values(x.within).join('/'))
+   for(const g of x.groups)el(more,'p',Object.values(g.target).join('/')+' · '+g.baseline.events+'/'+g.baseline.n+' → '+g.current.events+'/'+g.current.n+'，超额 '+g.excess+' 单'+(g.preview?' · '+g.preview.action+' 预计净收益 ¥'+g.preview.expected_net:''),'muted')
+  }
+  for(const plan of r.plans){
+   const a=plan.actions[0]
+   el(more,'p',(a?a.label+' 每批最多 '+a.capacity+' 单':'观察')+' · '+plan.slots+' 人，费用 ¥'+plan.cost+'，预计总损失 ¥'+plan.total+' '+plan.constraints.join('、'),plan.feasible?'':'risk')
+  }
+  el(more,'small','每单投诉或退款损失 ¥'+d.event_loss+'，每单只计一次。每轮选一个方案，费用计一次。')
+  if(result){
+   el(root,'strong',result.verdict+' · 实际模拟净收益 ¥'+result.net,result.net<0?'risk':'')
+   el(root,'p','第 '+(r.start+1)+'–'+r.due+' 批共 '+result.n+' 单，覆盖 '+result.treated+' 单。相同订单不干预 '+result.control+' 件，执行后 '+result.actual+' 件。约 95% 配对区间 ¥'+result.interval.join(' 至 ¥')+'。','muted')
+  }else el(root,'p','跟踪至第 '+r.due+' 批 · 已完成 '+r.batches.length+'/'+(r.due-r.start))
+ }
+ for(const x of d.trials)if(x.result)el(history,'p','第 '+x.start+' 批 · '+(d.labels[x.action]||'观察')+' · 预计 ¥'+x.expected_net+'，模拟 ¥'+x.result.net+' · '+x.result.verdict)
+ const axes=d.profile_axes.map(axis=>r.trace.find(x=>x.axis===axis)?.label||axis)
+ el(history,'strong',axes.length?'按'+axes.join('、')+'维度校准':'暂无目标，使用初始估计')
+ for(const [name,x] of Object.entries(d.profiles))el(history,'p',d.labels[name]+' · '+percent(x.prior)+' → '+percent(x.effect)+'，'+x.windows+' 窗 / '+x.events+' 件 · '+x.state+(x.cooldown?'，冷却中':''),'muted')
+}
+for(const cmd of ['start','pause','step'])$('#'+cmd).onclick=async()=>{
+ if(changing)return
+ if(cmd!=='pause'&&(!$('#budget').reportValidity()||!$('#slots').reportValidity()))return
+ changing=true
+ const token=$('#token').value
+ for(const id of ['start','pause','step'])$('#'+id).disabled=true
+ try{
+  await admin('operations/continuous/'+cmd,cmd==='pause'?{}:{budget:Number($('#budget').value),slots:Number($('#slots').value),online:cmd==='start'&&$('#online').checked},token)
+ }catch(e){if(token===$('#token').value)alert(e.message)}
+ finally{changing=false;if(token===$('#token').value)await refresh()}
+}
+async function refresh(){
+ clearTimeout(timer)
+ const id=++generation,token=$('#token').value
+ try{
+ const suffix='?agents='+agents.value
+ const [s,items,records,work,sim,month,loop]=await Promise.all(['stats','tickets','refunds','operations'+suffix,'operations/replay'+suffix,'operations/sandbox'+suffix,'operations/continuous'].map(path=>admin(path,null,token)))
+ if(id!==generation)return
+ drawLoop(loop)
+ drawPlan(work.capacity,sim)
+ const recordsRoot=$('#decisions')
+ const expanded=[...recordsRoot.querySelectorAll('details')].map(d=>d.open)
+ recordsRoot.replaceChildren()
+ if(!work.decisions.length)el(recordsRoot,'p','巡检中 · 暂无达到样本量和告警阈值的业务异常。','muted')
+ for(const r of work.decisions.slice(0,2))drawDecision(recordsRoot,r)
+ recordsRoot.querySelectorAll('details').forEach((d,i)=>d.open=!!expanded[i])
+ drawQueue(work);drawQuality(s.quality);drawMonth(month)
+ const drafts=new Map([...panel.querySelectorAll('input')].map(n=>[n.dataset.ticket,n.value]))
+ metrics.textContent=s.turns+' 轮 · 自动完成 '+(s.automation_rate*100).toFixed(1)+'% · 平均调用 '+s.avg_tool_calls+' 次 · P95 '+s.p95_ms+' ms'
+ drawBusiness(s.business)
+ payments.replaceChildren()
+ if(records.length)el(payments,'h3','模拟退款与回执')
+ for(const r of records){
+ const card=el(payments,'div','','card');card.id='item-'+r.order_id
+ el(card,'strong',r.order_id+' · ¥'+(r.cents/100).toFixed(2)+' · '+stages[r.status])
+ el(card,'p',r.history.map(h=>stages[h.status]).join(' → '),'muted')
+ const actions={processing:[['settle','模拟到账'],['fail','模拟失败']],failed:[['retry','重试退款']]}
+ for(const [key,label] of actions[r.status]||[]){
+ actionButton(card,label,'refunds/'+r.order_id+'/'+key,()=>({version:r.version}))}
+ }
+ panel.replaceChildren();el(panel,'h3',items.filter(t=>t.status==='open').length+' 个待处理 · 每 5 秒刷新')
+ for(const t of items){
+ const card=el(panel,'div','','card');card.id='item-'+t.id
+ el(card,'strong',(t.priority==='urgent'?'加急 · ':'')+t.reason)
+ el(card,'p',t.summary.issue||'')
+ el(card,'p',t.id+' · '+(t.order_id||'无关联订单')+' · '+(t.status==='open'&&t.claimed?'已接手':stages[t.status]),'muted')
+ if(t.summary.note)el(card,'p',t.summary.note)
+ if(t.summary.guide)el(card,'p','巡检提示 · '+t.summary.guide)
+ if(t.summary.advice)el(card,'p','相似案例 · '+t.summary.advice)
+ if(['close','reject','approve'].includes(t.status)){
+   if(t.unnecessary!=null)el(card,'small',t.unnecessary?'已标记无效转接':'已标记必要转接')
+   else{
+    const hint=el(card,'select')
+    hint.setAttribute('aria-label','复用经验')
+    for(const [value,label] of [['','不附经验'],['photos','保留照片'],['receipt','核对凭证'],['carrier','核实物流'],['policy','补充知识']])el(hint,'option',label).value=value
+    for(const [flag,label] of [[false,'必要转接'],[true,'无效转接']])actionButton(card,label,'assessments/'+t.id,()=>({unnecessary:flag,hint:hint.value}))
+   }
+ }
+ if(t.status!=='open')continue
+ if(!t.claimed)actionButton(card,'接手','tickets/'+t.id+'/claim',()=>({}))
+ const note=el(card,'input')
+ note.maxLength=160;note.dataset.ticket=t.id;note.placeholder='处理说明（客户可见）'
+ note.value=drafts.get(t.id)||''
+ const review=t.reason==='大额退款审核'
+ if(review)el(card,'p',t.summary.consent&&t.summary.cents?'申请金额 ¥'+(t.summary.cents/100).toFixed(2):'旧工单缺少授权或报价，请拒绝后重新申请')
+ for(const [key,label] of review?[['approve','批准模拟退款'],['reject','拒绝']]:[['close','标记已处理']]){
+ if(key==='approve'&&(!t.summary.cents||!t.summary.consent))continue
+ actionButton(card,label,'tickets/'+t.id+'/'+key,()=>({note:note.value}))}
+ }
+ function poll(){if(panel.contains(document.activeElement))timer=setTimeout(poll,1500);else refresh()}
+ timer=setTimeout(poll,loop.running?1500:5000)
+ }catch(e){if(id===generation){plan.hidden=true;$('#quality').replaceChildren();duty.replaceChildren();panel.replaceChildren();payments.replaceChildren();metrics.textContent=e.message}}
+}
+agents.onchange=refresh
+$('#load').onclick=refresh
+$('#token').oninput=()=>{generation++;loopReady=false;$('#online').checked=false;clearTimeout(timer);plan.hidden=true;$('#story').open=false;$('#scenario').replaceChildren();$('#quality').replaceChildren();duty.replaceChildren();panel.replaceChildren();payments.replaceChildren();metrics.replaceChildren()}
+reset()
+</script>
+</html>
