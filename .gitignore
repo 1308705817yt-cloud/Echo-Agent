@@ -6,6 +6,15 @@
 __pycache__/
 *.py[cod]
 .harness/
+[Cc][Ss][Dd][Ss]/
+[Cc][Ss][Dd][Ss]*.zip
+/train.json
+/val.json
+/test.json
+*brazilian-ecommerce*.zip
+olist*.zip
+olist_*_dataset.csv
+product_category_name_translation.csv
 *.sqlite*
 *.log
 .coverage

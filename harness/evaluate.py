@@ -2,7 +2,7 @@
 import argparse
 import json
 
-from .model import DeepSeek, PROMPTS
+from .model import DEFAULT_VERSION, DeepSeek, PROMPTS
 from .service import Service
 from .store import Store
 
@@ -210,7 +210,7 @@ if __name__ == "__main__":
     parser.add_argument("--local-embedding", action="store_true", help="显式使用本机向量服务")
     parser.add_argument("--bge", action="store_true", help="使用离线 BGE 中文嵌入")
     parser.add_argument("--project-key", action="store_true", help="选择项目 .env 中的密钥")
-    parser.add_argument("--version", choices=list(PROMPTS), default="v3")
+    parser.add_argument("--version", choices=list(PROMPTS), default=DEFAULT_VERSION)
     parser.add_argument("--compare", action="store_true", help="额外运行 v2 作为付费对照")
     args = parser.parse_args()
     if args.project_key:

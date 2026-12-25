@@ -124,8 +124,8 @@ class PlanningTests(unittest.TestCase):
 
     def test_report_separates_direct_routes_from_model_success(self):
         model = Mock()
-        report = compare([dict(history=[],question="别转人工，查订单10090",
-                               facts=["199"],tools=["get_order"])],model)
+        # v4 将普通否定语句交给模型，完整的撤销指令仍由程序直接处理。
+        report = compare([dict(history=[],question="取消退款",facts=["清除"],tools=[])],model)
         self.assertEqual(report["model"]["correct"],0)
         self.assertEqual(report["model"]["system_correct"],1)
         self.assertEqual(report["usage"]["requests"],0)

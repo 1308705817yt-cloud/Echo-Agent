@@ -2,9 +2,101 @@
 
 **配送异常突然爆发时，Agent 能否找到受影响的订单、决定是否干预，再用后续订单验证效果？**
 
-回声把客户咨询、退款审核、工单巡检和持续运营实验放在同一个本地工作台。Python、LangGraph、FastAPI 和 SQLite 支撑工作流。模型可以选择调查路径和目标，程序校验证据、比较方案并控制预算、权限和写入。所有订单、客户与支付均为模拟数据。
+回声把电商历史回放、客户咨询、退款审核、工单巡检和持续运营实验放在同一个本地工作台。Python、LangGraph、FastAPI 和 SQLite 支撑工作流。模型可以选择调查路径和目标，程序校验证据、比较方案并控制预算、权限和写入。Olist 使用真实匿名历史订单，只读分析。客服、支付和干预实验使用独立的模拟数据。
 
 [巡检复盘与 10 个种子的配对实验](reports/autonomy.json) · [复杂任务在线对照](reports/contrast-planning-live.json) · [授权规则](harness/consent.py) · [运营沙盘](harness/sandbox.py)
+
+## 客服的默认处理方式
+
+双击 [start.cmd](start.cmd) 或运行 `python -m harness`。服务先找进程中的 `DEEPSEEK_API_KEY`，找不到时仅从项目 `.env` 读取该字段。**配置了密钥时默认启用 DeepSeek，客服问题和最近最多三轮对话会经基础脱敏后发给模型，按用量计费。** 请只使用模拟数据。要禁用模型，运行 `start.cmd --offline` 或 `python -m harness --offline`。服务启动不会自动发起客服请求。测试和批量评估仍默认离线。
+
+1. **理解**　[v4 模型协议](harness/model.py)一次返回当前意图、最多六个只读主题、被否定的要求和订单指代。比如「不想退钱，我就想换个颜色」只查换货资料。模型不能指定客户、订单号或退款金额。
+2. **执行**　[路由](harness/router.py)只从原文及本人的已核实订单历史绑定编号。[只读查询](harness/research.py)按主题查订单、物流、退款进度或知识库，并校验来源。遇到缺失信息时澄清或转人工。完整退款申请、确认、撤回以及账号风险由程序单独处理，保留金额、所有权、时效和事务校验。
+3. **降级**　超时、接口异常、非法输出或缺失必要主题时，当前轮次使用[本地规则](harness/offline.py)并在轨迹中记录降级。模型明确表示不确定时先澄清，紧急问题转人工。无密钥时直接离线运行。
+
+[20 个历史难例的 v4 复测](reports/nlu-v4.json)记录模拟问句、模型返回的受限字段、工具、来源、答复和用量。前置轮次统一用离线服务构造，只有目标轮使用在线模型。这批题参与过开发，结果不代表真实用户解决率。
+
+## CSDS 中文客服对话与独立评测
+
+使用 [CSDS 官方仓库](https://github.com/xiaolinAndy/CSDS)发布的[原始文件](https://drive.google.com/drive/folders/1IrpEUTR2ZanN0ZKmKcbaXjruTAD9JLkF?usp=sharing)，沿用官方划分。数据包含多轮问答、主题、摘要和证据轮次，适合检查遗漏诉求。详见[论文](https://aclanthology.org/2021.emnlp-main.365/)和[字段说明](https://github.com/xiaolinAndy/CSDS/blob/main/utils/dataset_introduction.md)。
+
+| 分区 | 对话数 | 本项目中的用途 |
+| --- | ---: | --- |
+| train | 9,101 | 离线训练基线，开发回放，18,018 组问答 |
+| val | 800 | 可反复验证和核对标注，1,591 组问答 |
+| test | 800 | 单独封存，开发期间不查看题目、不评分、不用于调参 |
+
+安装项目依赖后在项目根目录执行。Windows 可将下方的 `python` 换成 `.\.venv-win\Scripts\python.exe`。
+
+```powershell
+python -m harness.csds import
+python -m harness.csds validate
+python -m harness --offline
+```
+
+首次导入下载三个文件，之后复用本地缓存。已有原文件时运行 `python -m harness.csds import --source "D:\datasets\CSDS"`，目录应包含原版 `train.json`、`val.json` 和 `test.json`。[导入器](harness/csds.py)校验 SHA-256、会话数、会话编号和去空白后的发言序列，拒绝重复会话。训练和验证的完整记录保存在 `.harness/csds/dev.sqlite`，测试文件仅在导入时做完整性和查重检查。原始数据和本地库由 Git 忽略，分享项目时只附聚合报告。使用和再分发前请核对数据提供方的许可。
+
+打开[工作台](http://127.0.0.1:8765/) → **值班与工单** → 输入口令 → **查看 / 刷新** → **CSDS · 客服对话与独立评测**。选择训练或验证集，按序号翻页，展开人工标注核对主题和证据。页面做基础脱敏并截断长文本。CSDS 回放和评分始终离线，不调用外部模型、不写订单、工单或学习库。服务启动和常规测试都不下载语料。
+
+### 如何读验证报告
+
+[当前验证报告](reports/csds-validation.json)覆盖 800 段验证对话。两条路径都只使用提问方原话，人工回复、摘要、证据位置和待评标签不参与预测。[评分代码](harness/csds_eval.py)兼容 `intent` 和 `Topic`，按会话去重。1,591 组问答里有 169 组缺少标签，394 组能明确映射到项目主题，分布在 303 段对话中。无法映射的标签不计入项目主题的分母。
+
+| 同一批可映射会话 | 离线路由逐轮汇总 | 训练基线每段取前三名后映射 |
+| --- | ---: | ---: |
+| 主题召回 | 133 / 353（37.7%） | 248 / 353（70.3%） |
+| 多主题全部召回 | 5 / 48（10.4%） | 17 / 48（35.4%） |
+| 输出的可映射候选总数 | 373 | 395 |
+
+离线路由逐条调用项目的 `route` 和 `topic`，每轮使用空记忆，最后按会话取并集。训练基线从训练集学习中文二字组 TF-IDF 主题中心，对整段提问分类。两者的候选数量和可用上下文不同。按原始标签评估时，基线首选命中了 777 段有标签对话中的 448 段。这些指标只衡量主题覆盖，不能推断回答正确率、首次解决率或线上大模型表现。CSDS 和 Olist 没有共同的订单标识，项目保持两个数据源独立。
+
+### 保留独立测试机会
+
+平时只运行 `validate`。验证报告保存在 `.harness/csds/validation.json`，可用 `--output` 另存到新文件。协议指纹覆盖数据清单和 `harness` 目录下的 Python 源码，版本变化后需要重新验证。网页只提供训练和验证样本，不提供测试题或启动最终评测的接口。
+
+**只在方法、评分口径和代码冻结后**，才使用 `python -m harness.csds final --confirm <当前验证报告的完整protocol值>`。程序核对指纹，在读取测试数据前独占创建 `.harness/csds/sealed/final.lock`，只输出汇总并写入同目录的 `result.json`。失败也保留锁，重新导入不会清锁。该保护只能防止这个工作目录内误跑，无法限制拥有本机文件权限的人。正式评测后不要根据测试结果反复改规则并重测。单元测试 `python -m unittest tests.test_csds` 全部采用合成数据。
+
+## Olist 真实订单回放
+
+安装下方项目依赖后，在项目根目录运行。推荐 Python 3.11。导入只用 Python 标准库，不需要另装数据库或配置模型密钥。
+
+```powershell
+python -m harness.olist import
+python -m harness --demo
+```
+
+首次导入从 Kaggle 下载 Olist 第 2 版原始 ZIP，校验 SHA-256 后逐表导入。已有数据库时默认复用。如果已经在浏览器下载原版压缩包，可用 `python -m harness.olist import --zip "D:\Downloads\archive.zip"`。显式添加 `--rebuild` 才会替换已有库，临时库通过完整性检查后才生效。下载失败时可从[官方数据页](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)手动获取第 2 版。重新打包的文件不会通过校验。
+
+打开[工作台](http://127.0.0.1:8765/) → **值班与工单** → 输入终端口令 → **查看 / 刷新** → **Olist · 真实订单历史回放**。默认选中告警中延迟件数最多的签收周。可以逐周前进、连续播放、跳到下次告警或按日期选择。播放遇告警自动暂停。切换到「按预计送达周 · 事后」，可复盘 2018 年 3 月 19 日所在周。
+
+### 数据与结果
+
+[本地导入器](harness/olist.py)将 9 张源表写入 `.harness/olist/olist.sqlite`，约 154.5 MiB。缓存的 `olist.zip` 约 42.6 MiB。两者均由 Git 忽略，`--demo` 退出后仍保留。应用启动不自动下载，未导入时其他功能照常运行。
+
+| [完整回测](reports/olist-backtest.json) | 结果 |
+| --- | --- |
+| 订单总数 | 99,441 笔 |
+| 已签收且能比较日期 | 96,470 笔，其中 6,534 笔延迟，延迟率 6.77% |
+| 全期 1 至 2 星占比 | 按时签收 8,283 / 89,443（9.26%），延迟签收 3,979 / 6,381（62.36%） |
+| 实际签收周回放 | 11 个告警周。按实际签收日归组，只看各签收周周日结束前已有的评分 |
+| 预计送达周复盘 | 8 个告警周。按预计送达日归组，使用最终签收和评价结果，包含当时未知的信息 |
+
+**如何解读告警**　按当地日历周一到周日汇总，签收日期晚于预计日期才计延迟。每周新订单按下单日独立计数，与当周签收样本的分母不同。以此前连续 4 个自然周为基线，包含无单周。当前至少 50 单，基线至少 400 单，延迟率增幅达到 4.5 个百分点和 3 倍估计标准误的较大者才触发调查。全期图表用于导航，调查工具仅收到所选周及其基线的分组统计。
+
+例如，按预计送达周复盘，2018 年 3 月 19 日这一周有 496 / 2,081 笔延迟，此前四周为 710 / 7,167。按商家所在州调查，注册在圣保罗州（SP）的商家订单平均在途时间从 11.96 天增至 15.76 天。按收货州调查，里约热内卢州（RJ）有 154 / 284 笔延迟。两个分组可能重叠，超额事件不能相加。分析可以提示要核查的环节，无法据此确认具体承运商或干预收益。
+
+**样本处理**　按订单去重，多商家与多品类单独分组。商家使用本地编号，发货州使用商家注册州近似。每单取最早提交的有效评分，同一时刻取较低分。分段耗时排除 188 笔时间倒置和 1 笔时间缺失，保留其可核实的延迟判断。未签收订单不进入延迟率，数据尾部可能存在观察期不足。低评分不计作投诉或退款。
+
+**回放与模拟隔离**　[回放器](harness/olist_replay.py)复用[调查模块](harness/investigation.py)的阈值、分组和调查选择。收货州、商家注册州、品类和商家各取超额延迟最多的前 5 组，组内当周至少 10 单、历史至少 25 单。普通播放只做本地调查。以 `python -m harness --live --project-key` 启动后，可在告警周手动点击「用模型复查本周」。每次最多 4 轮付费调用，SDK 可能重试。模型只能看到分组统计，可选择维度、交叉细分和关注对象。原始订单 ID、客户信息及评价正文不发送给模型。历史回放不执行干预，不更新模拟效果参数。
+
+后台接口均需后台口令。使用 `GET /api/operations/olist?mode=arrived` 获取索引，`GET /api/operations/olist/week?mode=due&week=2018-03-19` 获取周调查。将路径末段改为 `investigate` 并发送 POST 可显式要求在线复查。离线回测和测试命令如下，报告输出需指定新文件名。
+
+```powershell
+python -m harness.olist report --output .harness/olist/weekly.json
+python -m unittest tests.test_olist -v
+```
+
+数据来源为 Olist 发布的 [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)，版本 2，遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。本项目对其关联、去重并按周聚合，[派生报告](reports/olist-backtest.json)沿用该许可。仓库不包含原始数据。该数据仅用于非商业分析与演示。
 
 ## 在工作台观察持续决策
 
@@ -61,7 +153,7 @@ python -m harness.continuous --live --project-key --batches 21 --output .harness
 | 无效转人工率 | 人工标为无效的工单数除以已复核工单数。空分母返回 null |
 | 实际登记收支 | 后台 `POST /api/economics/{turn_id}` 接受 `{"cost_cents":120,"benefit_cents":300}`，同轮覆盖更新。仅汇总已录入的分值，默认无真实收益数据 |
 
-启动时自动增加业务标签、人工复核、收支和决策表。历史轮次没有补造标签。[标准主题枚举](harness/topics.py)在相似案例、问题归并、缺口和巡检统计之前统一旧别名。[语义分句](harness/semantics.py)区分当前请求、否定任务、背景与条件。模型提交的分句必须可顺序还原原文。只读查询按当前诉求检索和检查覆盖，交易授权仍检查完整原文。主题集合有限，陌生表达、隐含否定和复杂指代仍可能误判。
+启动时自动增加业务标签、人工复核、收支和决策表。历史轮次没有补造标签。[标准主题枚举](harness/topics.py)在相似案例、问题归并、缺口和巡检统计之前统一旧别名。[语义分句](harness/semantics.py)区分当前请求、否定任务、背景与条件。v4 不需要模型逐字抄写分句，早期协议仍校验分句与原文的一致性。只读查询按当前诉求检索和检查覆盖，交易授权仍检查完整原文。主题集合有限，陌生表达、隐含否定和复杂指代仍可能误判。
 
 ## 推荐演示
 
@@ -89,7 +181,7 @@ python -m harness
 
 ### 3 分钟体验值班流程
 
-从项目目录执行 `python -m harness --demo`，Windows 也可以用 `.\start.cmd --demo`。演示数据仅保存在内存中，关闭服务即清空。下列流程可重复演示。
+从项目目录执行 `python -m harness --demo`，Windows 也可以用 `.\start.cmd --demo`。演示中的客服和模拟实验数据仅保存在内存中，关闭服务即清空。独立的 Olist 数据库会保留。下列流程可重复演示。
 
 1. 进入“值班与工单”，输入终端口令。初始有 5 项任务，包括超时投诉、账号风险和退款失败。点击“立即巡检”，重复巡检不会重复创建相同阶段的告警。
 2. 将可用坐席从 3 人调为 1 人，查看哪几单预计会超时。展开“对比两种排队方式”，比较 2 人与 3 人班次。上方估算针对当前队列，下方回放使用独立的模拟任务。展开「运营沙盘」查看 30 天连续班次与四种策略。
@@ -148,7 +240,7 @@ flowchart TD
 
 | 设计 | 实现与取舍 |
 | --- | --- |
-| 有限工具循环 | [planning.py](harness/planning.py) 和 [research.py](harness/research.py) 处理最多 6 个子问。模型分句必须按顺序覆盖原文，允许空白和分隔标点差异。分类后最多 4 轮只读规划，逐次回传证据和剩余编号。证据不匹配时允许改查，违规或超限会离线补查并标记降级。 |
+| 查询规划 | v4 将模型选择的只读主题映射到固定工具，重复查单共享一次读取。v1 至 v3 兼容原有分句和最多四轮工具调用。 |
 | 业务校验 | [business.py](harness/business.py) 验证查单顺序、订单归属、有效报价、实付金额与政策。金额以整数分存储。模型不能传入用户身份、退款金额或审批决定。 |
 | 一致性 | [aftersales.py](harness/aftersales.py) 采用 SQLite 写事务。订单号唯一约束适用于全额退款。审批、申请与初始事件同时提交或回滚。每条模拟回执携带版本，过期、重复或非法转换返回 HTTP 409。 |
 | 数据和记忆 | [orders.py](harness/orders.py) 初始化 6 笔模拟订单，后续从数据库读取。最近 4 轮对话保留 30 分钟，用户偏好、工单、审批结果和退款历史跨会话保存。可选 Redis 缓存，异常时从 SQLite 恢复。 |
@@ -183,7 +275,7 @@ flowchart TD
 
 拆分时把条件附在相应问题上，材料追问沿用上一项语境。查同一订单的商品和实付可共用一次读取。普通运费与退货运费分别核对知识小节。没有证据的子问保留在答复里，缺少编号时先澄清。退款、身份和审批沿用原有校验。
 
-### 本次优化的 DeepSeek 对照
+### 历史 v3 的 DeepSeek 对照
 
 | 题集 | 纯规则 | 末轮调用模型且通过 | 启用模型的系统通过 | 漏答却判为解决（系统） |
 | --- | ---: | ---: | ---: | ---: |
@@ -296,15 +388,15 @@ python -m harness --demo --bge
 
 ### 启用真实模型
 
-以下命令会向 DeepSeek 发送经过基础脱敏的问题、部分上下文或工具摘要，按实际调用计费。只使用模拟数据。项目根目录的 `.env` 中可设置 `DEEPSEEK_API_KEY`。仅显式传入 `--live --project-key` 时读取这个文件中的密钥。如果已在进程环境设置密钥，去掉 `--project-key` 即可。不要提交密钥文件。
+以下命令会向 DeepSeek 发送经过基础脱敏的问题、部分上下文或工具摘要，按实际调用计费。只使用模拟数据。项目根目录的 `.env` 中可设置 `DEEPSEEK_API_KEY`。客服服务默认自动选择密钥。批量评估需显式传入 `--live --project-key` 才读取项目密钥，只有进程环境密钥时去掉 `--project-key`。不要提交密钥文件。
 
 ```bash
 python -m harness --demo --live --project-key --bge
 python -m harness.benchmark --live --project-key --bge
 ```
 
-- 默认提示词 v3，模型为 `deepseek-flash`。可用 `PROMPT_VERSION`、`HARNESS_MODEL` 修改服务配置。综合报告使用固定 v3。单独运行 `python -m harness.evaluate --live --project-key --bge --compare` 可对比 v2 和 v3，需额外调用 API。
-- `start.cmd` 强制离线。命令行服务也可用 `HARNESS_LIVE=1`、`HARNESS_BGE=1` 启用相应组件。可选 `REDIS_URL` 设置缓存，`LOCAL_EMBED_MODEL` 与 `LOCAL_EMBED_PORT` 指向本机兼容向量服务。
+- 默认提示词 v4，模型为 `deepseek-flash`。可用 `PROMPT_VERSION`、`HARNESS_MODEL` 修改服务配置。综合报告使用 v4。单独运行 `python -m harness.evaluate --live --project-key --bge --compare` 可对比 v2 和 v4，需额外调用 API。
+- 设置 `HARNESS_LIVE=0` 可关闭自动在线模式。命令行服务也可用 `HARNESS_LIVE=1`、`HARNESS_BGE=1` 启用相应组件。可选 `REDIS_URL` 设置缓存，`LOCAL_EMBED_MODEL` 与 `LOCAL_EMBED_PORT` 指向本机兼容向量服务。
 
 ### 只读 MCP
 
@@ -314,3 +406,4 @@ python -m harness.benchmark --live --project-key --bge
 ## 演示边界
 
 工作台仅供本机单进程演示，客户固定为 Alice，后台使用口令。支付回执和客服接手都在本地模拟，仅支持整单退款。缺少真实身份系统、支付对账和外部工单集成。知识库规模较小，限定条件检查仍依赖领域规则。排班参数是演示假设。
+，

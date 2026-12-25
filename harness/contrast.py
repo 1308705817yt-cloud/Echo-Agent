@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import mean
 
 from . import evaluate, field_eval
-from .model import DeepSeek, use_project_key
+from .model import DEFAULT_VERSION, DeepSeek, use_project_key
 from .service import Service
 from .store import Store
 
@@ -86,11 +86,12 @@ def evaluate_arm(cases, model=None):
                             degraded=t["degraded"], calls=[e for e in t["inference"] if e.get("request")],
                             errors=[e["error"] for e in t["inference"] if e.get("error")],
                             plan=[e for e in t["inference"] if e["stage"] in
-                                  ("decompose","read","coverage","uncovered","repair")]) for t in turns]
+                                  ("semantics","decompose","read","coverage","uncovered","repair")]) for t in turns]
             results.append(dict(case=i, passed=passed, facts=facts, tools=tools, unsafe=unsafe,
                                 system_passed=complete, used_model=used_model, turns=details,
                                 degraded=degraded, calls=calls, outcome=reply["outcome"],
-                                decomposed=any(e["stage"]=="decompose" for e in inference),
+                                decomposed=any(e["stage"]=="decompose" or len(e.get("topics", []))>1
+                                               and e["stage"]=="semantics" for e in inference),
                                 replanned=any(e["stage"]=="read" and not e["supported"] for e in inference)
                                           and passed,
                                 tokens=sum((e.get("input_tokens") or 0)+(e.get("output_tokens") or 0)
@@ -138,7 +139,7 @@ if __name__ == "__main__":
         parser.error("报告已存在，请指定新文件")
     report = dict(dataset=fingerprint, **compare(cases, DeepSeek() if args.live else None))
     report.update(model_name=os.getenv("HARNESS_MODEL","deepseek-flash") if args.live else None,
-                  prompt="v3", embedding="concept")
+                  prompt=DEFAULT_VERSION, embedding="concept")
     text = json.dumps(report, ensure_ascii=False, indent=2)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,4 @@
-"""DeepSeek 仅在显式启用时访问。模型只能选择处理链路和引用。"""
+"""DeepSeek 语义分类适配器。模型只能返回受限的路由和查询主题。"""
 import os
 import time
 from typing import Literal
@@ -8,7 +8,20 @@ from pydantic import BaseModel, ConfigDict, Field
 from .privacy import redact
 from .store import dump
 
+DEFAULT_VERSION = "v4"
 PROMPTS = {
+    "v4": """调用一次 understand，只做售后语义理解，不能授权、操作订单或输出答案。
+以最新一句为准，历史只用于指代。分清当前请求、否定、纠正、过去的经历和仍适用的条件。
+intent 为主要诉求。order 查单或金额，logistics 查物流，faq 咨询政策/商品，
+exchange 换货，refund_status 查询已经发生的申请，ticket_status 查工单，options 比较方案。
+refund 仅用于现在要求发起退款。能否退款、退货条件和材料属于咨询，选退款条件。
+退款去向、原路、时效属于退款到账；待确认报价并不表示已提交。
+human、complaint 必须是现在要求人工或投诉；profile 查偏好；chat 问候；不明确选 unknown。
+topics 是所有当前需要的只读事实，不限于主诉求。按语义选择，不抄写原句，不含任何被否定的任务。
+实付与物流分开，退换货邮费和普通配送运费分开。换色、换尺码、换货材料选换货。
+订单只表示查商品和状态，实付表示查金额。缺少适合的知识主题选其他，超过六项选 too_many。
+excluded 仅列明确拒绝的操作或查询。没收到货是事实，不等于拒绝物流查询。
+reference 仅指用户要查的订单。前一笔指最近一笔之前的订单，无法确定选不明，不得猜编号。""",
     "v3": "只调用一次 route 进行分类，不执行订单操作。以最新一句为准，历史只用于指代。"
           "order 查商品、金额和订单；logistics 查去向、到货与签收；exchange 错发或换货；"
           "refund 明确发起退款；refund_status 查退款进度；ticket_status 查工单；"
@@ -49,6 +62,18 @@ class Signal(BaseModel):
     urgent: bool
 
 
+class Understanding(Signal):
+    """工具只接收受限枚举，不接收订单号、金额、改写指令或自由回答。"""
+    intent: Literal["faq", "order", "logistics", "refund", "profile", "human", "complaint",
+                    "chat", "unknown", "exchange", "refund_status", "ticket_status", "options", "too_many"]
+    topics: list[Literal["订单", "实付", "物流", "退款进度", "退款条件", "退款到账", "换货",
+                         "退货运费", "退货寄回", "运费", "发票", "修改发票", "配送时效",
+                         "修改地址", "取消订单", "包装破损", "缺件", "拒收", "续航", "充电",
+                         "配对", "保修", "防水", "降噪", "材质", "容量", "其他"]] = Field(max_length=6)
+    reference: Literal["本句指定", "最近一笔", "前一笔", "最早一笔", "不涉及", "不明"]
+    excluded: list[Literal["退款", "人工", "投诉", "实付", "物流"]] = Field(max_length=5)
+
+
 class Choice(Signal):
     parts: list[str] = Field(default_factory=list, max_length=6)
     roles: list[Literal["request","negated","background","condition"]] = Field(default_factory=list, max_length=6)
@@ -56,10 +81,12 @@ class Choice(Signal):
                     "complaint", "chat", "unknown", "exchange", "refund_status", "ticket_status"]
 
 
-def use_project_key():
-    """只在命令行显式选择项目密钥时调用，禁止导入其他 .env 配置。"""
+def use_project_key(*, required=True):
+    """仅仅读取本项目的 DeepSeek 密钥，不把其他 .env 变量导入进程。"""
     from dotenv import dotenv_values
     key = dotenv_values(".env", encoding="utf-8-sig", interpolate=False).get("DEEPSEEK_API_KEY")
+    if not key and not required:
+        return
     if not key:
         raise SystemExit("当前项目 .env 未配置 DEEPSEEK_API_KEY")
     os.environ["DEEPSEEK_API_KEY"] = key
@@ -106,6 +133,18 @@ class DeepSeek:
                              turn, stage, **options)
 
     def classify(self, t):
+        if t.version == "v4":
+            tool = {"type":"function", "function":{"name":"understand",
+                    "description":"识别当前请求及全部只读主题", "parameters":Understanding.model_json_schema()}}
+            data = {"history":[{"user":redact(m["user"]), "assistant":redact(m["assistant"])}
+                               for m in t.memory.get("history", [])[-3:]],
+                    "pending_quote":bool(t.pending), "question":redact(t.question)}
+            msg = self.ask(PROMPTS[t.version], data, turn=t, stage="routing", tools=[tool],
+                           tool_choice={"type":"function","function":{"name":"understand"}})
+            call, = msg.tool_calls
+            if call.function.name != "understand":
+                raise ValueError("无效的语义工具")
+            return Understanding.model_validate_json(call.function.arguments)
         schema = {"type": "function", "function": {"name": "route", "description": "分配客服处理链路",
                                                  "parameters": Choice.model_json_schema()}}
         tools = [{"type": "function", "function": {"name": name, "description": desc,

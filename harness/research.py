@@ -5,10 +5,11 @@ import re
 from .aftersales import describe
 from .orders import Blocked
 from .privacy import redact
-from .knowledge import SPEC, scoped_query
+from .knowledge import SPEC, scoped_query, PRODUCT, CHARGE_LIMITS
+from .learning import rerank
 from .store import dump
-from .router import NEGATED_HUMAN, DENIED_COMPLAINT
-from .planning import (LOGISTICS, ORDER, STATUS, clauses, include_price, label, plan_readonly,
+from .offline import NEGATED_HUMAN, DENIED_COMPLAINT
+from .planning import (POLICIES, LOGISTICS, ORDER, STATUS, clauses, include_price, label, plan_readonly,
                        policy_topics, requested_proof, required_tool, suggested, supports)
 from .consent import DENIAL, UNCERTAIN, REQUEST, compact, specified_amount
 
@@ -119,17 +120,57 @@ def schemas(size):
         for name, desc in NAMES.items()]
 
 
+READS = {"订单":"get_order", "实付":"get_order", "物流":"get_logistics", "退款进度":"refund_status"}
+PRODUCT_TOPICS = {"充电", "续航", "保修", "配对"}
+
+
+def topic_evidence(t, tools, topic, order):
+    """主题只能选检索入口。答案必须来自匹配的小节，不能用通用知识填补具体限制。"""
+    if topic not in POLICIES and topic != "充电":
+        return None
+    if topic in PRODUCT_TOPICS:
+        product = order["商品"] if order else t.question
+        if not PRODUCT.search(product):
+            return None
+        query = "蓝牙耳机 " + topic
+    else:
+        query = POLICIES[topic][1]
+    if topic in ("发票", "修改发票"):
+        query += " " + t.question
+    rows = tools.call(t, "search_policy", question=redact(query))
+    rows = [r for r in rows if supports(topic, r["source"], r["text"])]
+    if topic == "充电":
+        rows = [r for r in rows if all(not re.search(ask, t.question) or re.search(proof, r["text"])
+                                       for ask, proof in CHARGE_LIMITS)]
+    if t.learn and len(t.read_topics) == 1:
+        rows = rerank(tools.store, t, rows)
+    return rows[0] if rows else None
+
+
 def collect(t, tools, model):
     parts = t.parts
     cache, answers, sources, chosen = {}, {}, {}, {}
-    required = [required_tool(q) for q in parts]
+    required = ([READS.get(q, "search_policy") for q in parts] if t.read_topics
+                else [required_tool(q) for q in parts])
     order_missing = {i for i, tool in enumerate(required)
                      if not t.order_id and tool and tool != "search_policy"}
 
     def read(name, i):
         if name != "search_policy" and not t.order_id:
             return {"supported": False, "reason": "没有订单编号"}
-        if name == "search_policy":
+        if t.read_topics and name == "search_policy":
+            topic = parts[i]
+            if t.order_id and topic in PRODUCT_TOPICS | {"换货", "退款条件"} and "get_order" not in cache:
+                cache["get_order"] = tools.call(t, "get_order", order_id=t.order_id)
+            hit = topic_evidence(t, tools, topic, cache.get("get_order"))
+            if not hit:
+                return {"supported": False, "reason": "没有对应主题的依据"}
+            answer = hit["text"]
+            if topic == "退款条件" and "无理由" in t.question and "无理由" not in answer:
+                answer += "资料未说明是否支持无理由退货。"
+            if topic in ("退款条件", "退货寄回") and "材料" in t.question and "材料" not in answer:
+                answer += "现有资料未列明退货需要哪些材料。"
+        elif name == "search_policy":
             query = parts[i]
             if t.order_id and SPEC.search(query):
                 if "get_order" not in cache:
@@ -149,11 +190,12 @@ def collect(t, tools, model):
                     cache[tool] = tools.call(t, tool, order_id=t.order_id)
             row = cache[name]
             if name == "get_order":
-                price = f"，实付 {row['价格']:g} 元" if include_price(t) else ""
+                show_price = "实付" in t.read_topics if t.read_topics else include_price(t)
+                price = f"，实付 {row['价格']:g} 元" if show_price else ""
                 answer = f"{row['商品']}，{row['状态']}{price}。"
             elif name == "get_logistics":
                 answer = f"最新物流为{row['最新物流']}。"
-                if re.search("多远|距离|公里", parts[i]):
+                if re.search("多远|距离|公里", t.question if t.read_topics else parts[i]):
                     answer += "物流记录没有实时距离，无法估算剩余公里数。"
             else:
                 answer = describe(row)
@@ -167,7 +209,7 @@ def collect(t, tools, model):
         return {"supported": True, "evidence": answer, "part": i, "source": sources.get(i, name)}
 
     # 仅离线时批量执行固定计划。
-    policy_only = all(suggested(part) == "search_policy" for part in parts)
+    policy_only = not t.read_topics and all(suggested(part) == "search_policy" for part in parts)
     if policy_only and not model:
         t.inference.append({"stage": "policy_batch", "parts": len(parts)})
     if model is not None and not t.degraded and not order_missing:
@@ -221,15 +263,19 @@ def collect(t, tools, model):
             t.inference.append({"stage": "research", "error": "incomplete_or_invalid"})
     for i, part in enumerate(parts):
         if i not in answers and i not in order_missing:
-            read(suggested(part), i)
+            read(required[i] if t.read_topics else suggested(part), i)
+            if t.done:
+                return
     t.sources = list(dict.fromkeys(sources[i] for i in sorted(sources)))
     items, lines, waiting = [], [], []
     for i, part in enumerate(parts):
-        title = label(part, chosen.get(i, suggested(part)))
+        title = part if t.read_topics else label(part, chosen.get(i, suggested(part)))
         items.append(dict(part=i, topic=title, tool=chosen.get(i), source=sources.get(i),
                           supported=i in answers))
         if i in order_missing:
             waiting.append(title)
+            continue
+        if t.read_topics and i in answers and answers[i] in (answers.get(j) for j in range(i)):
             continue
         lines.append(f"{len(lines)+1}. {title} · {answers.get(i, '现有资料无法确认这一项。')}")
     if waiting:
@@ -242,6 +288,8 @@ def collect(t, tools, model):
     elif order_missing:
         t.outcome, t.done = "clarify", True
         t.memory["awaiting_reads"] = [required[i] for i in sorted(order_missing)]
+        if t.read_topics:
+            t.memory["awaiting_topics"] = [parts[i] for i in sorted(order_missing)]
     else:
         if "refund_status" in chosen.values() and not cache["refund_status"]:
             t.outcome = "not_found"

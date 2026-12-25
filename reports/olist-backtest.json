@@ -1,0 +1,1207 @@
+{
+  "source": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+  "license": "CC BY-NC-SA 4.0",
+  "sha256": "967e41e04fc306fe604e2a693f488995a8b41e5047418f8a5c8e4abd6deca784",
+  "counts": {
+    "customers": 99441,
+    "geolocation": 1000163,
+    "orders": 99441,
+    "order_items": 112650,
+    "order_payments": 103886,
+    "order_reviews": 99224,
+    "products": 32951,
+    "sellers": 3095,
+    "categories": 71,
+    "deliveries": 96470
+  },
+  "summary": {
+    "on_time": {
+      "n": 89936,
+      "rated": 89443,
+      "low": 8283,
+      "timed": 89750,
+      "low_rate": 0.09261
+    },
+    "late": {
+      "n": 6534,
+      "rated": 6381,
+      "low": 3979,
+      "timed": 6531,
+      "low_rate": 0.62357
+    },
+    "arrived_alerts": 11,
+    "due_alerts": 8
+  },
+  "modes": {
+    "arrived": {
+      "weeks": 112,
+      "alerts": [
+        {
+          "week": "2017-09-18",
+          "current": {
+            "n": 1049,
+            "events": 82,
+            "rate": 0.07817,
+            "delays": 82,
+            "timed": 1049,
+            "dispatch": 3.27,
+            "transit": 12.13,
+            "rated": 786,
+            "low": 87
+          },
+          "baseline": {
+            "n": 3732,
+            "events": 100,
+            "rate": 0.0268,
+            "delays": 100,
+            "timed": 3732,
+            "dispatch": 3.1,
+            "transit": 8.34,
+            "rated": 2509,
+            "low": 238
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 727,
+              "events": 57,
+              "rate": 0.0784,
+              "delays": 57,
+              "timed": 727,
+              "dispatch": 3.21,
+              "transit": 11.41,
+              "rated": 540,
+              "low": 65
+            },
+            "baseline": {
+              "n": 2665,
+              "events": 73,
+              "rate": 0.02739,
+              "delays": 73,
+              "timed": 2665,
+              "dispatch": 3.11,
+              "transit": 8.14,
+              "rated": 1784,
+              "low": 178
+            },
+            "excess": 37.09,
+            "lift": 0.051,
+            "delay_lift": 0.051,
+            "id": "5"
+          },
+          "path": [
+            "region",
+            "origin",
+            "category",
+            "seller"
+          ]
+        },
+        {
+          "week": "2017-12-18",
+          "current": {
+            "n": 1815,
+            "events": 252,
+            "rate": 0.13884,
+            "delays": 252,
+            "timed": 1815,
+            "dispatch": 3.85,
+            "transit": 12.05,
+            "rated": 1351,
+            "low": 256
+          },
+          "baseline": {
+            "n": 6425,
+            "events": 257,
+            "rate": 0.04,
+            "delays": 257,
+            "timed": 6424,
+            "dispatch": 3.65,
+            "transit": 8.43,
+            "rated": 4421,
+            "low": 508
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1284,
+              "events": 215,
+              "rate": 0.16745,
+              "delays": 215,
+              "timed": 1284,
+              "dispatch": 3.96,
+              "transit": 12.21,
+              "rated": 959,
+              "low": 205
+            },
+            "baseline": {
+              "n": 4512,
+              "events": 214,
+              "rate": 0.04743,
+              "delays": 214,
+              "timed": 4512,
+              "dispatch": 3.75,
+              "transit": 8.21,
+              "rated": 3069,
+              "low": 381
+            },
+            "excess": 154.1,
+            "lift": 0.12,
+            "delay_lift": 0.12,
+            "id": "5"
+          },
+          "path": [
+            "region",
+            "origin"
+          ]
+        },
+        {
+          "week": "2017-12-25",
+          "current": {
+            "n": 1335,
+            "events": 208,
+            "rate": 0.15581,
+            "delays": 208,
+            "timed": 1335,
+            "dispatch": 3.79,
+            "transit": 13.11,
+            "rated": 929,
+            "low": 212
+          },
+          "baseline": {
+            "n": 6939,
+            "events": 467,
+            "rate": 0.0673,
+            "delays": 467,
+            "timed": 6939,
+            "dispatch": 3.7,
+            "transit": 9.48,
+            "rated": 4844,
+            "low": 658
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 983,
+              "events": 166,
+              "rate": 0.16887,
+              "delays": 166,
+              "timed": 983,
+              "dispatch": 3.69,
+              "transit": 13.05,
+              "rated": 687,
+              "low": 164
+            },
+            "baseline": {
+              "n": 4889,
+              "events": 399,
+              "rate": 0.08161,
+              "delays": 399,
+              "timed": 4889,
+              "dispatch": 3.8,
+              "transit": 9.36,
+              "rated": 3384,
+              "low": 508
+            },
+            "excess": 85.78,
+            "lift": 0.0873,
+            "delay_lift": 0.0873,
+            "id": "4"
+          },
+          "path": [
+            "region",
+            "origin",
+            "category",
+            "seller"
+          ]
+        },
+        {
+          "week": "2018-01-01",
+          "current": {
+            "n": 1043,
+            "events": 179,
+            "rate": 0.17162,
+            "delays": 179,
+            "timed": 1043,
+            "dispatch": 3.93,
+            "transit": 16.0,
+            "rated": 719,
+            "low": 177
+          },
+          "baseline": {
+            "n": 6740,
+            "events": 614,
+            "rate": 0.0911,
+            "delays": 614,
+            "timed": 6740,
+            "dispatch": 3.76,
+            "transit": 10.65,
+            "rated": 4752,
+            "low": 756
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 802,
+              "events": 151,
+              "rate": 0.18828,
+              "delays": 151,
+              "timed": 802,
+              "dispatch": 3.97,
+              "transit": 15.72,
+              "rated": 556,
+              "low": 145
+            },
+            "baseline": {
+              "n": 4761,
+              "events": 508,
+              "rate": 0.1067,
+              "delays": 508,
+              "timed": 4761,
+              "dispatch": 3.82,
+              "transit": 10.6,
+              "rated": 3341,
+              "low": 586
+            },
+            "excess": 65.43,
+            "lift": 0.0816,
+            "delay_lift": 0.0816,
+            "id": "5"
+          },
+          "path": [
+            "region",
+            "origin",
+            "category",
+            "seller"
+          ]
+        },
+        {
+          "week": "2018-03-12",
+          "current": {
+            "n": 1483,
+            "events": 182,
+            "rate": 0.12272,
+            "delays": 182,
+            "timed": 1483,
+            "dispatch": 3.52,
+            "transit": 12.22,
+            "rated": 1022,
+            "low": 196
+          },
+          "baseline": {
+            "n": 5974,
+            "events": 382,
+            "rate": 0.06394,
+            "delays": 382,
+            "timed": 5974,
+            "dispatch": 3.75,
+            "transit": 11.39,
+            "rated": 4166,
+            "low": 628
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1045,
+              "events": 150,
+              "rate": 0.14354,
+              "delays": 150,
+              "timed": 1045,
+              "dispatch": 3.58,
+              "transit": 12.29,
+              "rated": 734,
+              "low": 152
+            },
+            "baseline": {
+              "n": 4093,
+              "events": 270,
+              "rate": 0.06597,
+              "delays": 270,
+              "timed": 4093,
+              "dispatch": 3.8,
+              "transit": 11.17,
+              "rated": 2844,
+              "low": 424
+            },
+            "excess": 81.06,
+            "lift": 0.0776,
+            "delay_lift": 0.0776,
+            "id": "5"
+          },
+          "path": [
+            "region",
+            "origin"
+          ]
+        },
+        {
+          "week": "2018-03-19",
+          "current": {
+            "n": 1642,
+            "events": 270,
+            "rate": 0.16443,
+            "delays": 270,
+            "timed": 1642,
+            "dispatch": 3.44,
+            "transit": 12.22,
+            "rated": 1197,
+            "low": 264
+          },
+          "baseline": {
+            "n": 6301,
+            "events": 516,
+            "rate": 0.08189,
+            "delays": 516,
+            "timed": 6301,
+            "dispatch": 3.71,
+            "transit": 11.58,
+            "rated": 4519,
+            "low": 743
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1186,
+              "events": 214,
+              "rate": 0.18044,
+              "delays": 214,
+              "timed": 1186,
+              "dispatch": 3.31,
+              "transit": 12.07,
+              "rated": 854,
+              "low": 199
+            },
+            "baseline": {
+              "n": 4313,
+              "events": 383,
+              "rate": 0.0888,
+              "delays": 383,
+              "timed": 4313,
+              "dispatch": 3.73,
+              "transit": 11.44,
+              "rated": 3098,
+              "low": 520
+            },
+            "excess": 108.68,
+            "lift": 0.0916,
+            "delay_lift": 0.0916,
+            "id": "6"
+          },
+          "path": [
+            "region",
+            "origin"
+          ]
+        },
+        {
+          "week": "2018-03-26",
+          "current": {
+            "n": 1504,
+            "events": 288,
+            "rate": 0.19149,
+            "delays": 288,
+            "timed": 1504,
+            "dispatch": 3.26,
+            "transit": 11.8,
+            "rated": 1150,
+            "low": 272
+          },
+          "baseline": {
+            "n": 6247,
+            "events": 677,
+            "rate": 0.10837,
+            "delays": 677,
+            "timed": 6247,
+            "dispatch": 3.63,
+            "transit": 11.81,
+            "rated": 4503,
+            "low": 831
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1101,
+              "events": 228,
+              "rate": 0.20708,
+              "delays": 228,
+              "timed": 1101,
+              "dispatch": 3.11,
+              "transit": 11.75,
+              "rated": 847,
+              "low": 217
+            },
+            "baseline": {
+              "n": 4333,
+              "events": 526,
+              "rate": 0.12139,
+              "delays": 526,
+              "timed": 4333,
+              "dispatch": 3.59,
+              "transit": 11.67,
+              "rated": 3112,
+              "low": 597
+            },
+            "excess": 94.35,
+            "lift": 0.0857,
+            "delay_lift": 0.0857,
+            "id": "5"
+          },
+          "path": [
+            "region",
+            "origin",
+            "category",
+            "seller"
+          ]
+        },
+        {
+          "week": "2018-04-02",
+          "current": {
+            "n": 1995,
+            "events": 404,
+            "rate": 0.20251,
+            "delays": 404,
+            "timed": 1995,
+            "dispatch": 3.35,
+            "transit": 13.07,
+            "rated": 1533,
+            "low": 395
+          },
+          "baseline": {
+            "n": 6196,
+            "events": 862,
+            "rate": 0.13912,
+            "delays": 862,
+            "timed": 6196,
+            "dispatch": 3.48,
+            "transit": 11.97,
+            "rated": 4494,
+            "low": 906
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1452,
+              "events": 304,
+              "rate": 0.20937,
+              "delays": 304,
+              "timed": 1452,
+              "dispatch": 3.19,
+              "transit": 12.92,
+              "rated": 1127,
+              "low": 294
+            },
+            "baseline": {
+              "n": 4377,
+              "events": 682,
+              "rate": 0.15581,
+              "delays": 682,
+              "timed": 4377,
+              "dispatch": 3.39,
+              "transit": 11.83,
+              "rated": 3168,
+              "low": 691
+            },
+            "excess": 77.76,
+            "lift": 0.0536,
+            "delay_lift": 0.0536,
+            "id": "5"
+          },
+          "path": [
+            "region",
+            "origin",
+            "category",
+            "seller"
+          ]
+        },
+        {
+          "week": "2018-05-28",
+          "current": {
+            "n": 634,
+            "events": 81,
+            "rate": 0.12776,
+            "delays": 81,
+            "timed": 632,
+            "dispatch": 2.92,
+            "transit": 11.56,
+            "rated": 404,
+            "low": 68
+          },
+          "baseline": {
+            "n": 7201,
+            "events": 426,
+            "rate": 0.05916,
+            "delays": 426,
+            "timed": 7175,
+            "dispatch": 2.65,
+            "transit": 9.19,
+            "rated": 4945,
+            "low": 679
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 490,
+              "events": 64,
+              "rate": 0.13061,
+              "delays": 64,
+              "timed": 488,
+              "dispatch": 2.91,
+              "transit": 10.67,
+              "rated": 315,
+              "low": 55
+            },
+            "baseline": {
+              "n": 5304,
+              "events": 324,
+              "rate": 0.06109,
+              "delays": 324,
+              "timed": 5286,
+              "dispatch": 2.71,
+              "transit": 8.98,
+              "rated": 3618,
+              "low": 520
+            },
+            "excess": 34.07,
+            "lift": 0.0695,
+            "delay_lift": 0.0695,
+            "id": "4"
+          },
+          "path": [
+            "region",
+            "origin"
+          ]
+        },
+        {
+          "week": "2018-06-04",
+          "current": {
+            "n": 1772,
+            "events": 216,
+            "rate": 0.1219,
+            "delays": 216,
+            "timed": 1764,
+            "dispatch": 2.99,
+            "transit": 12.31,
+            "rated": 1311,
+            "low": 175
+          },
+          "baseline": {
+            "n": 6124,
+            "events": 359,
+            "rate": 0.05862,
+            "delays": 359,
+            "timed": 6099,
+            "dispatch": 2.64,
+            "transit": 9.03,
+            "rated": 4154,
+            "low": 537
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1234,
+              "events": 159,
+              "rate": 0.12885,
+              "delays": 159,
+              "timed": 1228,
+              "dispatch": 3.03,
+              "transit": 11.96,
+              "rated": 896,
+              "low": 129
+            },
+            "baseline": {
+              "n": 4520,
+              "events": 275,
+              "rate": 0.06084,
+              "delays": 275,
+              "timed": 4502,
+              "dispatch": 2.69,
+              "transit": 8.75,
+              "rated": 3045,
+              "low": 412
+            },
+            "excess": 83.92,
+            "lift": 0.068,
+            "delay_lift": 0.068,
+            "id": "4"
+          },
+          "path": [
+            "region",
+            "origin",
+            "category",
+            "seller"
+          ]
+        },
+        {
+          "week": "2018-08-13",
+          "current": {
+            "n": 2021,
+            "events": 189,
+            "rate": 0.09352,
+            "delays": 189,
+            "timed": 2012,
+            "dispatch": 2.95,
+            "transit": 5.71,
+            "rated": 1522,
+            "low": 185
+          },
+          "baseline": {
+            "n": 5682,
+            "events": 182,
+            "rate": 0.03203,
+            "delays": 182,
+            "timed": 5650,
+            "dispatch": 2.73,
+            "transit": 5.97,
+            "rated": 3927,
+            "low": 374
+          },
+          "target": {
+            "target": {
+              "region": "SP"
+            },
+            "current": {
+              "n": 975,
+              "events": 145,
+              "rate": 0.14872,
+              "delays": 145,
+              "timed": 974,
+              "dispatch": 2.92,
+              "transit": 4.03,
+              "rated": 762,
+              "low": 104
+            },
+            "baseline": {
+              "n": 2530,
+              "events": 95,
+              "rate": 0.03755,
+              "delays": 95,
+              "timed": 2517,
+              "dispatch": 2.57,
+              "transit": 3.68,
+              "rated": 1723,
+              "low": 153
+            },
+            "excess": 108.39,
+            "lift": 0.1112,
+            "delay_lift": 0.1112,
+            "id": "1"
+          },
+          "path": [
+            "region",
+            "origin"
+          ]
+        }
+      ]
+    },
+    "due": {
+      "weeks": 113,
+      "alerts": [
+        {
+          "week": "2017-05-08",
+          "current": {
+            "n": 612,
+            "events": 65,
+            "rate": 0.10621,
+            "delays": 65,
+            "timed": 612,
+            "dispatch": 3.6,
+            "transit": 12.25,
+            "rated": 611,
+            "low": 92
+          },
+          "baseline": {
+            "n": 1946,
+            "events": 97,
+            "rate": 0.04985,
+            "delays": 97,
+            "timed": 1944,
+            "dispatch": 3.05,
+            "transit": 9.98,
+            "rated": 1934,
+            "low": 225
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 416,
+              "events": 48,
+              "rate": 0.11538,
+              "delays": 48,
+              "timed": 416,
+              "dispatch": 3.51,
+              "transit": 12.19,
+              "rated": 416,
+              "low": 62
+            },
+            "baseline": {
+              "n": 1283,
+              "events": 64,
+              "rate": 0.04988,
+              "delays": 64,
+              "timed": 1282,
+              "dispatch": 3.2,
+              "transit": 10.0,
+              "rated": 1275,
+              "low": 157
+            },
+            "excess": 27.25,
+            "lift": 0.0655,
+            "delay_lift": 0.0655,
+            "id": "3"
+          },
+          "path": [
+            "region",
+            "origin"
+          ]
+        },
+        {
+          "week": "2017-12-11",
+          "current": {
+            "n": 1783,
+            "events": 246,
+            "rate": 0.13797,
+            "delays": 246,
+            "timed": 1783,
+            "dispatch": 4.02,
+            "transit": 10.51,
+            "rated": 1768,
+            "low": 295
+          },
+          "baseline": {
+            "n": 4330,
+            "events": 218,
+            "rate": 0.05035,
+            "delays": 218,
+            "timed": 4329,
+            "dispatch": 3.7,
+            "transit": 8.55,
+            "rated": 4300,
+            "low": 488
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1302,
+              "events": 213,
+              "rate": 0.16359,
+              "delays": 213,
+              "timed": 1302,
+              "dispatch": 4.23,
+              "transit": 10.73,
+              "rated": 1294,
+              "low": 242
+            },
+            "baseline": {
+              "n": 3127,
+              "events": 185,
+              "rate": 0.05916,
+              "delays": 185,
+              "timed": 3127,
+              "dispatch": 3.77,
+              "transit": 8.46,
+              "rated": 3105,
+              "low": 368
+            },
+            "excess": 135.97,
+            "lift": 0.1044,
+            "delay_lift": 0.1044,
+            "id": "5"
+          },
+          "path": [
+            "region",
+            "origin"
+          ]
+        },
+        {
+          "week": "2017-12-18",
+          "current": {
+            "n": 2162,
+            "events": 391,
+            "rate": 0.18085,
+            "delays": 391,
+            "timed": 2162,
+            "dispatch": 4.25,
+            "transit": 12.99,
+            "rated": 2147,
+            "low": 455
+          },
+          "baseline": {
+            "n": 5196,
+            "events": 426,
+            "rate": 0.08199,
+            "delays": 426,
+            "timed": 5196,
+            "dispatch": 3.84,
+            "transit": 9.17,
+            "rated": 5159,
+            "low": 673
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1489,
+              "events": 299,
+              "rate": 0.20081,
+              "delays": 299,
+              "timed": 1489,
+              "dispatch": 4.08,
+              "transit": 13.55,
+              "rated": 1478,
+              "low": 339
+            },
+            "baseline": {
+              "n": 3784,
+              "events": 370,
+              "rate": 0.09778,
+              "delays": 370,
+              "timed": 3784,
+              "dispatch": 3.97,
+              "transit": 9.18,
+              "rated": 3760,
+              "low": 530
+            },
+            "excess": 153.41,
+            "lift": 0.103,
+            "delay_lift": 0.103,
+            "id": "6"
+          },
+          "path": [
+            "region",
+            "origin",
+            "category",
+            "seller"
+          ]
+        },
+        {
+          "week": "2018-03-12",
+          "current": {
+            "n": 2189,
+            "events": 312,
+            "rate": 0.14253,
+            "delays": 312,
+            "timed": 2189,
+            "dispatch": 3.66,
+            "transit": 12.84,
+            "rated": 2176,
+            "low": 411
+          },
+          "baseline": {
+            "n": 6176,
+            "events": 476,
+            "rate": 0.07707,
+            "delays": 476,
+            "timed": 6176,
+            "dispatch": 3.53,
+            "transit": 11.43,
+            "rated": 6131,
+            "low": 904
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1489,
+              "events": 262,
+              "rate": 0.17596,
+              "delays": 262,
+              "timed": 1489,
+              "dispatch": 3.66,
+              "transit": 13.25,
+              "rated": 1479,
+              "low": 316
+            },
+            "baseline": {
+              "n": 4443,
+              "events": 360,
+              "rate": 0.08103,
+              "delays": 360,
+              "timed": 4443,
+              "dispatch": 3.61,
+              "transit": 11.19,
+              "rated": 4408,
+              "low": 658
+            },
+            "excess": 141.35,
+            "lift": 0.0949,
+            "delay_lift": 0.0949,
+            "id": "4"
+          },
+          "path": [
+            "region",
+            "origin"
+          ]
+        },
+        {
+          "week": "2018-03-19",
+          "current": {
+            "n": 2081,
+            "events": 496,
+            "rate": 0.23835,
+            "delays": 496,
+            "timed": 2081,
+            "dispatch": 3.63,
+            "transit": 15.35,
+            "rated": 2059,
+            "low": 527
+          },
+          "baseline": {
+            "n": 7167,
+            "events": 710,
+            "rate": 0.09907,
+            "delays": 710,
+            "timed": 7167,
+            "dispatch": 3.59,
+            "transit": 11.98,
+            "rated": 7121,
+            "low": 1145
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1390,
+              "events": 363,
+              "rate": 0.26115,
+              "delays": 363,
+              "timed": 1390,
+              "dispatch": 3.36,
+              "transit": 15.76,
+              "rated": 1377,
+              "low": 358
+            },
+            "baseline": {
+              "n": 5081,
+              "events": 567,
+              "rate": 0.11159,
+              "delays": 567,
+              "timed": 5081,
+              "dispatch": 3.65,
+              "transit": 11.96,
+              "rated": 5046,
+              "low": 859
+            },
+            "excess": 207.89,
+            "lift": 0.1496,
+            "delay_lift": 0.1496,
+            "id": "6"
+          },
+          "path": [
+            "region",
+            "origin",
+            "category",
+            "seller"
+          ]
+        },
+        {
+          "week": "2018-03-26",
+          "current": {
+            "n": 1470,
+            "events": 373,
+            "rate": 0.25374,
+            "delays": 373,
+            "timed": 1470,
+            "dispatch": 3.45,
+            "transit": 15.04,
+            "rated": 1455,
+            "low": 365
+          },
+          "baseline": {
+            "n": 7441,
+            "events": 1061,
+            "rate": 0.14259,
+            "delays": 1061,
+            "timed": 7441,
+            "dispatch": 3.63,
+            "transit": 13.11,
+            "rated": 7385,
+            "low": 1405
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1037,
+              "events": 284,
+              "rate": 0.27387,
+              "delays": 284,
+              "timed": 1037,
+              "dispatch": 3.18,
+              "transit": 15.01,
+              "rated": 1028,
+              "low": 262
+            },
+            "baseline": {
+              "n": 5186,
+              "events": 828,
+              "rate": 0.15966,
+              "delays": 828,
+              "timed": 5186,
+              "dispatch": 3.58,
+              "transit": 13.25,
+              "rated": 5147,
+              "low": 1034
+            },
+            "excess": 118.43,
+            "lift": 0.1142,
+            "delay_lift": 0.1142,
+            "id": "6"
+          },
+          "path": [
+            "region",
+            "origin",
+            "category",
+            "seller"
+          ]
+        },
+        {
+          "week": "2018-06-04",
+          "current": {
+            "n": 1796,
+            "events": 229,
+            "rate": 0.12751,
+            "delays": 229,
+            "timed": 1787,
+            "dispatch": 2.74,
+            "transit": 11.4,
+            "rated": 1791,
+            "low": 239
+          },
+          "baseline": {
+            "n": 7481,
+            "events": 361,
+            "rate": 0.04826,
+            "delays": 361,
+            "timed": 7463,
+            "dispatch": 2.7,
+            "transit": 8.16,
+            "rated": 7441,
+            "low": 834
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1260,
+              "events": 170,
+              "rate": 0.13492,
+              "delays": 170,
+              "timed": 1253,
+              "dispatch": 2.8,
+              "transit": 11.38,
+              "rated": 1257,
+              "low": 185
+            },
+            "baseline": {
+              "n": 5540,
+              "events": 270,
+              "rate": 0.04874,
+              "delays": 270,
+              "timed": 5528,
+              "dispatch": 2.72,
+              "transit": 7.89,
+              "rated": 5509,
+              "low": 634
+            },
+            "excess": 108.59,
+            "lift": 0.0862,
+            "delay_lift": 0.0862,
+            "id": "5"
+          },
+          "path": [
+            "region",
+            "origin",
+            "category",
+            "seller"
+          ]
+        },
+        {
+          "week": "2018-08-06",
+          "current": {
+            "n": 2135,
+            "events": 179,
+            "rate": 0.08384,
+            "delays": 179,
+            "timed": 2122,
+            "dispatch": 2.87,
+            "transit": 5.78,
+            "rated": 2115,
+            "low": 260
+          },
+          "baseline": {
+            "n": 7076,
+            "events": 132,
+            "rate": 0.01865,
+            "delays": 132,
+            "timed": 7023,
+            "dispatch": 2.63,
+            "transit": 6.87,
+            "rated": 7038,
+            "low": 652
+          },
+          "target": {
+            "target": {
+              "origin": "SP"
+            },
+            "current": {
+              "n": 1508,
+              "events": 146,
+              "rate": 0.09682,
+              "delays": 146,
+              "timed": 1498,
+              "dispatch": 2.85,
+              "transit": 5.41,
+              "rated": 1498,
+              "low": 194
+            },
+            "baseline": {
+              "n": 4845,
+              "events": 93,
+              "rate": 0.0192,
+              "delays": 93,
+              "timed": 4817,
+              "dispatch": 2.68,
+              "transit": 6.62,
+              "rated": 4815,
+              "low": 449
+            },
+            "excess": 117.05,
+            "lift": 0.0776,
+            "delay_lift": 0.0776,
+            "id": "5"
+          },
+          "path": [
+            "region",
+            "origin"
+          ]
+        }
+      ]
+    }
+  }
+}

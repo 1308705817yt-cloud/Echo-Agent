@@ -75,6 +75,8 @@ def topic(turn):
         return canonical(turn.intent)
     if turn.intent=="unclear":
         return Topic.OTHER.value
+    if turn.read_topics:
+        return canonical("+".join(turn.read_topics + (["退款"] if turn.intent=="refund" else [])))
     query = turn.query
     labels = set()
     for span in clauses(query) or [query]:

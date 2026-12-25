@@ -49,6 +49,29 @@ nav button{border:none;color:#52666a}nav .active{color:#145e54;font-weight:bold;
 #bars i{background:#8aaba9;flex:1;max-width:22px;border-radius:3px 3px 0 0}
 #bars .alarm{background:#c65224}#bars .active{background:#11675d}
 #loop details{background:white;padding:9px}#loop summary{font-size:14px}
+#csds{background:#f5faf9;border-color:#cfe5de;overflow-wrap:anywhere}
+#csds>summary{font-weight:bold;color:#115d55}
+#csds .row{flex-wrap:wrap;gap:5px;margin:9px 0}
+#csds button{margin:0;padding:5px 8px}
+#csds input{width:76px;padding:5px}
+#csdsTurns{max-height:270px;overflow:auto;background:white;border-radius:8px;padding:8px}
+#csdsTurns p{margin:4px 0}
+#csdsTurns strong{color:#11675d}
+#csdsRefs{background:white;padding:8px}
+#olist{background:#f7fafc;border-color:#cadce5}
+#olist>summary{font-weight:bold;color:#164e64}
+#olist .row{flex-wrap:wrap;gap:6px;margin:9px 0}
+#olist button{margin:0;padding:6px 9px}
+#olist select{max-width:100%}
+#olist .counters div{padding:6px;background:white}
+#olist .counters b{font-size:18px;color:#175974}
+#olistChart{display:flex;align-items:end;height:68px;border-bottom:1px solid #a5c3cf;margin-top:12px}
+#olistChart i{flex:1;background:#83b3c3;min-height:1px}
+#olistChart i.hot{background:#c95a29}
+#olistChart i.picked{background:#123848;box-shadow:0 0 0 1px #123848}
+#olist .task{background:white;border-color:#3a8ca5}
+#olist details{padding:9px;background:white}
+#olist a{color:#236682}
 #planning .risk,.risk{color:#a53c26;font-weight:600}
 #inspection{scroll-behavior:smooth}
 .rate{margin-top:7px}.rate button{padding:3px 9px;margin-right:5px;font-size:12px;background:#ffffffb5}
@@ -76,6 +99,41 @@ nav button{border:none;color:#52666a}nav .active{color:#145e54;font-weight:bold;
 <p class="muted">输入启动终端中的后台口令，查看本地通知和模拟工单。</p>
 <input type="password" autocomplete="off" id="token" placeholder="本次后台口令" aria-label="后台口令"><button id="load">查看 / 刷新</button>
 <div id="planning" hidden>
+<details id="csds">
+<summary>CSDS · 客服对话与独立评测</summary>
+<div id="csdsStatus" class="muted" role="status"></div>
+<div id="csdsBody" hidden>
+<div id="csdsMetrics"></div>
+<div class="row">
+<select id="csdsSplit" aria-label="开发数据分区"><option value="val">验证集</option><option value="train">训练集</option></select>
+<button id="csdsPrev">上一条</button>
+<input id="csdsNum" type="number" aria-label="会话序号" min="1" value="1">
+<button id="csdsNext">下一条</button>
+</div>
+<div id="csdsCase" aria-live="polite"></div>
+</div>
+</details>
+<details id="olist">
+<summary>Olist · 真实订单历史回放</summary>
+<div id="olistStatus" class="muted" role="status"></div>
+<div id="olistBody" hidden>
+<div class="row">
+<select id="olistMode" aria-label="回放口径"><option value="arrived">按实际签收周</option><option value="due">按预计送达周 · 事后</option></select>
+<select id="olistWeek" aria-label="选择周一"></select>
+</div>
+<small id="olistNote"></small>
+<div id="olistChart" role="img" aria-label="全期延迟率与告警周"></div>
+<small>全期延迟率 · 橙色为告警，深蓝为所选周</small>
+<div class="row">
+<button id="olistPrev">上周</button><button id="olistPlay" class="primary">播放</button>
+<button id="olistNext">下周</button><button id="olistJump">下次告警</button>
+</div>
+<div id="olistFacts"></div>
+<button id="olistModel" hidden>用模型复查本周 · 最多 4 轮付费调用</button>
+<div id="olistEvidence"></div>
+<small>历史只读 · <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce" target="_blank" rel="noopener noreferrer">Olist v2</a> · CC BY-NC-SA 4.0。商家所在州来自注册地，分组差异仅提供调查线索。</small>
+</div>
+</details>
 <div id="loop">
 <h3>持续模拟 · 配送异常</h3>
 <div class="row"><label>每轮预算 ¥ <input id="budget" type="number" min="0" max="2000" value="360" required></label>
@@ -102,7 +160,7 @@ nav button{border:none;color:#52666a}nav .active{color:#145e54;font-weight:bold;
 const $=s=>document.querySelector(s), feed=$('#feed'), box=$('textarea'), trace=$('#trace')
 let sid, busy=false, timer
 fetch('/api/runtime').then(r=>r.json()).then(r=>{
- $('header small').textContent='● '+r.model+' · '+r.embedding+' · 模拟订单'
+ $('header small').textContent='● '+r.model+(r.model==='DeepSeek'?' '+r.version+'（按量计费）':'')+' · '+r.embedding+' · 客服为模拟环境'
 }).catch(()=>{})
 function el(parent,tag,text='',cls=''){
  const node=document.createElement(tag); node.textContent=text; node.className=cls;parent.append(node);return node
@@ -350,6 +408,194 @@ function drawQueue(data){
   }
  }
 }
+function setupCsds(){
+ const box=$('#csds'),body=$('#csdsBody'),info=$('#csdsStatus'),scores=$('#csdsMetrics')
+ const split=$('#csdsSplit'),num=$('#csdsNum'),card=$('#csdsCase')
+ let request=0,counts
+ function clear(){
+   request++;body.hidden=true;info.textContent='';scores.replaceChildren();card.replaceChildren()
+ }
+ async function show(n){
+   const id=++request,max=counts[split.value].sessions
+   num.max=max
+   num.value=Math.max(1,Math.min(max,Math.trunc(Number(n))||1))
+   $('#csdsPrev').disabled=Number(num.value)===1
+   $('#csdsNext').disabled=Number(num.value)===max
+   card.textContent='正在读取对话…'
+   try{
+     const row=await admin('operations/csds/'+split.value+'/'+num.value,null)
+     if(id!==request)return
+     card.replaceChildren()
+     el(card,'strong','第 '+row.number+' / '+max+' 条 · 提问方为'+row.role)
+     el(card,'p','离线路由识别到 '+(row.detected.join('、')||'暂无主题'))
+     const turns=el(card,'div');turns.id='csdsTurns'
+     for(const t of row.turns){
+       const line=el(turns,'p')
+       el(line,t.speaker==='Q'?'strong':'small',t.index+' · '+(t.speaker==='Q'?row.role:'客服')+'　')
+       el(line,'span',t.text)
+     }
+     const refs=el(card,'details');refs.id='csdsRefs'
+     el(refs,'summary','核对人工标注 · '+row.references.length+' 组问答')
+     for(const ref of row.references){
+       const missed=ref.mapped&&!row.detected.includes(ref.mapped)
+       const result=ref.mapped?ref.mapped+(missed?' · 未召回':' · 已召回'):'未映射'
+       el(refs,'strong',(ref.label||'未标注')+' → '+result,missed?'risk':'')
+       el(refs,'p','问　'+ref.question)
+       el(refs,'p','答　'+ref.answer)
+       el(refs,'p','证据轮次　'+(ref.evidence.join('、')||'无'),'muted')
+     }
+   }catch(e){if(id===request)card.textContent=e.message}
+ }
+ box.ontoggle=async()=>{
+   clear()
+   if(!box.open)return
+   const id=request
+   info.textContent='正在读取分区信息…'
+   try{
+     const d=await admin('operations/csds',null)
+     if(id!==request)return
+     if(!d.available){info.textContent='请先运行 python -m harness.csds import';return}
+     counts=d.splits
+     const t=d.test,state=t.completed?'已完成独立评测':t.locked?'已锁定':t.present?'已封存':'文件缺失'
+     info.textContent='训练 '+counts.train.sessions+' · 验证 '+counts.val.sessions+' · 测试 '+t.sessions+' 条'+state
+     const m=d.validation?.metrics
+     if(m){
+       const metric=(name,v)=>el(scores,'p',name+'　'+percent(v.rate)+'（'+v.hits+'/'+v.total+'）')
+       el(scores,'strong','验证集 · 可映射 '+m.mapped_sessions+' / '+m.sessions+' 段会话')
+       metric('离线路由主题召回',m.agent_offline.topic_recall)
+       metric('多主题全部召回',m.agent_offline.multi_all_recalled)
+       metric('训练基线前三候选映射后召回',m.train_centroids.mapped_top3.topic_recall)
+       metric('训练基线原标签 Top 1 命中',m.train_centroids.top1_hit)
+       el(scores,'small','仅用提问方原话。路由按轮累积，基线每段最多猜三个主题。召回不代表解决率。')
+     }else el(scores,'p','暂无当前版本报告，请运行 python -m harness.csds validate')
+     body.hidden=false
+     await show(num.value)
+   }catch(e){if(id===request)info.textContent=e.message}
+ }
+ split.onchange=()=>show(1)
+ num.onchange=()=>show(num.value)
+ $('#csdsPrev').onclick=()=>show(Number(num.value)-1)
+ $('#csdsNext').onclick=()=>show(Number(num.value)+1)
+ $('#token').addEventListener('input',()=>{box.open=false;clear()})
+}
+setupCsds()
+const archive=$('#olist'),mode=$('#olistMode'),weekSelect=$('#olistWeek')
+let historyView=null,historyIndex=0,historyTimer,historyRequest=0,playing=false
+function stopHistory(){
+ clearTimeout(historyTimer);playing=false;$('#olistPlay').textContent='播放'
+}
+function resetHistory(){
+ stopHistory();historyRequest++;historyView=null
+ $('#olistBody').hidden=true
+ $('#olistStatus').textContent=''
+ $('#olistFacts').replaceChildren();$('#olistEvidence').replaceChildren()
+}
+function historyError(error){
+ stopHistory();$('#olistStatus').textContent=error.message+'，请折叠后重新打开。'
+}
+async function loadHistory(){
+ resetHistory()
+ const id=historyRequest
+ $('#olistStatus').textContent='正在读取本地 Olist 数据库…'
+ try{
+  const d=await admin('operations/olist?mode='+mode.value,null)
+  if(id!==historyRequest)return
+  if(!d.available){
+   $('#olistStatus').textContent='尚未导入。在项目根目录执行 python -m harness.olist import，完成后重新展开。'
+   return
+  }
+  historyView=d
+  const weeks=d.weeks, alerts=weeks.filter(x=>x.alert)
+  $('#olistStatus').textContent='全期 '+d.counts.orders.toLocaleString()+' 笔订单 · '+d.counts.deliveries.toLocaleString()+' 笔可比签收 · '+alerts.length+' 个告警周'
+  const {on_time,late}=d.summary
+  if(on_time&&late)el($('#olistStatus'),'p','全期延迟 '+late.n.toLocaleString()+' 单。已评价订单中，按时签收低评分率 '+percent(on_time.low_rate)+'，延迟签收 '+percent(late.low_rate)+'（1 至 2 星）。')
+  $('#olistNote').textContent=d.mode==='due'?'事后复盘采用最终签收和评分，包含当时尚未知晓的结果。':'仅统计该周签收的订单及截至该周日已提交的评分。延迟按签收日超过预计日计算。'
+  const chart=$('#olistChart')
+  chart.replaceChildren();weekSelect.replaceChildren()
+  const max=Math.max(.1,...weeks.map(w=>w.rate))
+  weeks.forEach((w,i)=>{
+   const bar=el(chart,'i','',w.alert?'hot':'')
+   bar.style.height=100*w.rate/max+'%'
+   bar.title=w.week+' · '+(w.n?percent(w.rate):'无样本')
+   bar.onclick=()=>selectWeek(i)
+   el(weekSelect,'option',w.week+(w.alert?' · 告警':'')).value=i
+  })
+  $('#olistBody').hidden=false
+  const peak=alerts.reduce((best,w)=>!best||w.events>best.events?w:best,null)
+  await showWeek(peak?weeks.indexOf(peak):0)
+ }catch(e){if(id===historyRequest)historyError(e)}
+}
+function renderWeek(r,w){
+ const root=$('#olistFacts'),evidence=$('#olistEvidence'),x=r.current,b=r.baseline,inv=r.investigation
+ root.replaceChildren();evidence.replaceChildren()
+ const values=el(root,'div','','counters')
+ for(const [label,value] of [['当周新订单',w.purchases],['可比签收',x.n],['延迟率',x.n?percent(x.rate):'—']]){
+  el(el(values,'div',label,'muted'),'b',String(value))
+ }
+ el(root,'strong',r.week+' 至 '+r.through+' · '+(inv?'延迟告警':x.n<50||b.n<400?'样本不足':'未触发告警'),inv?'risk':'')
+ el(root,'p','此前四周 '+b.events+'/'+b.n+' → 当周 '+x.events+'/'+x.n+' 单延迟。低评分 '+x.low+'/'+x.rated+' 条。','muted')
+ if(x.timed)el(root,'p','下单至交运平均 '+x.dispatch+' 天，在途 '+x.transit+' 天（有效 '+x.timed+' 单）。','muted')
+ $('#olistModel').hidden=!(historyView.model_available&&inv)
+ if(!inv)return
+ const card=el(evidence,'div','','task')
+ el(card,'strong',(inv.selected_by==='model'?'模型选定':'本地调查')+(inv.fallback?' · 模型异常已回退':'')+(inv.calls?' · 调用 '+inv.calls+' 轮':''))
+ el(card,'p',inv.trace.map(step=>step.label).join(' → '),'muted')
+ const t=inv.target
+ if(t){
+  const focus=Object.entries(t.target).map(([axis,name])=>inv.trace.find(s=>s.axis===axis).label+' '+name)
+  el(card,'p','优先核查 '+focus.join(' / ')+' · 延迟率 '+percent(t.baseline.rate)+' → '+percent(t.current.rate)+'，按基线估计多出 '+t.excess+' 单。')
+  if(t.current.timed&&t.baseline.timed)el(card,'p','下单至交运 '+t.baseline.dispatch+' → '+t.current.dispatch+' 天，在途 '+t.baseline.transit+' → '+t.current.transit+' 天。','muted')
+ }else el(card,'p','本轮未选定可靠目标，继续观察。')
+ const more=el(evidence,'details')
+ el(more,'summary','分组证据 · 各维度最多 5 组')
+ for(const step of inv.trace){
+  el(more,'b',step.label+' '+Object.values(step.within).join('/')+(step.via==='model'?' · 模型选择':''))
+  for(const g of step.groups)el(more,'p',Object.values(g.target).join('/')+' · '+g.baseline.events+'/'+g.baseline.n+' → '+g.current.events+'/'+g.current.n+'，超额 '+g.excess,'muted')
+  if(!step.groups.length)el(more,'p','分组样本不足','muted')
+ }
+}
+async function showWeek(i,online=false){
+ if(!historyView)return
+ const weeks=historyView.weeks,w=weeks[i]
+ if(!w){stopHistory();return}
+ const id=++historyRequest
+ historyIndex=i;weekSelect.value=i
+ Array.from($('#olistChart').children).forEach((bar,n)=>bar.classList.toggle('picked',n===i))
+ $('#olistPrev').disabled=i===0;$('#olistNext').disabled=i===weeks.length-1
+ $('#olistJump').disabled=!weeks.some(v=>v.alert)
+ $('#olistModel').disabled=true
+ $('#olistFacts').textContent=online?'模型正在对比分组…':'正在读取 '+w.week+'…'
+ $('#olistEvidence').replaceChildren()
+ try{
+  const path='operations/olist/'+(online?'investigate':'week')+'?mode='+historyView.mode+'&week='+w.week
+  const data=await admin(path,online?{}:null)
+  if(id!==historyRequest)return
+  renderWeek(data,w)
+  if(playing){
+   if(i===weeks.length-1||w.alert)stopHistory()
+   else historyTimer=setTimeout(()=>showWeek(i+1),1600)
+  }
+ }catch(e){if(id===historyRequest)historyError(e)}
+ finally{if(id===historyRequest)$('#olistModel').disabled=false}
+}
+function selectWeek(i,online=false){stopHistory();showWeek(i,online)}
+archive.ontoggle=()=>archive.open?loadHistory():resetHistory()
+mode.onchange=loadHistory
+weekSelect.onchange=()=>selectWeek(Number(weekSelect.value))
+$('#olistPrev').onclick=()=>selectWeek(historyIndex-1)
+$('#olistNext').onclick=()=>selectWeek(historyIndex+1)
+$('#olistModel').onclick=()=>selectWeek(historyIndex,true)
+$('#olistJump').onclick=()=>{
+ const weeks=historyView.weeks
+ const next=weeks.findIndex((w,i)=>i>historyIndex&&w.alert)
+ selectWeek(next<0?weeks.findIndex(w=>w.alert):next)
+}
+$('#olistPlay').onclick=()=>{
+ if(playing){stopHistory();return}
+ playing=true;$('#olistPlay').textContent='暂停'
+ showWeek((historyIndex+1)%historyView.weeks.length)
+}
+$('#token').addEventListener('input',()=>{archive.open=false;resetHistory()})
 let loopReady=false,changing=false
 function drawLoop(d){
  const last=d.series.at(-1), r=d.trials[0], root=$('#trial'), history=$('#profiles')

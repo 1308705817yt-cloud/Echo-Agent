@@ -26,7 +26,10 @@ def metrics(rows):
 
 
 def alert(current, base):
-    now, past = metrics(current), metrics(base)
+    return detect(metrics(current), metrics(base))
+
+
+def detect(now, past):
     if now["n"] < 50 or past["n"] < 400:
         return None
     p = (past["events"]+1)/(past["n"]+2)
@@ -36,7 +39,7 @@ def alert(current, base):
     return dict(current=now, baseline=past, threshold=round(threshold,4))
 
 
-def breakdown(current, base, dimension, within=None):
+def breakdown(current, base, dimension, within=None, summarize=metrics):
     def grouped(rows):
         result = defaultdict(list)
         for row in rows:
@@ -46,7 +49,7 @@ def breakdown(current, base, dimension, within=None):
     before, after = grouped(base), grouped(current)
     rows = []
     for name, group in after.items():
-        x, y = metrics(group), metrics(before[name])
+        x, y = summarize(group), summarize(before[name])
         if x["n"] < 10 or y["n"] < 25:
             continue
         excess = x["events"]-x["n"]*y["rate"]
@@ -83,21 +86,23 @@ def plans(signal, target, estimates, budget, slots):
     return rank(options)
 
 
-def next_probe(model, signal, trace, choices, constraints, inference):
+SIMULATION_TASK = ("异常为每单去重的投诉或退款。preview 为该分组在预算、人手和历史效果约束下的预计最优方案。"
+                   "对照不同目标的预计净收益，警惕小样本与自然回落。")
+
+
+def next_probe(model, signal, trace, choices, constraints, inference, dimensions, task):
     """每轮只允许从可执行的查询和已验证过的证据编号中选一个。"""
     schema = {"type":"function","function":{"name":"investigate",
-              "description":"下一步调查或选择已有证据作为干预对象",
+              "description":"下一步调查或选择已有证据作为重点关注对象",
               "parameters":{"type":"object","properties":{"choice":{"type":"string","enum":choices}},
                             "required":["choice"],"additionalProperties":False}}}
     turn = SimpleNamespace(inference=inference)
     msg = model.ask("你是履约值班负责人。每轮只调用一次 investigate，等待结果再决定下一步。"
-                    "异常为每单去重的投诉或退款。选择调查维度，"
+                    + task + "选择调查维度，"
                     "检查各组较历史多出的事件数、延误增幅和分母，排查其他解释。"
-                    "preview 为该分组在预算、人手和历史效果约束下的预计最优方案。"
-                    "对照不同目标的预计净收益，警惕小样本与自然回落。"
                     "cross 是在已有分组内继续细分。至少比较两个维度，优先覆盖超额事件多且延误同步上升的分组。"
                     "证据足够时选择 select 编号，若无可靠目标选择 observe。不可假定因果，不生成客户操作。",
-                    dict(signal=signal, dimensions=DIMENSIONS, investigations=trace, resources=constraints),
+                    dict(signal=signal, dimensions=dimensions, investigations=trace, resources=constraints),
                     turn=turn, stage="investigate", tools=[schema],
                     tool_choice={"type":"function","function":{"name":"investigate"}})
     probes = []
@@ -106,7 +111,7 @@ def next_probe(model, signal, trace, choices, constraints, inference):
         if call.function.name != "investigate" or set(args)!={"choice"} or args["choice"] not in choices:
             raise ValueError("调查选择无效")
         probes.append(args["choice"])
-    if not probes or (len(probes)>1 and not all(p in DIMENSIONS for p in probes)):
+    if not probes or (len(probes)>1 and not all(p in dimensions for p in probes)):
         raise ValueError("决策冲突")
     # 部分模型并行提出多个维度，先执行首项，其余在看到结果后重新选择。
     return probes[0]
@@ -114,9 +119,6 @@ def next_probe(model, signal, trace, choices, constraints, inference):
 
 def investigate(current, base, signal, estimates, budget, slots, model=None, allowance=0,
                 estimate_target=None, still_running=None):
-    trace, candidates, used = [], {}, set()
-    inference = []
-    calls, failed, explicit, target = 0, False, False, None
     profiles = {}
     baseline = score(signal["current"]["events"]*HORIZON)["total"]
 
@@ -132,8 +134,31 @@ def investigate(current, base, signal, estimates, budget, slots, model=None, all
         ranked = plans(signal, row, profile(row), budget, slots)
         return ranked, round(baseline-ranked[0]["total"],2)
 
+    def preview(row):
+        ranked, net = forecast(row)
+        chosen = ranked[0]["actions"]
+        action = chosen[0] if chosen else {}
+        return dict(action=action.get("label","观察"), cost=ranked[0]["cost"],
+                    expected_net=net, effect=action.get("effect"),
+                    windows=profile(row).get(action.get("metric"),{}).get("windows",0))
+
+    evidence = investigate_groups(current,base,signal,model,allowance,dimensions=DIMENSIONS,
+                                  summarize=metrics,task=SIMULATION_TASK,preview=preview,
+                                  resources=dict(budget=budget,slots=slots),still_running=still_running)
+    target = evidence["target"]
+    ranked, expected_net = forecast(target)
+    return dict(**evidence, budget=budget, slots=slots,
+                estimates=profile(target), plans=ranked, expected_net=expected_net)
+
+
+def investigate_groups(current, base, signal, model, allowance, *, dimensions, summarize, task,
+                       preview=None, resources=None, still_running=None, limit=None):
+    """历史数据和模拟共用只读调查流程。只有模拟器可提供动作预估。"""
+    trace, candidates, used = [], {}, set()
+    inference = []
+    calls, failed, explicit, target = 0, False, False, None
     while len(trace) < 5:
-        available = [d for d in DIMENSIONS if d not in used]
+        available = [d for d in dimensions if d not in used]
         best = max(candidates.values(), key=lambda r:r["excess"], default=None)
         options = list(available)
         if len(trace) >= 2:
@@ -141,7 +166,7 @@ def investigate(current, base, signal, estimates, budget, slots, model=None, all
             options.append("observe")
             for key, row in candidates.items():
                 if len(row["target"])==1:
-                    options.extend("cross/"+key+"/"+d for d in DIMENSIONS if d not in row["target"]
+                    options.extend("cross/"+key+"/"+d for d in dimensions if d not in row["target"]
                                    and "cross/"+key+"/"+d not in used)
         decision = None
         via = "local"
@@ -152,8 +177,7 @@ def investigate(current, base, signal, estimates, budget, slots, model=None, all
                 options = [x for x in options if x.startswith("select/") or x=="observe"]
             calls += 1
             try:
-                decision = next_probe(model, signal, trace, options,
-                                      dict(budget=budget,slots=slots), inference)
+                decision = next_probe(model, signal, trace, options, resources, inference, dimensions, task)
                 via = "model"
             except Exception as exc:
                 inference.append(dict(stage="fallback", error=type(exc).__name__))
@@ -177,23 +201,16 @@ def investigate(current, base, signal, estimates, budget, slots, model=None, all
         else:
             axis = decision
         used.add(decision)
-        rows = breakdown(current, base, axis, within)
+        rows = breakdown(current, base, axis, within, summarize)[:limit]
         for row in rows:
             if row["excess"]>=3 and row["lift"]>=.05 and row["delay_lift"]>=.05:
                 key = str(len(candidates)+1)
                 row["id"] = key
                 candidates[key] = row
-                if model and not failed and calls<min(allowance,4):
-                    ranked, net = forecast(row)
-                    chosen = ranked[0]["actions"]
-                    action = chosen[0] if chosen else {}
-                    row["preview"] = dict(action=action.get("label","观察"), cost=ranked[0]["cost"],
-                                          expected_net=net, effect=action.get("effect"),
-                                          windows=profile(row).get(action.get("metric"),{}).get("windows",0))
-        trace.append(dict(axis=axis, label=DIMENSIONS[axis], within=within, via=via, groups=rows))
+                if preview and model and not failed and calls<min(allowance,4):
+                    row["preview"] = preview(row)
+        trace.append(dict(axis=axis, label=dimensions[axis], within=within, via=via, groups=rows))
     if not explicit:
         target = max(candidates.values(), key=lambda r:r["excess"], default=None)
-    ranked, expected_net = forecast(target)
     return dict(signal=signal, trace=trace, target=target, calls=calls, fallback=failed, inference=inference,
-                selected_by="model" if explicit else "local", budget=budget, slots=slots,
-                estimates=profile(target), plans=ranked, expected_net=expected_net)
+                selected_by="model" if explicit else "local")

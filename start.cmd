@@ -2,11 +2,9 @@
 setlocal
 cd /d "%~dp0"
 chcp 65001 >nul
-set "HARNESS_LIVE=0"
 set "HARNESS_ADMIN_TOKEN="
 set "REDIS_URL="
 set "LOCAL_EMBED_MODEL="
-set "PROMPT_VERSION=v3"
 set "HARNESS_BGE=0"
 set "HARNESS_DB=.harness/service.sqlite"
 set "LANGSMITH_TRACING=false"
@@ -21,9 +19,7 @@ if errorlevel 1 (
     if errorlevel 1 goto failed
 )
 echo Open http://127.0.0.1:8765/ after startup. Press Ctrl+C to stop.
-set "DEMO_MODE="
-if /I "%~1"=="--demo" set "DEMO_MODE=--demo"
-".venv-win\Scripts\python.exe" -X utf8 -m harness %DEMO_MODE%
+".venv-win\Scripts\python.exe" -X utf8 -m harness %*
 if errorlevel 1 goto failed
 exit /b 0
 :failed

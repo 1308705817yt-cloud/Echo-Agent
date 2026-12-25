@@ -166,6 +166,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_read_only_loop(self):
         client = Mock()
+        self.service.version = "v3"  # 旧版工具协议
         self.service.model = DeepSeek(client)
         def tool(name, index):
             return NS(id=str(index), function=NS(name=name, arguments='{"part":%d}' % index))
@@ -273,6 +274,7 @@ class WorkflowTests(unittest.TestCase):
             try:
                 with OpenAI(api_key="fixture-only", max_retries=0, timeout=3,
                             base_url=f"http://127.0.0.1:{server.server_port}/v1") as client:
+                    self.service.version = "v3"  # 旧版工具协议
                     self.service.model = DeepSeek(client)
                     result = self.ask("订单10088到哪了，退货运费谁承担？")
             finally:

@@ -1,15 +1,17 @@
 """本地演示 API。后台令牌只通过终端或环境变量提供。"""
 import asyncio
 import logging
+import sqlite3
+from datetime import date
 from functools import lru_cache
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing, contextmanager
 import hmac
 import os
 import secrets
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Depends, Header, HTTPException, Query
+from fastapi import FastAPI, Depends, Header, HTTPException, Query, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field, ConfigDict
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -20,6 +22,9 @@ from .aftersales import transition
 from .service import configured_service
 from .store import dump
 from .continuous import INTERVAL, Simulation
+from . import csds, olist, olist_replay
+
+OlistMode = Literal["arrived","due"]
 
 
 class Controls(BaseModel):
@@ -67,7 +72,7 @@ def event(name, value):
     return f"event: {name}\ndata: {dump(value)}\n\n"
 
 
-def create_app(service=None, admin_token=None):
+def create_app(service=None, admin_token=None, *, olist_path=olist.DATABASE, csds_root=csds.ROOT):
     service = service or configured_service()
     store = service.store
     simulation = Simulation(store, service.model)
@@ -185,6 +190,60 @@ def create_app(service=None, admin_token=None):
     @app.get("/api/operations/continuous", dependencies=staff)
     def continuous():
         return simulation.snapshot()
+
+    @contextmanager
+    def historical():
+        if not olist_path.is_file():
+            raise HTTPException(404, "请先运行 python -m harness.olist import")
+        try:
+            with closing(olist.connect(olist_path)) as db:
+                olist.metadata(db)
+                yield db
+        except (sqlite3.DatabaseError, ValueError, OSError):
+            raise HTTPException(503, "请检查 Olist 数据库版本和完整性") from None
+
+    @app.get("/api/operations/csds", dependencies=staff)
+    def csds_overview(response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            return csds.status(csds_root)
+        except (sqlite3.Error, OSError, ValueError, KeyError):
+            raise HTTPException(503, "请检查 CSDS 开发库与验证报告") from None
+
+    @app.get("/api/operations/csds/{split}/{number}", dependencies=staff)
+    def csds_case(split: Literal["train", "val"], number: int, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            return csds.preview(csds_root, split, number)
+        except LookupError:
+            raise HTTPException(404, "没有这条开发样本") from None
+        except (sqlite3.Error, OSError, ValueError):
+            raise HTTPException(503, "请检查 CSDS 开发库") from None
+
+    @app.get("/api/operations/olist", dependencies=staff)
+    def olist_overview(mode: OlistMode = "arrived"):
+        if not olist_path.is_file():
+            return dict(available=False)
+        with historical() as db:
+            return dict(available=True, model_available=service.model is not None,
+                        **olist.metadata(db), mode=mode, summary=olist_replay.summary(db),
+                        weeks=olist_replay.timeline(db,mode))
+
+    def replay_week(mode, week, online):
+        if week.weekday()!=0 or not 2<=week.year<=9998:
+            raise HTTPException(422, "请选择有效周一日期")
+        if online and service.model is None:
+            raise HTTPException(409, "当前未启用在线模型")
+        with historical() as db:
+            return olist_replay.investigate_week(db,mode,week,service.model if online else None)
+
+    @app.get("/api/operations/olist/week", dependencies=staff)
+    def olist_week(week: date, mode: OlistMode = "arrived"):
+        return replay_week(mode,week,False)
+
+    @app.post("/api/operations/olist/investigate", dependencies=staff)
+    def olist_investigation(week: date, mode: OlistMode = "arrived"):
+        return replay_week(mode,week,True)
 
     @app.post("/api/operations/continuous/{command}", dependencies=staff)
     def control(command: Literal["start", "pause", "step"], body: Controls):

@@ -6,11 +6,24 @@ from .service import configured_service
 from .store import uid
 
 
+def configure_model(args):
+    """仅在启动交互服务时自动选择模型。测试和批量评测各自显式开启。"""
+    if args.offline or (not args.live and os.getenv("HARNESS_LIVE") == "0"):
+        os.environ["HARNESS_LIVE"] = "0"
+        return
+    if args.project_key or not os.getenv("DEEPSEEK_API_KEY"):
+        from .model import use_project_key
+        use_project_key(required=args.project_key)
+    os.environ["HARNESS_LIVE"] = "1" if os.getenv("DEEPSEEK_API_KEY") else "0"
+
+
 def main():
     parser = argparse.ArgumentParser(description="本地电商客服演示")
     parser.add_argument("--cli", action="store_true")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--live", action="store_true", help="启用真实模型，可能产生费用")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--live", action="store_true", help="启用真实模型，可能产生费用")
+    mode.add_argument("--offline", action="store_true", help="只使用离线规则，不读取项目密钥")
     parser.add_argument("--project-key", action="store_true", help="优先使用本项目 .env 的 DeepSeek 密钥")
     parser.add_argument("--bge", action="store_true", help="开启本机中文语义检索")
     parser.add_argument("--demo", action="store_true", help="内存沙盘，预置待跟进事项，退出即清空")
@@ -18,28 +31,25 @@ def main():
     if args.demo:
         os.environ["HARNESS_DB"] = ":memory:"
         os.environ.pop("REDIS_URL", None)
-    if args.live:
-        os.environ["HARNESS_LIVE"] = "1"
-    if args.project_key:
-        if not args.live:
-            parser.error("--project-key 需要 --live")
-        from .model import use_project_key
-        use_project_key()
+    if args.project_key and not args.live:
+        parser.error("--project-key 需要 --live")
+    configure_model(args)
     if args.bge:
         os.environ["HARNESS_BGE"] = "1"
     service = configured_service()
     if args.demo:
         from .simulation import seed_demo
         seed_demo(service.store)
-    print("模型模式" if service.model else "离线模拟模式")
+    print(f"DeepSeek {service.version} · 客服问题和近期上下文会脱敏后发送，按量计费。可用 --offline 关闭。"
+          if service.model else "离线模式 · 未启用模型或未配置密钥")
     if args.cli:
         sid = uid()
         while True:
             try:
-                q = input("你 > ").strip()
+                q = input("你 > ").removeprefix("\ufeff").strip()
             except (EOFError, KeyboardInterrupt):
                 break
-            if q == "退出":
+            if q.casefold() in ("退出", "quit", "exit"):
                 break
             if 0 < len(q) <= 500:
                 print(service.chat("alice", sid, q)["answer"])

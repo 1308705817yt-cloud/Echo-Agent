@@ -39,6 +39,7 @@ class Turn:
     inference: list = field(default_factory=list)
     parts: list = field(default_factory=list)
     decomposition: list = field(default_factory=list)
+    read_topics: list[str] | None = None  # None 表示未收到结构化计划
     decline_handoff: bool = False
     learn: bool = True
     refund_part: str = ""

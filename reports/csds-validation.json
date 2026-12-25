@@ -1,0 +1,69 @@
+{
+  "dataset": "CSDS",
+  "split": "val",
+  "protocol": "49add859eb9d38419ef91212a1527879263f04c802ad797d6a87325d9471a339",
+  "files": {
+    "train": {
+      "sessions": 9101,
+      "sha256": "737f9be2c591b021dbfa1ff177b4ff0e5d8f81f03d3158ab9ea9a2fdaeed8909"
+    },
+    "val": {
+      "sessions": 800,
+      "sha256": "2a2a806146b5b6f39aaa280531ca067a02a98bdb4092f63de4f808024d141c61"
+    },
+    "test": {
+      "sessions": 800,
+      "sha256": "7284125cbed0fb5beb7cd4526f3c1fd7b7a14add55862743bbd25d81a8ae86eb"
+    }
+  },
+  "inputs": "Q only",
+  "agent": "offline route + topic, union across turns",
+  "baseline": "train-only bigram TF-IDF centroids, top 3 per dialogue",
+  "metrics": {
+    "sessions": 800,
+    "pairs": 1591,
+    "blank_pairs": 169,
+    "mapped_pairs": 394,
+    "mapped_sessions": 303,
+    "agent_offline": {
+      "topic_recall": {
+        "hits": 133,
+        "total": 353,
+        "rate": 0.376771
+      },
+      "multi_all_recalled": {
+        "hits": 5,
+        "total": 48,
+        "rate": 0.104167
+      },
+      "mapped_topics_emitted": 373
+    },
+    "train_centroids": {
+      "sessions": 9101,
+      "classes": 207,
+      "mapped_top3": {
+        "topic_recall": {
+          "hits": 248,
+          "total": 353,
+          "rate": 0.70255
+        },
+        "multi_all_recalled": {
+          "hits": 17,
+          "total": 48,
+          "rate": 0.354167
+        },
+        "mapped_topics_emitted": 395
+      },
+      "top1_hit": {
+        "hits": 448,
+        "total": 777,
+        "rate": 0.576577
+      },
+      "recall_at_3": {
+        "hits": 803,
+        "total": 1277,
+        "rate": 0.628818
+      }
+    }
+  }
+}

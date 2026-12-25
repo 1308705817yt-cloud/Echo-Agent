@@ -59,6 +59,8 @@ def policy_topics(q):
 
 
 def supports(topic, source, text):
+    if topic == "充电":
+        return source.endswith(" · 蓝牙耳机") and "充电" in text
     _, title, pattern = POLICIES[topic]
     return source.endswith(" · "+title) and bool(re.search(pattern, text))
 

@@ -133,6 +133,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_tool_selection(self):
         client = Mock()
+        self.service.version = "v3"  # 旧版工具协议
         self.service.model = DeepSeek(client)
         call = Mock()
         call.function.name = "get_logistics"
@@ -168,6 +169,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_real_adapter_fake_client(self):
         client = Mock()
+        self.service.version = "v3"  # 旧版工具协议
         self.service.model = DeepSeek(client)
         call = Mock()
         call.function.name = "route"

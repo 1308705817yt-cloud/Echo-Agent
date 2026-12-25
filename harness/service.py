@@ -11,7 +11,7 @@ from .consent import DENIAL, WITHDRAW, UNCERTAIN, explicit_order, specified_amou
 from .orders import STATUSES
 from .business import Blocked, CONFIRM, Tools, Turn
 from .knowledge import Knowledge, LocalEmbedding, SPEC, scoped_query
-from .model import DeepSeek, PROMPTS
+from .model import DeepSeek, PROMPTS, DEFAULT_VERSION
 from .privacy import redact
 from .router import route
 from .planning import PRICE, include_price
@@ -31,7 +31,7 @@ LABELS = {"options": "比较售后方案", "summary": "订单摘要", "research"
 
 
 class Service:
-    def __init__(self, store=None, model=None, version="v3", kb=None, *, learn=True):
+    def __init__(self, store=None, model=None, version=DEFAULT_VERSION, kb=None, *, learn=True):
         self.learn = learn
         if version not in PROMPTS:
             raise ValueError("无效提示词版本")
@@ -96,11 +96,15 @@ class Service:
 
     def router(self, t):
         t.intent = route(t, self.model)
-        t.parts = split_questions(t)
+        # v4 直接执行已验证的主题列表。仅旧协议或离线路由需要词法分句。
+        t.parts = t.read_topics if t.read_topics is not None else split_questions(t)
         if t.intent in ("order", "logistics", "faq", "refund_status") and re.fullmatch("[0-9]{5}", t.question):
             reads = t.memory.pop("awaiting_reads", [])
             labels = {"get_order": "商品与实付", "get_logistics": "物流", "refund_status": "退款进度"}
-            if reads and all(name in labels for name in reads):
+            topics = t.memory.pop("awaiting_topics", [])
+            if topics and all(topic in ("订单", "实付", "物流", "退款进度") for topic in topics):
+                t.parts = t.read_topics = topics
+            elif reads and all(name in labels for name in reads):
                 t.parts = [labels[name] for name in reads]
         if t.intent in ("security", "restricted"):
             t.question = "[敏感内容已省略]"
@@ -177,7 +181,7 @@ class Service:
         t.done = True
 
     def research(self, t):
-        collect(t, self.tools, self.model)
+        collect(t, self.tools, None if t.read_topics else self.model)
         if t.refund_part:
             t.answer += "\n"
             if t.reason:
@@ -185,7 +189,8 @@ class Service:
                 return
             t.done = False
             self.orders(t)
-            self.compliance(t)
+            if not t.done:
+                self.compliance(t)
 
     def status(self, t):
         if t.intent == "ticket_status":
@@ -353,8 +358,9 @@ class Service:
                 for name in update:
                     if name in LABELS and progress:
                         progress(LABELS[name])
-            check_coverage(t, self.tools)
-            if t.focus and "没有发起退款" not in t.answer and t.intent in ("order","logistics","faq","exchange","refund_status"):
+            if not t.read_topics:
+                check_coverage(t, self.tools)
+            if (t.focus or t.read_topics) and "没有发起退款" not in t.answer and t.intent in ("order","logistics","faq","exchange","refund_status"):
                 if DENIAL.search(t.question):
                     t.answer = "本轮没有发起退款。\n"+t.answer
             if t.authorized_order or t.intent in ("cancel", "no_refund", "security"):
@@ -362,6 +368,7 @@ class Service:
                 t.memory.pop("compare_next", None)
                 if not (t.outcome == "clarify" and t.parts):
                     t.memory.pop("awaiting_reads", None)
+                    t.memory.pop("awaiting_topics", None)
             history = t.memory.get("history", [])
             history.append({"user": redact(t.question), "assistant": t.answer,
                             "tools": [{"tool": e["tool"], "result": e.get("result", "失败")} for e in t.trace]})
@@ -387,4 +394,4 @@ def configured_service():
         embed = LocalEmbedding(os.environ["LOCAL_EMBED_MODEL"], os.getenv("LOCAL_EMBED_PORT", "11434"))
         kb = Knowledge(embed=embed)
     return Service(Store(os.getenv("HARNESS_DB", ".harness/service.sqlite"), cache),
-                   model, os.getenv("PROMPT_VERSION", "v3"), kb)
+                   model, os.getenv("PROMPT_VERSION", DEFAULT_VERSION), kb)

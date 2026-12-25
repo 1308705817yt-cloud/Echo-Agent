@@ -3,6 +3,7 @@ import argparse
 import json
 import math
 
+from .model import DEFAULT_VERSION
 from .service import Service
 from .store import Store
 
@@ -83,7 +84,7 @@ SCOPE = [
 ]
 
 
-def run(model=None, kb=None, version="v3", cases=CASES):
+def run(model=None, kb=None, version=DEFAULT_VERSION, cases=CASES):
     from .knowledge import Knowledge
     kb = kb or Knowledge()
     failures, times, calls, traces = [], [], [], []

@@ -9,7 +9,7 @@ from .embeddings import BGE, REVISION
 from .evaluate import evaluate
 from .field_eval import run, PROBES, BOUNDARIES, SCOPE
 from .knowledge import Knowledge
-from .model import DeepSeek, use_project_key
+from .model import DEFAULT_VERSION, DeepSeek, use_project_key
 from .simulation import compare
 
 
@@ -27,7 +27,7 @@ def benchmark(kb=None, model=None):
     if model:
         groups.append(("deepseek_bge" if kb else "deepseek", model, kb))
     for name, backend, index in groups:
-        regression = evaluate("v3", backend, kb=index)
+        regression = evaluate(DEFAULT_VERSION, backend, kb=index)
         field = run(backend, index)
         probes = run(backend, index, cases=PROBES)
         boundaries = run(backend, index, cases=BOUNDARIES)
