@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from harness import csds, csds_eval
-from harness.api import create_app
+from experiments import csds, csds_eval
+from experiments.api import create_app
 from harness.service import Service
 from harness.store import Store
 
@@ -99,6 +99,16 @@ class CSDS(unittest.TestCase):
         self.assertEqual(result["train_centroids"]["recall_at_3"]["total"], 2)
         self.assertEqual(result["train_centroids"]["mapped_top3"], result["agent_offline"])
         self.assertIsNone(csds_eval.evaluate(model, [])["agent_offline"]["topic_recall"]["rate"])
+
+    def test_fallback_is_scored_on_question_evidence_only(self):
+        row = case("a", "明 天 到 吗")
+        row["Dialogue"].append(dict(turn=2, speaker="Q", utterance="第二句"))
+        model = unittest.mock.Mock()
+        model.ranked.return_value = [("配送周期", .5), ("拒收", .1)]
+        result = csds_eval.fallback_metrics(model, [row])
+        self.assertEqual([c.args for c in model.ranked.call_args_list], [(["明天到吗"],), (["第二句"],)])
+        self.assertEqual(result["acceptance"]["hits"], 2)
+        self.assertEqual(result["mapped_evidence_match"], dict(hits=1, total=1, rate=1.0))
 
     def test_final_needs_validation_and_matching_version_and_locks_once(self):
         self.install()

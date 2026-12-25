@@ -6,7 +6,7 @@ from itertools import product
 
 from .store import dump
 from .topics import canonical
-from .value import CHECK_COST, EVENT_LOSS, SHIFT_COST, calibrate, candidate, rank, score
+from .value import CHECK_COST, EVENT_LOSS, calibrate, candidate, rank, score
 
 DAY = 86400
 LABELS = {"refund": "咨询订单退款率", "complaint": "投诉轮次占比", "negative": "未解决反馈率"}
@@ -75,18 +75,15 @@ def investigate(db, now):
     return findings
 
 
-def optimize(findings, at_risk, budget=BUDGET, slots=SLOTS, estimates=None):
+def optimize(findings, *, budget=BUDGET, slots=SLOTS, estimates=None):
     """按每个超额事件的损失和干预成本比较可行组合。"""
     estimates = estimates or {}
     actions = [dict(metric=f["metric"], label=f["guide"], cost=CHECK_COST, slots=1,
                     prevented=f["excess"]*estimates.get(f["metric"], {}).get("effect", .35))
                for f in findings]
-    if at_risk:
-        actions.append(dict(metric="support", label="安排一名机动坐席", cost=SHIFT_COST, slots=1,
-                            prevented=at_risk))
     for a in actions:
         a["avoided"] = round(a["prevented"]*EVENT_LOSS, 2)
-    gross = sum(f["excess"] for f in findings)+at_risk
+    gross = sum(f["excess"] for f in findings)
     plans = []
     for take in product((False, True), repeat=len(actions)):
         selected = [a for a, include in zip(actions, take) if include]
@@ -112,7 +109,7 @@ def estimates_from_reviews(db, now):
     return result
 
 
-def patrol(db, now, at_risk):
+def patrol(db, now):
     for last in db.execute("SELECT * FROM decisions WHERE review IS NULL AND due<=?", (now,)).fetchall():
         report = json.loads(last["report"])
         after = observe(db, last["started"], last["due"])
@@ -130,28 +127,22 @@ def patrol(db, now, at_risk):
                 item["observation"] = dict(control=before, saved=before-remaining,
                                            net=score(before)["total"]-item["actual"]["total"])
             review.append(item)
-        if report["at_risk"]:
-            claims = db.execute("""SELECT claimed>deadline late FROM claims
-                WHERE claimed>? AND claimed<=?""", (last["started"],last["due"]))
-            post = summarize([("", c["late"]) for c in claims])
-            review.append(dict(label="首次接手超时率", post=post, delta=None))
         db.execute("UPDATE decisions SET review=? WHERE id=?", (dump(review), last["id"]))
     findings = investigate(db, now)
-    if not findings and at_risk < 3:
+    if not findings:
         return
     # 新增异常时重新做全局比较。旧方案保留原定复盘窗口，不重复下发。
     active = db.execute("SELECT report FROM decisions WHERE review IS NULL ORDER BY id DESC LIMIT 1").fetchone()
     if active:
         previous = json.loads(active["report"])
         known = {f["metric"] for f in previous["findings"]}
-        if (all(f["metric"] in known for f in findings)
-                and not (at_risk >= 3 > previous["at_risk"])):
+        if all(f["metric"] in known for f in findings):
             return
     estimates = estimates_from_reviews(db, now)
-    plans = optimize(findings, at_risk, estimates=estimates)
+    plans = optimize(findings, estimates=estimates)
     db.execute("INSERT INTO decisions(started,due,report) VALUES(?,?,?)",
                (now, now+DAY, dump(dict(findings=findings, plans=plans, estimates=estimates, budget=BUDGET,
-                                       slots=SLOTS, at_risk=at_risk))))
+                                       slots=SLOTS))))
 
 
 def timeline(db, now):

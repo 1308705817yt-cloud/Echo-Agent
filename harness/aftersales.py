@@ -76,12 +76,17 @@ def decide(store, ticket, decision, note=""):
 
 
 def transition(store, oid, action, version):
+    if type(version) is not int or version < 0:
+        raise Blocked("回执版本无效")
     with store.transaction() as db:
         row = db.execute("SELECT * FROM refunds WHERE order_id=?", (oid,)).fetchone()
         state = TRANSITIONS.get((row["status"], action)) if row else None
         if not state or row["version"] != version:
             raise Blocked("状态已变化或操作无效，请刷新")
-        db.execute("UPDATE refunds SET status=?,version=version+1 WHERE order_id=?", (state, oid))
+        updated = db.execute("""UPDATE refunds SET status=?,version=version+1
+            WHERE order_id=? AND status=? AND version=?""", (state, oid, row["status"], version))
+        if updated.rowcount != 1:
+            raise Blocked("回执冲突")
         db.execute("INSERT INTO refund_events VALUES(?,?,?,?)", (oid, version+1, state, time.time()))
         db.execute("UPDATE work_alerts SET cleared=? WHERE task=? AND cleared IS NULL",
                    (time.time(),f"payment/{oid}/{version}"))

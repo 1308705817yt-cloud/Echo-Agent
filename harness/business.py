@@ -38,7 +38,6 @@ class Turn:
     ticket_ref: str = ""
     inference: list = field(default_factory=list)
     parts: list = field(default_factory=list)
-    decomposition: list = field(default_factory=list)
     read_topics: list[str] | None = None  # None 表示未收到结构化计划
     decline_handoff: bool = False
     learn: bool = True
@@ -52,12 +51,30 @@ class Turn:
     def query(self):
         return self.focus or self.question
 
+    def degrade(self):
+        self.degraded = True
+        self.learn = False
+        self.pending = {}
+        self.memory.pop("pending", None)
+        if self.memory.get("awaiting") == "refund":
+            self.memory.pop("awaiting")
+
+
+TOOL_FIELDS = {
+    "search_policy": {"question": str}, "get_user": {}, "create_ticket": {"reason": str},
+    "ticket_status": {"ticket": str}, "get_order": {"order_id": str},
+    "get_logistics": {"order_id": str}, "refund_status": {"order_id": str},
+    "calculate_refund": {"order_id": str}, "request_refund": {"order_id": str, "cents": int},
+}
+
 
 class Tools:
     def __init__(self, store, kb):
         self.store, self.kb = store, kb
 
     def call(self, t, tool, **args):
+        if len(t.trace) >= getattr(getattr(t, "run", None), "tool_limit", 16):
+            raise Blocked("工具调用已达上限")
         start = time.perf_counter()
         event = {"timestamp": datetime.now(timezone.utc).isoformat(), "session_id": t.sid,
                  "tool": tool, "arguments": args}
@@ -76,6 +93,15 @@ class Tools:
             t.trace.append(event)
 
     def execute(self, t, tool, **args):
+        schema = TOOL_FIELDS.get(tool)
+        if schema is None or args.keys() != schema.keys() or any(
+                type(args[k]) is not kind for k, kind in schema.items()):
+            raise Blocked("未知工具或参数不符")
+        if "order_id" in args and not re.fullmatch("[0-9]{5}", args["order_id"]):
+            raise Blocked("无效订单编号")
+        if t.degraded and tool not in {"search_policy", "get_order", "get_logistics",
+                                      "refund_status", "ticket_status", "create_ticket"}:
+            raise Blocked("降级期间仅允许查询和人工登记")
         if tool == "search_policy":
             return self.kb.search(args["question"])
         if tool == "get_user":

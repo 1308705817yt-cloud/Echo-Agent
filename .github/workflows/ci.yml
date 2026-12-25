@@ -26,5 +26,18 @@ jobs:
       - run: python -m pip install -r requirements.lock
       - run: python -m pip check
       - run: python -m unittest discover -s tests -v
-      - run: python -m harness.benchmark
+      - run: python -m harness.evaluation
+      - run: python -m experiments.benchmark
       - run: python -m harness.stress
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker compose up -d --build --wait --wait-timeout 90
+      - run: docker compose exec -T echo python -m harness.evaluation
+      - if: always()
+        run: docker compose down

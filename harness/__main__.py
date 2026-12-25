@@ -36,12 +36,12 @@ def main():
     configure_model(args)
     if args.bge:
         os.environ["HARNESS_BGE"] = "1"
-    service = configured_service()
+    service = configured_service(simulation=args.offline or args.demo)
     if args.demo:
         from .simulation import seed_demo
         seed_demo(service.store)
     print(f"DeepSeek {service.version} · 客服问题和近期上下文会脱敏后发送，按量计费。可用 --offline 关闭。"
-          if service.model else "离线模式 · 未启用模型或未配置密钥")
+          if service.model else "无模型 · 仅查询和人工登记" if service.limited else "离线模拟模式")
     if args.cli:
         sid = uid()
         while True:
@@ -60,7 +60,7 @@ def main():
         if not token:
             token = secrets.token_urlsafe(18)
             print("本次本地演示后台口令", token, flush=True)
-        uvicorn.run(create_app(service, token), host="127.0.0.1", port=args.port, access_log=False)
+        uvicorn.run(create_app(service, token), host=os.getenv("HARNESS_HOST", "127.0.0.1"), port=args.port, access_log=False)
 
 
 if __name__ == "__main__":

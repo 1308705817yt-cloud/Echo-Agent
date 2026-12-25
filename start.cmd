@@ -2,8 +2,6 @@
 setlocal
 cd /d "%~dp0"
 chcp 65001 >nul
-set "HARNESS_ADMIN_TOKEN="
-set "REDIS_URL="
 set "LOCAL_EMBED_MODEL="
 set "HARNESS_BGE=0"
 set "HARNESS_DB=.harness/service.sqlite"

@@ -147,7 +147,14 @@ def investigate(current, base, signal, estimates, budget, slots, model=None, all
                                   resources=dict(budget=budget,slots=slots),still_running=still_running)
     target = evidence["target"]
     ranked, expected_net = forecast(target)
-    return dict(**evidence, budget=budget, slots=slots,
+    winner = ranked[0]
+    # 同时展示效果减半时的损失，便于区分稳健方案与依赖乐观估计的方案。
+    for option in ranked:
+        avoided = sum(a["prevented"] for a in option["actions"])
+        downside = score(max(0, signal["current"]["events"]*HORIZON - avoided/2), option["cost"])
+        option["stress_net"] = round(baseline - downside["total"], 2)
+    risk = "观察" if not winner["actions"] else "敏感" if winner["stress_net"] <= 0 else "稳健"
+    return dict(**evidence, budget=budget, slots=slots, risk=risk,
                 estimates=profile(target), plans=ranked, expected_net=expected_net)
 
 

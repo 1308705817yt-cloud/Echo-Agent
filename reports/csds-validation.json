@@ -1,7 +1,7 @@
 {
   "dataset": "CSDS",
   "split": "val",
-  "protocol": "49add859eb9d38419ef91212a1527879263f04c802ad797d6a87325d9471a339",
+  "protocol": "c0e6010ffc28a26d85e992f8c10e30a06c24da7c1336d8ccf131d80bed376658",
   "files": {
     "train": {
       "sessions": 9101,
@@ -27,16 +27,16 @@
     "mapped_sessions": 303,
     "agent_offline": {
       "topic_recall": {
-        "hits": 133,
+        "hits": 127,
         "total": 353,
-        "rate": 0.376771
+        "rate": 0.359773
       },
       "multi_all_recalled": {
         "hits": 5,
         "total": 48,
         "rate": 0.104167
       },
-      "mapped_topics_emitted": 373
+      "mapped_topics_emitted": 344
     },
     "train_centroids": {
       "sessions": 9101,
@@ -63,6 +63,18 @@
         "hits": 803,
         "total": 1277,
         "rate": 0.628818
+      }
+    },
+    "fallback_classifier": {
+      "acceptance": {
+        "hits": 105,
+        "total": 10374,
+        "rate": 0.010121
+      },
+      "mapped_evidence_match": {
+        "hits": 40,
+        "total": 43,
+        "rate": 0.930233
       }
     }
   }

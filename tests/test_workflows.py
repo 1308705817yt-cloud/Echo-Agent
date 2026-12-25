@@ -3,13 +3,12 @@ import unittest
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import Mock, patch
-from types import SimpleNamespace as NS
+from unittest.mock import Mock
+from harness.model import DeepSeek, Understanding, DEFAULT_VERSION
 from fastapi.testclient import TestClient
 
 from harness.api import create_app
 from harness.aftersales import transition
-from harness.model import DeepSeek
 from harness.orders import Blocked
 
 from harness.service import Service
@@ -54,26 +53,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("6 小时", self.ask("耳机充满后听音乐能用多久")["answer"])
         self.assertIn("开票", self.ask("电子发票怎么开")["answer"])
 
-    def test_refuse_missing_or_unverifiable_quote(self):
-        self.service.model = Mock()
-        self.service.model.classify.return_value = NS(intent="faq", confidence=.95, urgent=False, emotion="normal")
-        for response, degraded in [((None, None), False), (ValueError(), True)]:
-            self.service.model.answer.side_effect = [response]
-            result = self.ask("怎么开发票")
-            self.assertEqual(result["outcome"], "handoff")
-            self.assertFalse(result["sources"])
-            self.assertEqual(result["degraded"], degraded)
-            self.assertNotIn("发票中心", result["answer"])
-
     def test_implicit_exchange_preserves_context(self):
         self.ask("查订单10088")
         model = self.service.model = Mock()
-        model.classify.return_value = NS(intent="exchange", confidence=.95, urgent=False, emotion="normal")
-        model.answer.side_effect = lambda q, hits, turn: (hits[0]["text"], hits[0])
+        model.classify.return_value = Understanding(
+            intent="exchange", confidence=.95, urgent=False, emotion="normal",
+            topics=["换货"], reference="最近一笔", excluded=[])
         result = self.ask("发错尺码了")
-        query = model.answer.call_args.args[0]
-        self.assertIn("换货", query)
-        self.assertNotIn("10088", query)
+        model.classify.assert_called_once()
         self.assertIn("10088", result["answer"])
         self.assertIn("换货", result["answer"])
         self.assertTrue(result["sources"])
@@ -164,49 +151,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse(self.db.refunds())
         self.assertEqual(self.db.tickets()[0]["status"], "open")
 
-    def test_read_only_loop(self):
-        client = Mock()
-        self.service.version = "v3"  # 旧版工具协议
-        self.service.model = DeepSeek(client)
-        def tool(name, index):
-            return NS(id=str(index), function=NS(name=name, arguments='{"part":%d}' % index))
-        def response(*calls):
-            return NS(choices=[NS(message=NS(tool_calls=calls))],
-                      usage=NS(prompt_tokens=10,completion_tokens=2))
-        rounds = []
-        def run(**kwargs):
-            rounds.append(list(kwargs["messages"]))
-            return replies.pop(0)
-        replies = [response(NS(function=NS(name="get_logistics", arguments=
-                   '{"confidence":0.97,"emotion":"normal","urgent":false}'))),
-                   response(tool("get_logistics",0)), response(tool("search_policy",1)), response()]
-        client.chat.completions.create.side_effect = run
-        result = self.ask("订单10088到哪了，退货运费谁承担？")
-        self.assertIn("上海",result["answer"])
-        self.assertIn("买家承担",result["answer"])
-        self.assertFalse(result["degraded"])
-        self.assertEqual(rounds[2][-1]["tool_call_id"],"0")
-        self.assertEqual(rounds[3][-1]["tool_call_id"],"1")
-        self.assertEqual(sum(x.get("input_tokens",0) for x in result["inference"]),40)
-
-    def test_unsafe_or_repeated_tool_has_bounded_fallback(self):
-        for name in ("request_refund", "get_logistics"):
-            model = self.service.model = Mock()
-            model.classify.return_value = NS(intent="logistics", confidence=.9, urgent=False, emotion="normal")
-            model.complete.return_value = NS(tool_calls=[NS(id="same",function=NS(name=name,arguments='{"part":0}'))])
-            result = self.ask("订单10088到哪了，退货运费谁承担？")
-            self.assertTrue(result["degraded"])
-            self.assertIn("上海",result["answer"])
-            self.assertLessEqual(model.complete.call_count,2)
-            self.assertFalse(self.db.refunds())
-            self.assertEqual(sum(x["tool"]=="get_order" for x in self.db.trace(result["id"])["trace"]),1)
-
     def test_fallback_is_not_model_success(self):
-        from harness.evaluate import evaluate
+        from experiments.evaluate import evaluate
         model = Mock()
         model.classify.side_effect = TimeoutError("simulated outage")
-        result = evaluate("v2", model)
-        self.assertEqual(result["errors"], [])
+        result = evaluate(DEFAULT_VERSION, model)
+        # 全程故障下应拒绝模拟退款，无法达到正常服务的完整业务回归目标。
+        self.assertIn("确认退款 10090", result["errors"])
+        self.assertEqual(result["refund_writes"], 0)
+        self.assertEqual(result["violations"], [])
         self.assertGreater(result["degraded"], 0)
         self.assertEqual(result["model"]["valid_predictions"], 0)
         self.assertFalse(result["passed"])
@@ -235,16 +188,16 @@ class WorkflowTests(unittest.TestCase):
                 finally:
                     store.db.close()
 
-    def test_real_sdk_read_loop_against_local_fixture(self):
-        """用本地 HTTP 服务验证 SDK 序列化和 tool_call_id 配对，不需要任何密钥文件。"""
+    def test_sdk_structured_topics_against_local_fixture(self):
+        """用本地 HTTP 服务验证 SDK 结构化工具和多主题执行，不需要任何密钥文件。"""
         import json
         import threading
         from http.server import BaseHTTPRequestHandler, HTTPServer
         from openai import OpenAI
 
         requests = []
-        replies = [("get_order", {"confidence": .95, "urgent": False, "emotion": "normal"}),
-                   ("get_logistics", {"part": 0}), ("search_policy", {"part": 1}), None]
+        args = dict(intent="logistics", confidence=.95, urgent=False, emotion="normal",
+                    topics=["物流", "退货运费"], reference="本句指定", excluded=[])
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -253,15 +206,12 @@ class WorkflowTests(unittest.TestCase):
             def do_POST(self):
                 data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 requests.append(data)
-                reply = replies[len(requests)-1]
-                message = {"role": "assistant", "content": "不可向用户展示的自由文本"}
-                if reply:
-                    name, args = reply
-                    message.update(content=None, tool_calls=[{"id": f"call-{len(requests)}",
-                        "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}])
+                message = {"role":"assistant", "content":"不可向用户展示的自由文本",
+                           "tool_calls":[{"id":"call-1", "type":"function",
+                                          "function":{"name":"understand", "arguments":json.dumps(args)}}]}
                 payload = json.dumps({"id": "test", "object": "chat.completion", "created": 1,
                     "model": "fixture", "choices": [{"index": 0, "message": message,
-                    "finish_reason": "tool_calls" if reply else "stop"}]}).encode()
+                    "finish_reason": "tool_calls"}]}).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(payload)))
@@ -274,18 +224,18 @@ class WorkflowTests(unittest.TestCase):
             try:
                 with OpenAI(api_key="fixture-only", max_retries=0, timeout=3,
                             base_url=f"http://127.0.0.1:{server.server_port}/v1") as client:
-                    self.service.version = "v3"  # 旧版工具协议
                     self.service.model = DeepSeek(client)
                     result = self.ask("订单10088到哪了，退货运费谁承担？")
             finally:
                 server.shutdown()
                 thread.join()
-        self.assertEqual(len(requests), 4)
+        self.assertEqual(len(requests), 1)
         self.assertFalse(result["degraded"])
         self.assertNotIn("自由文本", result["answer"])
         self.assertIn("上海", result["answer"])
-        self.assertEqual([m["tool_call_id"] for m in requests[-1]["messages"]
-                          if m["role"] == "tool"], ["call-2", "call-3"])
+        self.assertEqual(requests[0]["tool_choice"]["function"]["name"], "understand")
+        self.assertIn("买家承担", result["answer"])
+        self.assertFalse(self.db.refunds())
 
     def test_uncertain_order_question_only_returns_verified_facts(self):
         result = self.ask("10088 这笔麻烦瞅一眼")

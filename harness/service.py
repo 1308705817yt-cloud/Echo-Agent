@@ -11,12 +11,14 @@ from .consent import DENIAL, WITHDRAW, UNCERTAIN, explicit_order, specified_amou
 from .orders import STATUSES
 from .business import Blocked, CONFIRM, Tools, Turn
 from .knowledge import Knowledge, LocalEmbedding, SPEC, scoped_query
-from .model import DeepSeek, PROMPTS, DEFAULT_VERSION
+from .model import DeepSeek, DEFAULT_VERSION
 from .privacy import redact
 from .router import route
 from .planning import PRICE, include_price
 from .research import check_coverage, collect, split_questions
-from .store import Store
+from .store import Store, uid
+from .runtime import Run
+from contextlib import nullcontext
 from .learning import rerank
 
 
@@ -31,9 +33,10 @@ LABELS = {"options": "比较售后方案", "summary": "订单摘要", "research"
 
 
 class Service:
-    def __init__(self, store=None, model=None, version=DEFAULT_VERSION, kb=None, *, learn=True):
+    def __init__(self, store=None, model=None, version=DEFAULT_VERSION, kb=None, *, learn=True, limited=False):
+        self.limited = limited
         self.learn = learn
-        if version not in PROMPTS:
+        if version != DEFAULT_VERSION:
             raise ValueError("无效提示词版本")
         self.store = store or Store()
         self.model, self.version = model, version
@@ -51,21 +54,34 @@ class Service:
     def worker(self, name):
         def run(state):
             t = state["turn"]
-            t.route.append(name)
-            try:
-                getattr(self, name)(t)
-            except Blocked as exc:
-                if t.intent in ("refund_status", "ticket_status"):
-                    t.outcome, t.done = "not_found", True
-                    t.answer = "未查到可访问的售后记录，请核对编号。"
-                    t.memory.pop("order_id", None)
-                elif name == "tickets":
-                    t.outcome, t.answer = "failed", "工单提交失败，请稍后重新联系人工。"
-                    t.done = True
-                else:
-                    if name in ("orders", "research", "summary"):
+            run = t.run
+            run.current = name
+            if len(t.route) >= run.max_steps:
+                t.degrade()
+                t.outcome, t.done = "blocked", True
+                t.answer = "已达到执行步数上限，请分开咨询或联系人工。"
+                return {"turn": t}
+            writes = (name in ("compliance", "tickets") or
+                      (name == "general" and t.intent in ("profile", "cancel")) or
+                      (name == "research" and bool(t.refund_part)))
+            with self.store.transaction() if writes else nullcontext():
+                t.route.append(name)
+                try:
+                    getattr(self, name)(t)
+                except Blocked as exc:
+                    if t.intent in ("refund_status", "ticket_status"):
+                        t.outcome, t.done = "not_found", True
+                        t.answer = "未查到可访问的售后记录，请核对编号。"
                         t.memory.pop("order_id", None)
-                    t.reason = str(exc)
+                    elif name == "tickets":
+                        t.outcome, t.answer = "failed", "工单提交失败，请稍后重新联系人工。"
+                        t.done = True
+                    else:
+                        if name in ("orders", "research", "summary"):
+                            t.memory.pop("order_id", None)
+                        t.reason = str(exc)
+                with self.store.transaction() as db:
+                    run.checkpoint(db, t)
             return {"turn": t}
         return run
 
@@ -95,8 +111,8 @@ class Service:
         return "general"
 
     def router(self, t):
-        t.intent = route(t, self.model)
-        # v4 直接执行已验证的主题列表。仅旧协议或离线路由需要词法分句。
+        t.intent = route(t, self.model, limited=self.limited)
+        # v4 直接执行已验证的主题列表。模拟路由保留词法分句。
         t.parts = t.read_topics if t.read_topics is not None else split_questions(t)
         if t.intent in ("order", "logistics", "faq", "refund_status") and re.fullmatch("[0-9]{5}", t.question):
             reads = t.memory.pop("awaiting_reads", [])
@@ -181,7 +197,11 @@ class Service:
         t.done = True
 
     def research(self, t):
-        collect(t, self.tools, None if t.read_topics else self.model)
+        collect(t, self.tools)
+        if t.refund_part and t.degraded:
+            t.answer += "\n退款操作已暂停，请恢复后重新申请。"
+            t.outcome, t.done = "blocked", True
+            return
         if t.refund_part:
             t.answer += "\n"
             if t.reason:
@@ -226,28 +246,15 @@ class Service:
             return
         hit = hits[0]
         answer = hit["text"]
-        if self.model and not t.degraded:
-            try:
-                # 售后追问常只有一句问题描述。只补全隐含的办理目标，不向模型发送订单。
-                query = q
-                if t.intent == "exchange" and not re.search("怎么|能否|吗|多久|什么|[?？]", q):
-                    query = f"客户反馈「{q}」。若资料有对应换货流程，应如何处理？"
-                answer, hit = self.model.answer(query, hits, turn=t)
-                if hit is None:
-                    t.inference.append({"stage": "extract", "abstained": True})
-                    t.reason = "现有资料无法确认该问题"
-                    return
-                t.inference.append({"stage": "extract", "source": hit["source"]})
-            except Exception:
-                t.inference.append({"stage": "extract", "error": "invalid_or_unavailable"})
-                t.degraded = True
-                t.reason = "无法核实回答依据"
-                return
         t.sources = [hit["source"]]
         t.answer += answer
         t.done = True
 
     def compliance(self, t):
+        if t.degraded:
+            t.outcome, t.done = "blocked", True
+            t.answer += "退款操作已暂停，请恢复后重新申请。"
+            return
         oid = t.order_id
         hits = self.tools.call(t, "search_policy", question="全额退款条件")
         if not hits or "退款条件" not in hits[0]["source"]:
@@ -299,7 +306,10 @@ class Service:
         t.outcome, t.done = "handoff", True
 
     def general(self, t):
-        if t.intent == "profile":
+        if t.degraded and t.intent in ("paused", "refund", "cancel", "profile"):
+            t.outcome = "blocked"
+            t.answer = "本轮未提交或撤销任何申请。请恢复后重新操作，或联系人工。"
+        elif t.intent == "profile":
             pref = "详细" if "详细回复" in t.question else "简洁" if re.search("简洁|简短", t.question) else ""
             if pref:
                 with self.store.transaction() as db:
@@ -325,7 +335,11 @@ class Service:
             t.outcome, t.answer = "clarify", "请分批提问，每次最多核对 6 项。"
         elif t.intent == "no_refund":
             t.answer = "本轮没有发起退款。"
-            if t.order_id and re.search("物流|快递(?!费)|到哪|寄出|发出|签收|发货了没", t.question):
+            if t.read_topics is not None:
+                # 结构化计划没有任何只读诉求，不能从被否定的原文中重新猜测。
+                t.outcome = "clarify"
+                t.answer += "请说明还需要查询什么。"
+            elif t.order_id and re.search("物流|快递(?!费)|到哪|寄出|发出|签收|发货了没", t.question):
                 self.tools.call(t, "get_order", order_id=t.order_id)
                 info = self.tools.call(t, "get_logistics", order_id=t.order_id)
                 t.answer += f"订单 {t.order_id} 最新物流为{info['最新物流']}。"
@@ -342,45 +356,63 @@ class Service:
             t.answer = "您好，我可以帮您查订单、查物流或办理模拟售后。"
         t.done = True
 
-    def chat(self, owner, sid, question, progress=None):
+    def chat(self, owner, sid, question, progress=None, *, request_id=None):
         if owner not in ("alice", "bob") or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", sid):
             raise ValueError("无效会话")
         if not question.strip() or len(question) > 500:
             raise ValueError("请提交 1 到 500 个字符")
         start = time.perf_counter()
         with self.store.lanes[hash((owner, sid)) % len(self.store.lanes)]:
-            t = Turn(owner, sid, question.strip(), self.store.load(owner, sid), self.version, learn=self.learn)
-            awaiting = t.memory.get("awaiting", "")
-            if awaiting in ("order", "logistics", "refund", "refund_status") and re.fullmatch("[0-9]{5}", t.question):
-                t.memory.pop("awaiting", None)
-                t.question = {"order": "查询订单", "refund": "退款", "logistics": "物流", "refund_status": "退款进度"}[awaiting] + t.question
-            for update in self.graph.stream({"turn": t}, stream_mode="updates"):
-                for name in update:
-                    if name in LABELS and progress:
-                        progress(LABELS[name])
-            if not t.read_topics:
-                check_coverage(t, self.tools)
-            if (t.focus or t.read_topics) and "没有发起退款" not in t.answer and t.intent in ("order","logistics","faq","exchange","refund_status"):
-                if DENIAL.search(t.question):
-                    t.answer = "本轮没有发起退款。\n"+t.answer
-            if t.authorized_order or t.intent in ("cancel", "no_refund", "security"):
-                t.memory.pop("awaiting", None)
-                t.memory.pop("compare_next", None)
-                if not (t.outcome == "clarify" and t.parts):
-                    t.memory.pop("awaiting_reads", None)
-                    t.memory.pop("awaiting_topics", None)
-            history = t.memory.get("history", [])
-            history.append({"user": redact(t.question), "assistant": t.answer,
-                            "tools": [{"tool": e["tool"], "result": e.get("result", "失败")} for e in t.trace]})
-            t.memory["history"] = history[-4:]
-            ms = round((time.perf_counter()-start)*1000, 2)
-            self.store.save(t, ms)
-            return {"id": t.id, "answer": t.answer, "sources": t.sources, "intent": t.intent,
-                    "outcome": t.outcome, "ticket": t.ticket, "priority": t.priority,
-                    "emotion": t.emotion, "inference": t.inference, "degraded": t.degraded, "latency_ms": ms, "route": t.route}
+            t = Turn(owner, sid, question.strip(), {}, self.version, learn=self.learn)
+            if request_id is not None and not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", request_id):
+                raise ValueError("无效请求编号")
+            mode = "live" if self.model is not None else "limited" if self.limited else "simulation"
+            run = Run(self.store, t, request_id or uid(), mode)
+            cached = run.begin(t)
+            if cached is not None:
+                return cached
+            try:
+                if not t.route:
+                    t.memory = self.store.load(owner, sid)
+                    awaiting = t.memory.get("awaiting", "")
+                    if awaiting in ("order", "logistics", "refund", "refund_status") and re.fullmatch("[0-9]{5}", t.question):
+                        t.memory.pop("awaiting", None)
+                        t.question = {"order": "查询订单", "refund": "退款", "logistics": "物流", "refund_status": "退款进度"}[awaiting] + t.question
+                for update in self.graph.stream({"turn": t}, stream_mode="updates",
+                                                config={"recursion_limit": 2*run.max_steps+5}):
+                    for name in update:
+                        if name in LABELS and progress:
+                            progress(LABELS[name])
+                run.current = "finalize"
+                if not t.read_topics:
+                    check_coverage(t, self.tools)
+                if (t.focus or t.read_topics) and "没有发起退款" not in t.answer and t.intent in ("order","logistics","faq","exchange","refund_status"):
+                    if DENIAL.search(t.question):
+                        t.answer = "本轮没有发起退款。\n"+t.answer
+                if t.authorized_order or t.intent in ("cancel", "no_refund", "security"):
+                    t.memory.pop("awaiting", None)
+                    t.memory.pop("compare_next", None)
+                    if not (t.outcome == "clarify" and t.parts):
+                        t.memory.pop("awaiting_reads", None)
+                        t.memory.pop("awaiting_topics", None)
+                if t.degraded:
+                    t.answer = "当前仅支持查询和人工登记，已暂停业务变更。\n" + t.answer
+                history = t.memory.get("history", [])
+                history.append({"user": redact(t.question), "assistant": redact(t.answer),
+                                "tools": [e["tool"] for e in t.trace]})
+                t.memory["history"] = history[-4:]
+                ms = round((time.perf_counter()-start)*1000, 2)
+                result = {"request_id": run.key[2], "attempt": run.attempt, "id": t.id, "answer": t.answer, "sources": t.sources, "intent": t.intent,
+                        "outcome": t.outcome, "ticket": t.ticket, "priority": t.priority,
+                        "emotion": t.emotion, "inference": t.inference, "degraded": t.degraded, "latency_ms": ms, "route": t.route}
+                self.store.save(t, ms, result)
+                return result
+            except Exception as exc:
+                run.failed(t, exc)
+                raise
 
 
-def configured_service():
+def configured_service(*, simulation=False):
     cache = None
     if os.getenv("REDIS_URL"):
         from redis import Redis
@@ -394,4 +426,5 @@ def configured_service():
         embed = LocalEmbedding(os.environ["LOCAL_EMBED_MODEL"], os.getenv("LOCAL_EMBED_PORT", "11434"))
         kb = Knowledge(embed=embed)
     return Service(Store(os.getenv("HARNESS_DB", ".harness/service.sqlite"), cache),
-                   model, os.getenv("PROMPT_VERSION", DEFAULT_VERSION), kb)
+                   model, DEFAULT_VERSION, kb,
+                   limited=model is None and not simulation)

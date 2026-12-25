@@ -41,12 +41,14 @@ class SemanticRoutingTests(unittest.TestCase):
         self.assertEqual(self.db.rows("SELECT topic FROM contacts")[0]["topic"], "实付+物流")
 
     def test_policy_during_quote_and_exact_confirmation(self):
+        self.reply("refund", [])
         self.assertEqual(self.ask("申请退款 10090")["outcome"], "confirm")
         self.reply("faq", ["退款到账"], "最近一笔")
         self.assertIn("原路", self.ask("钱会退到哪儿？")["answer"])
         self.assertFalse(self.db.refunds())
         self.assertIn("已提交", self.ask("确认退款 10090")["answer"])
-        self.request.assert_called_once()
+        # 每笔在线申请与确认均检查模型可用性。即使模型误判为 FAQ，授权仍由程序核验。
+        self.assertEqual(self.request.call_count, 3)
         self.assertEqual(len(self.db.refunds()), 1)
 
     def test_exclusions_and_ambiguous_refund_never_authorize(self):
@@ -57,6 +59,13 @@ class SemanticRoutingTests(unittest.TestCase):
         self.ask("10089 我没有要申请退款")
         self.assertFalse(self.db.load("alice","case").get("pending"))
         self.assertFalse(self.db.refunds() or self.db.tickets())
+
+    def test_excluded_topics_are_not_recovered_from_keywords(self):
+        self.reply("refund", [], excluded=["退款", "物流"])
+        r = self.ask("10088 不要退款，也不用查物流")
+        self.assertEqual(r["outcome"], "clarify")
+        self.assertNotIn("上海", r["answer"])
+        self.assertFalse(self.db.trace(r["id"])["trace"])
 
     def test_references_from_verified_history_only(self):
         self.reply("order", ["实付"])

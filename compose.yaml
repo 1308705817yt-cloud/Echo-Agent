@@ -1,0 +1,18 @@
+services:
+  echo:
+    build: .
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - data:/app/.harness
+    environment:
+      - HARNESS_ADMIN_TOKEN
+      - HARNESS_ALICE_TOKEN
+      - HARNESS_BOB_TOKEN
+      - HARNESS_BACKUP_MODEL
+      - HARNESS_TOKEN_BUDGET
+      - HARNESS_INPUT_CNY_PER_M
+      - HARNESS_OUTPUT_CNY_PER_M
+      - REDIS_URL
+volumes:
+  data:

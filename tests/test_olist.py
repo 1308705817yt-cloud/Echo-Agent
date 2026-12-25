@@ -12,9 +12,9 @@ from types import SimpleNamespace as NS
 
 from fastapi.testclient import TestClient
 
-from harness import olist
-from harness.api import create_app
-from harness.olist_replay import backtest, investigate_week, timeline
+from experiments import olist
+from experiments.api import create_app
+from experiments.olist_replay import backtest, investigate_week, timeline
 from harness.service import Service
 from harness.store import Store
 

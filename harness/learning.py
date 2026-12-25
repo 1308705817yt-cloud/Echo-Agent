@@ -20,8 +20,6 @@ def setup(db):
     db.execute("CREATE INDEX IF NOT EXISTS turns_created ON turns(created)")
     db.execute("""CREATE TABLE IF NOT EXISTS assessments(
         ticket TEXT PRIMARY KEY, unnecessary INTEGER, hint TEXT)""")
-    db.execute("""CREATE TABLE IF NOT EXISTS economics(
-        turn_id TEXT PRIMARY KEY, cost_cents INTEGER, benefit_cents INTEGER)""")
 
 
 def record(db, t):
@@ -42,15 +40,6 @@ def assess(store, ticket, unnecessary, hint):
             raise Blocked("请先完成人工处理")
         db.execute("INSERT OR REPLACE INTO assessments VALUES(?,?,?)",
                    (ticket, int(unnecessary), hint))
-
-
-def account(store, turn_id, cost, benefit):
-    if min(cost, benefit) < 0:
-        raise Blocked("金额不能为负")
-    with store.transaction() as db:
-        if not db.execute("SELECT 1 FROM turns WHERE id=?", (turn_id,)).fetchone():
-            raise Blocked("轮次不存在")
-        db.execute("INSERT OR REPLACE INTO economics VALUES(?,?,?)", (turn_id, cost, benefit))
 
 
 def similar(store, t):
@@ -150,8 +139,6 @@ def metrics(store, now=None):
             gaps[r["topic"]].add((r["owner"], r["sid"]))
     mature = [e for e in episodes if now-e["start"] >= WEEK]
     audits = store.rows("SELECT COUNT(*) n,SUM(unnecessary) bad FROM assessments")[0]
-    money = store.rows("""SELECT COUNT(*) n,SUM(cost_cents) cost,SUM(benefit_cents) benefit,
-                          SUM(benefit_cents-cost_cents) net FROM economics""")[0]
     def cohort(group):
         rated = [r["helpful"] for r in group if r["helpful"] is not None]
         return dict(turns=len(group), rated=len(rated), confirmed_rate=ratio(sum(rated), len(rated)))
@@ -160,7 +147,7 @@ def metrics(store, now=None):
                 fcr=ratio(sum(e["helpful"] == 1 and not e["repeated"] for e in mature), len(mature)),
                 repeat_rate=ratio(sum(e["repeated"] for e in mature), len(mature)),
                 audited=audits["n"], unnecessary_rate=ratio(audits["bad"] or 0, audits["n"]),
-                actual_cents=money, tokens=sum(r["tokens"] for r in rows),
+                tokens=sum(r["tokens"] for r in rows),
                 gaps=[dict(topic=k, sessions=len(v)) for k,v in
                       sorted(gaps.items(), key=lambda x: -len(x[1])) if len(v) >= 2][:10],
                 cohorts={name: cohort([r for r in rows if r["learned"] == flag])

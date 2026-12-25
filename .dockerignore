@@ -1,0 +1,7 @@
+**
+!requirements.lock
+!harness/
+!harness/*.py
+!harness/index.html
+!knowledge/
+!knowledge/*.md

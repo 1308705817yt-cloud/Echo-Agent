@@ -51,12 +51,26 @@ class Store:
             migrate(db)
             setup(db)
             learning.setup(db)
+            from .runtime import setup as setup_runtime
+            setup_runtime(db)
 
     @contextmanager
     def transaction(self):
-        with self.lock, self.db:
-            self.db.execute("BEGIN IMMEDIATE")
-            yield self.db
+        with self.lock:
+            if not self.db.in_transaction:
+                with self.db:
+                    self.db.execute("BEGIN IMMEDIATE")
+                    yield self.db
+                return
+            # 嵌套的工具写入与当前节点断点共用一次外层提交。
+            self.db.execute("SAVEPOINT tool_write")
+            try:
+                yield self.db
+            except BaseException:
+                self.db.execute("ROLLBACK TO tool_write")
+                raise
+            finally:
+                self.db.execute("RELEASE tool_write")
 
     def rows(self, sql, *args):
         with self.lock:
@@ -76,7 +90,7 @@ class Store:
                 pass  # Redis 暂时不可用，继续从 SQLite 恢复
         return json.loads(row["state"])
 
-    def save(self, t, ms):
+    def save(self, t, ms, result=None):
         from . import learning
         updated = time.time()
         state = dump(t.memory)
@@ -91,6 +105,8 @@ class Store:
             if t.inference:
                 db.execute("INSERT INTO inference VALUES(?,?)", (t.id, dump(t.inference)))
             learning.record(db, t)
+            if result is not None:
+                t.run.checkpoint(db, t, result)
         if self.cache is not None:
             try:
                 self.cache.setex(f"cs:{t.owner}:{t.sid}:{updated}", 1800, state)
@@ -110,9 +126,17 @@ class Store:
         order_id = t.authorized_order
         with self.transaction() as db:
             if reason == REVIEW:
+                if t.degraded:
+                    raise Blocked("降级期间暂停退款审核申请")
                 if not order_id or explicit_order(t.question) != order_id:
                     raise Blocked("需要客户明确申请整单退款")
-                if not order_id or not t.review_cents or db.execute(
+                from .aftersales import LIMIT
+                from .orders import get_order, eligible
+                order = get_order(db, t.owner, order_id)
+                if (type(t.review_cents) is not int or t.review_cents != order["实付分"]
+                        or t.review_cents <= LIMIT or not eligible(order)):
+                    raise Blocked("审核报价或订单资格已变化")
+                if db.execute(
                         "SELECT 1 FROM refunds WHERE order_id=?", (order_id,)).fetchone():
                     raise Blocked("该订单不可重复申请")
                 found = db.execute("""SELECT id FROM tickets WHERE owner=? AND order_id=?
@@ -163,6 +187,8 @@ class Store:
             row["trace"] = json.loads(row["trace"])
             model = self.rows("SELECT detail FROM inference WHERE turn_id=?", turn_id)
             row["inference"] = json.loads(model[0]["detail"]) if model else []
+            row["interruptions"] = self.rows(
+                "SELECT attempt,node,error,created FROM interruptions WHERE turn_id=? ORDER BY attempt",turn_id)
             return row
 
     def rate(self, owner, sid, turn_id, helpful):
@@ -190,7 +216,12 @@ class Store:
         from . import learning
         rows = self.rows("SELECT outcome,latency,ntools,degraded FROM turns ORDER BY latency")
         n = len(rows)
-        return {"turns": n, "quality": self.quality(), "business": learning.metrics(self),
+        from .runtime import usage
+        calls = (e for row in self.rows("SELECT detail FROM inference") for e in json.loads(row["detail"]))
+        recovery = self.rows("""SELECT COUNT(*) interrupted,
+            COALESCE(SUM(status='done'),0) recovered FROM runs
+            WHERE attempts>1 OR status='failed'""")[0]
+        return {"turns": n, "usage": usage(calls), "recovery": recovery, "quality": self.quality(), "business": learning.metrics(self),
                 "automation_rate": round(sum(r["outcome"] == "resolved" for r in rows)/(n or 1), 3),
                 "avg_tool_calls": round(sum(r["ntools"] for r in rows)/(n or 1), 2),
                 "p95_ms": rows[math.ceil(.95*n)-1]["latency"] if n else 0,

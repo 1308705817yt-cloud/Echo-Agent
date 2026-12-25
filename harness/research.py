@@ -1,5 +1,4 @@
-"""复合咨询使用有限的只读工具循环，所有写操作留在确定性业务流程。"""
-import json
+"""按已核验的主题计划执行只读工具，逐项记录证据。"""
 import re
 
 from .aftersales import describe
@@ -7,18 +6,10 @@ from .orders import Blocked
 from .privacy import redact
 from .knowledge import SPEC, scoped_query, PRODUCT, CHARGE_LIMITS
 from .learning import rerank
-from .store import dump
 from .offline import NEGATED_HUMAN, DENIED_COMPLAINT
 from .planning import (POLICIES, LOGISTICS, ORDER, STATUS, clauses, include_price, label, plan_readonly,
                        policy_topics, requested_proof, required_tool, suggested, supports)
 from .consent import DENIAL, UNCERTAIN, REQUEST, compact, specified_amount
-
-NAMES = {"get_order": "查询订单、商品与实付金额",
-         "get_logistics": "查询最新物流，系统先核实订单",
-         "refund_status": "读取已有退款或审核进度",
-         "search_policy": "查询与子问题相关的商品资料、售后与配送政策"}
-MAX_STEPS = 4
-
 
 def check_coverage(t, tools):
     """按用户原文核对每一项证据，模型单项分类或不完整切分不能绕过复核。"""
@@ -104,20 +95,11 @@ def split_questions(t):
         return [p for p in parts if p != t.refund_part]
     if t.intent == "refund" or re.search("确认退款|取消退款|转人工", question):
         return []
-    parts = plan_readonly(question, t.decomposition)
+    parts = plan_readonly(question)
     if len(parts) > 6:
         t.intent = "too_many"
         return []
     return parts
-
-
-def schemas(size):
-    return [{"type": "function", "function": {
-        "name": name, "description": desc, "parameters": {
-            "type": "object", "properties": {"part": {"type": "integer", "minimum": 0,
-                                                        "maximum": size-1}},
-            "required": ["part"], "additionalProperties": False}}}
-        for name, desc in NAMES.items()]
 
 
 READS = {"订单":"get_order", "实付":"get_order", "物流":"get_logistics", "退款进度":"refund_status"}
@@ -147,7 +129,7 @@ def topic_evidence(t, tools, topic, order):
     return rows[0] if rows else None
 
 
-def collect(t, tools, model):
+def collect(t, tools):
     parts = t.parts
     cache, answers, sources, chosen = {}, {}, {}, {}
     required = ([READS.get(q, "search_policy") for q in parts] if t.read_topics
@@ -157,14 +139,14 @@ def collect(t, tools, model):
 
     def read(name, i):
         if name != "search_policy" and not t.order_id:
-            return {"supported": False, "reason": "没有订单编号"}
+            return
         if t.read_topics and name == "search_policy":
             topic = parts[i]
             if t.order_id and topic in PRODUCT_TOPICS | {"换货", "退款条件"} and "get_order" not in cache:
                 cache["get_order"] = tools.call(t, "get_order", order_id=t.order_id)
             hit = topic_evidence(t, tools, topic, cache.get("get_order"))
             if not hit:
-                return {"supported": False, "reason": "没有对应主题的依据"}
+                return
             answer = hit["text"]
             if topic == "退款条件" and "无理由" in t.question and "无理由" not in answer:
                 answer += "资料未说明是否支持无理由退货。"
@@ -182,7 +164,7 @@ def collect(t, tools, model):
             hit = next((r for r in rows if proof <= requested_proof(r["text"]) and
                         all(supports(k,r["source"],r["text"]) for k in topics)), None)
             if not hit:
-                return {"supported": False, "reason": "缺少符合问题条件的资料"}
+                return
             answer = hit["text"]
         else:
             for tool in ("get_order", name):
@@ -200,69 +182,13 @@ def collect(t, tools, model):
             else:
                 answer = describe(row)
         if required[i] and name != required[i]:
-            return {"supported": False, "reason": "证据类型不符", "needed": required[i]}
+            return
         answers[i], chosen[i] = answer, name
         if name == "search_policy":
             sources[i] = hit["source"]
-        if name == "refund_status" and row:
-            answer = describe({**row, "note": ""})
-        return {"supported": True, "evidence": answer, "part": i, "source": sources.get(i, name)}
 
-    # 仅离线时批量执行固定计划。
-    policy_only = not t.read_topics and all(suggested(part) == "search_policy" for part in parts)
-    if policy_only and not model:
-        t.inference.append({"stage": "policy_batch", "parts": len(parts)})
-    if model is not None and not t.degraded and not order_missing:
-        messages = [
-            {"role": "system", "content": "你是售后查询助手。按编号解决每个子问题，选择只读工具。"
-             "part 从 0 开始。可并行，按工具返回的证据调整后续查询。若 supported=false，请为该编号改用其他合适工具，"
-             "每一项都要有独立证据，不得跳过或增造编号。即使工具相同也要逐编号调用。"
-             "同一编号不得重复调用相同工具。全部有依据后停止，不能用不相关证据凑答案。"
-             "查保修和商品参数只调用 search_policy，程序自动读取订单并补充商品名。"
-             "物流状态直接用 get_logistics，退款进度用 refund_status。无需额外查单。"},
-            {"role": "user", "content": dump({i: redact(q) for i, q in enumerate(parts)})}]
-        used_ids, attempted = set(), set()
-        try:
-            for step in range(MAX_STEPS):
-                msg = model.complete(messages, t, "research", tools=schemas(len(parts)))
-                if not msg.tool_calls:
-                    break
-                if len(msg.tool_calls) > len(parts) or len(attempted)+len(msg.tool_calls) > 2*len(parts)+2:
-                    raise ValueError("too many calls")
-                messages.append({"role": "assistant", "content": None, "tool_calls": [
-                    {"id": c.id, "type": "function", "function": {
-                        "name": c.function.name, "arguments": c.function.arguments}}
-                    for c in msg.tool_calls]})
-                for call in msg.tool_calls:
-                    name = call.function.name
-                    args = json.loads(call.function.arguments)
-                    if (not isinstance(args, dict) or set(args) != {"part"} or name not in NAMES
-                            or call.id in used_ids or not call.id):
-                        raise ValueError("invalid tool request")
-                    i = args["part"]
-                    if (type(i) is not int or not 0 <= i < len(parts) or answers.get(i)
-                            or (i, name) in attempted):
-                        raise ValueError("invalid part")
-                    used_ids.add(call.id)
-                    attempted.add((i, name))
-                    evidence = read(name, i)
-                    evidence["remaining"] = [j for j in range(len(parts)) if j not in answers]
-                    t.inference.append({"stage": "read", "step": step+1, "tool": name,
-                                        "part": i, "supported": bool(answers.get(i))})
-                    messages.append({"role": "tool", "tool_call_id": call.id, "content": dump(evidence)})
-            if sum(bool(a) for a in answers.values()) < len(parts):
-                raise ValueError("incomplete plan")
-        except Blocked:
-            raise
-        except Exception as exc:
-            t.inference.append({"stage": "validation", "error": str(exc) if type(exc) is ValueError
-                                and str(exc) in ("too many calls", "invalid tool request", "invalid part",
-                                                 "incomplete plan")
-                                else type(exc).__name__})
-            t.degraded = True
-            t.inference.append({"stage": "research", "error": "incomplete_or_invalid"})
     for i, part in enumerate(parts):
-        if i not in answers and i not in order_missing:
+        if i not in order_missing:
             read(required[i] if t.read_topics else suggested(part), i)
             if t.done:
                 return

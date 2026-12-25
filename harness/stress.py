@@ -4,7 +4,7 @@ import random
 from collections import Counter
 from .service import Service
 from .store import Store
-from .sandbox import seed_orders
+from .simulation import seed_orders
 from .aftersales import REVIEW, LIMIT
 
 

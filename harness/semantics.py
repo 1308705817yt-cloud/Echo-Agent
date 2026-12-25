@@ -31,44 +31,26 @@ def local_role(span):
     return "request"
 
 
-def project(t, parts=None, roles=None):
-    """模型只能划分原文片段。条件、当前明确提问以及授权语句不允许被当成背景丢弃。"""
-    source = "model" if parts else "local"
-    if not parts:
-        parts = []
-        for chunk in t.question.translate(SEPARATORS).split("|"):
-            if not chunk.strip():
-                continue
-            for mark in CORRECTION:
-                prefix,sep,suffix = chunk.partition(mark)
-                if sep and suffix and local_role(prefix) in ("negated","background"):
-                    parts.extend([prefix,sep+suffix])
-                    break
-            else:
-                parts.append(chunk.strip())
-        roles = [local_role(p) for p in parts]
-    if (not isinstance(roles,list) or not 2<=len(parts)<=6 or len(parts)!=len(roles)
-            or "request" not in roles or not set(roles)<= {"request","background","condition","negated"}):
-        return []
-    kept, decline, omitted = [], False, []
-    for span, role in zip(parts, roles):
-        if role in ("background","negated"):
-            local = local_role(span)
-            if local=="condition" or (local!="negated" and has(span, ASK)):
-                return []
-            if role=="negated" and not has(span, ("不","没","无","别","非","免","取消","略过","算了")):
-                return []
-            if role=="background" and not has(span, (*HISTORY,"过","提到","原本","说","已经","当初","本来")):
-                return []
-            if role=="negated" and has(span, ("人工","客服","工单","真人")):
-                decline = True
-            if role=="negated":
-                omitted.append(span)
+def project(t):
+    """模拟对话只略过明确否定或已结束的背景，条件和原文授权仍需保留。"""
+    parts = []
+    for chunk in t.question.translate(SEPARATORS).split("|"):
+        if not chunk.strip():
+            continue
+        for mark in CORRECTION:
+            prefix, sep, suffix = chunk.partition(mark)
+            if sep and suffix and local_role(prefix) in ("negated", "background"):
+                parts.extend([prefix, sep+suffix])
+                break
         else:
-            kept.append(span)
-    if len(kept)==len(parts) or not kept:
+            parts.append(chunk.strip())
+    if not 2 <= len(parts) <= 6:
         return []
-    t.decline_handoff |= decline
-    t.excluded = omitted
-    t.inference.append(dict(stage="scope", source=source, roles=roles))
+    roles = list(map(local_role, parts))
+    kept = [span for span, role in zip(parts, roles) if role in ("request", "condition")]
+    if "request" not in roles or len(kept) == len(parts):
+        return []
+    t.excluded = [span for span, role in zip(parts, roles) if role == "negated"]
+    t.decline_handoff |= any(has(span, ("人工", "客服", "工单", "真人")) for span in t.excluded)
+    t.inference.append(dict(stage="scope", source="local", roles=roles))
     return kept

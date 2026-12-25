@@ -1,7 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
+from harness.model import Understanding
 from unittest import TestCase, mock
 
 from fastapi.testclient import TestClient
@@ -11,7 +11,7 @@ from harness.aftersales import transition
 from harness.api import create_app
 from harness.orders import Blocked
 from harness.service import Service
-from harness.simulation import compare, seed_demo
+from harness.simulation import seed_demo
 from harness.store import Store
 
 
@@ -105,48 +105,11 @@ class OperationsTests(TestCase):
             self.assertEqual(api.post("/api/tickets/"+key+"/close").status_code,200)
             self.assertEqual(api.get("/api/operations").json()["responded"],1)
 
-    def test_replay_same_arrivals(self):
-        baseline = compare(days=2)
-        self.assertEqual(baseline,compare(days=2))
-        self.assertEqual(baseline["cases"],480)
-        self.assertLess(baseline["deadline"]["breaches"],baseline["fifo"]["breaches"])
-        for name in ("fifo","deadline"):
-            self.assertEqual(sum(x["count"] for x in baseline[name]["by_kind"].values()),480)
-
-    def test_simultaneous_arrivals_do_not_start_before_arrival(self):
-        from harness.simulation import simulate
-        jobs = [(operations.Task(str(i), "normal", 400, "", ""), 90) for i in range(3)]
-        for policy in ("deadline", "fifo"):
-            self.assertEqual([x[1] for x in simulate(jobs, 2, policy)], [0, 0, 90])
-
-    def test_capacity_accounts_for_overdue_and_deadline_boundary(self):
-        tasks = [operations.Task(str(i), "security", created, "", "")
-                 for i, created in enumerate([0, 361, 362, 721])]
-        rows, cap = operations.capacity(tasks, 601, 1)
-        self.assertEqual([r["at_risk"] for r in rows], [False, False, True, True])
-        self.assertEqual(cap["required"], 2)
-        self.assertEqual(operations.capacity(tasks, 601, 2)[1]["at_risk"], 0)
-
-    def test_replay_is_private_bounded_and_independent_of_store(self):
-        path = "/api/operations/replay"
-        with TestClient(create_app(self.svc, "staff")) as api:
-            self.assertEqual(api.get(path).status_code, 403)
-            api.headers["Authorization"] = "Bearer staff"
-            for endpoint in (path, "/api/operations"):
-                self.assertEqual(api.get(endpoint + "?agents=0").status_code, 422)
-                self.assertEqual(api.get(endpoint + "?agents=9").status_code, 422)
-            replay = api.get(path + "?agents=2").json()
-            self.assertEqual(replay["cases"], 1680)
-            self.assertGreater(replay["deadline"]["breaches"], replay["fifo"]["breaches"])
-            queue = api.get("/api/operations?agents=2").json()
-            self.assertEqual(queue["capacity"]["agents"], 2)
-            self.assertFalse(queue["queue"])
-
     def test_followup_and_cancel(self):
         self.ask("订单10088 查询商品")
-        self.svc.version="v3"
         self.svc.model=mock.Mock()
-        self.svc.model.classify.return_value=SimpleNamespace(
+        self.svc.model.classify.return_value=Understanding(
+            topics=["物流"], reference="最近一笔", excluded=[],
             intent="logistics",confidence=.94,emotion="normal",urgent=False)
         self.assertIn("上海",self.ask("那它目前在什么地方呢")["answer"])
         self.svc.model=None

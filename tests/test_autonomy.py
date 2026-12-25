@@ -3,15 +3,13 @@ import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace as NS
-from unittest.mock import Mock
 
 from fastapi.testclient import TestClient
 
-from harness import decisions, learning, operations, sandbox
+from harness import decisions, learning, operations
 from harness.api import create_app
-from harness.contrast import holdout
-from harness.lab import walkthrough
+from experiments.contrast import holdout
+from experiments.lab import walkthrough
 from harness.service import Service
 from harness.store import Store
 
@@ -47,29 +45,6 @@ class AutonomyTests(unittest.TestCase):
         self.assertFalse(self.store.tickets())
         self.assertEqual(self.ask("别转人工，我的账号被盗了")["intent"], "security")
 
-    def test_replan_after_wrong_evidence_no_rule_split(self):
-        model = self.service.model = Mock()
-        parts = ["10088物流怎么样", "我总共掏了多少银子"]
-        model.classify.return_value = NS(intent="logistics", confidence=.96, urgent=False,
-                                         emotion="normal", parts=parts)
-        def tool(name, i, step):
-            return NS(id=str(step), function=NS(name=name, arguments=json.dumps({"part":i})))
-        def decide(messages, *args, **kwargs):
-            replies = [m for m in messages if m["role"]=="tool"]
-            if not replies:
-                return NS(tool_calls=[tool("get_order",0,1)])
-            if len(replies)==1:
-                self.assertFalse(json.loads(replies[-1]["content"])["supported"])
-                return NS(tool_calls=[tool("get_logistics",0,2), tool("get_order",1,3)])
-            return NS(tool_calls=[])
-        model.complete.side_effect = decide
-        result = self.ask("".join(parts))
-        self.assertFalse(result["degraded"])
-        self.assertIn("上海",result["answer"])
-        self.assertIn("5999",result["answer"])
-        self.assertEqual([e["tool"] for e in self.store.trace(result["id"])["trace"]],
-                         ["get_order","get_logistics"])
-
     def test_negative_feedback_is_reversible_and_no_leak(self):
         for sid in ["one","two"]:
             turn = self.ask("电子发票怎么开",sid)
@@ -95,16 +70,12 @@ class AutonomyTests(unittest.TestCase):
         with TestClient(create_app(self.service,"staff")) as api:
             path = "/api/assessments/"+key
             values = {"unnecessary":True,"hint":"carrier"}
-            for p in [path, "/api/economics/"+a["id"]]:
-                self.assertEqual(api.post(p,json=values).status_code,403)
-            self.assertEqual(api.get("/api/operations/walkthrough").status_code,403)
+            self.assertEqual(api.post(path,json=values).status_code,403)
+            self.assertEqual(api.post("/api/economics/"+a["id"],json=values).status_code,404)
             api.headers["Authorization"] = "Bearer staff"
             self.assertEqual(api.post(path,json=values).status_code,200)
-            for cost in [1800,1100]:
-                self.assertEqual(api.post("/api/economics/"+a["id"],
-                                 json=dict(cost_cents=cost,benefit_cents=2000)).status_code,200)
         data = self.store.stats()["business"]
-        self.assertEqual(data["actual_cents"]["net"],900)
+        self.assertNotIn("actual_cents",data)
         self.assertEqual(data["unnecessary_rate"],1)
         self.ask("投诉物流延误","new")
         latest = self.store.tickets()[0]["summary"]
@@ -120,25 +91,14 @@ class AutonomyTests(unittest.TestCase):
         self.assertIn("guided",r["replay"])
         self.assertFalse(self.store.tickets())
         findings = r["decision"]["findings"]
-        self.assertEqual(decisions.optimize(findings,0,budget=0)[0]["cost"],0)
-        self.assertEqual(decisions.optimize(findings,0,slots=1)[0]["actions"][0]["metric"],"complaint")
+        self.assertEqual(decisions.optimize(findings,budget=0)[0]["cost"],0)
+        self.assertEqual(decisions.optimize(findings,slots=1)[0]["actions"][0]["metric"],"complaint")
 
     def test_coverage_repairs_or_abstains(self):
         r = self.ask("10088到哪了再问下发票怎么开")
         self.assertIn("上海", r["answer"])
         self.assertIn("开票", r["answer"])
         self.assertNotEqual(self.ask("我想开票也想了解播放时长")["outcome"],"resolved")
-
-    def test_support_only_review(self):
-        now = time.time()
-        with self.store.transaction() as db:
-            decisions.patrol(db,now,4)
-            decisions.patrol(db,now+1,4)
-            decisions.patrol(db,now+decisions.DAY,0)
-            records = decisions.timeline(db,now+decisions.DAY)
-        self.assertEqual(len(records),1)
-        self.assertEqual(records[0]["plans"][0]["actions"][0]["metric"],"support")
-        self.assertEqual(records[0]["review"][0]["post"]["n"],0)
 
     def test_patrol_dedup_and_low_sample_review(self):
         for i in range(12):
@@ -153,16 +113,6 @@ class AutonomyTests(unittest.TestCase):
         timeline = decisions.timeline(self.store.db,now+decisions.DAY)
         self.assertEqual(len(timeline),1)
         self.assertIsNone(timeline[0]["review"][0]["delta"])
-
-    def test_reinforcement_and_conservation(self):
-        jobs = [[sandbox.Job(operations.Task(str(i),"normal",0,"",""),10)
-                 for i in range(100)]]
-        a = sandbox.run(jobs,6,True,True)
-        self.assertGreater(a["support_hours"],0)
-        self.assertLessEqual(a["days"][0]["peak"],6)
-        self.assertEqual(a["handled"]+a["backlog"],100)
-        self.assertLessEqual(a["days"][0]["low"],a["days"][0]["forecast"])
-        self.assertEqual(a["objective"],a["cost"]+100*(a["late"]+a["backlog"]))
 
     def test_blind_input_excludes_regression_and_duplicates(self):
         with TemporaryDirectory() as folder:

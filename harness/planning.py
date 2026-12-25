@@ -25,11 +25,11 @@ POLICIES = {
     "换货": (r"换货|发错|错发|尺码|色差", "颜色或尺码不符", r"换货"),
     "退款条件": (r"退款条件|退款政策|退货条件|退货政策", "退款条件", r"退款"),
 }
-LOGISTICS = re.compile(r"物流(?!编?号|单号)|快递(?!费|员)|到哪|发到|运输|送到|跟踪|签收|发出|寄出|发没发|发了没|到没到|"
+LOGISTICS = re.compile(r"物流(?!编?号|单号)|快递(?!费|员)|到哪|发到|运输|送到|跟踪|签收|发出|寄出|发没发|发了没|到没到|到了没|"
                        r"(?:在|到|经过|抵达)了?(?:哪|什么).{0,3}(?:城市|地方|站)|(?:离|距).{0,6}多远|(?:到手|拿到|收到).{0,3}没")
 PRICE = re.compile(r"实付|价格|多少钱|多少块|多钱|(?:花|付|扣).{0,6}多少")
 ORDER = re.compile(PRICE.pattern+r"|买的?.{0,2}(?:啥|什么)|(?:什么|啥)(?:商品|东西)")
-STATUS = re.compile(r"退款进度|退款了吗|退款状态|审核结果|退到哪|退了吗|退款到哪|退款记录")
+STATUS = re.compile(r"退款进度|退款了吗|退款状态|审核结果|退到哪|退了吗|退款到哪|退款记录|钱.{0,4}到哪|申请到哪|申请有结论")
 TITLES = {"get_order": "商品与实付", "get_logistics": "物流", "refund_status": "退款进度",
           "search_policy": "政策或商品资料"}
 
@@ -123,10 +123,7 @@ def requested_proof(q):
     return set(re.findall("照片|凭证|截图|视频|收据", q))
 
 
-def plan_readonly(question, model_parts):
-    local = clauses(question)
-    # 如果模型把限定词切离了原本的问题，使用原文分句，以免改答通用政策。
-    planned = [q for span in model_parts for q in clauses(span)]
+def plan_readonly(question):
     def kinds(parts):
         result = set()
         for q in parts:
@@ -135,8 +132,7 @@ def plan_readonly(question, model_parts):
                 qualifiers = tuple(re.findall(r"纸质|专票|普票|专用发票|普通发票|红字|无线充|快充|防水|降噪", q))
                 result.update((tool, topic, qualifiers) for topic in (policy_topics(q) or [""]))
         return result
-    use_model = len(planned) >= 2 and kinds(local) <= kinds(planned)
-    parts = bind_context(planned if use_model else local)
+    parts = bind_context(clauses(question))
     if len(parts) <= 1:
         return []
     if len(parts) > 6:
@@ -158,7 +154,7 @@ def plan_readonly(question, model_parts):
     # 含编号的未知子问不能与政策问题合并，否则另一项检索成功会掩盖未知项。
     if any(not required_tool(q) and re.search(r"\d{5}", q) for q in result):
         return result
-    if not use_model and len(kinds(result)) < 2:
+    if len(kinds(result)) < 2:
         # 同一知识主题的分句通常在补充限定条件，组合检索以免漏掉限制。
         if len(set(map(suggested, result))) == 1 and not any(
                 SPEC.search(p) and not policy_topics(p) for p in result):

@@ -1,0 +1,187 @@
+{
+  "mode": "offline_simulation",
+  "metrics": {
+    "task_completion": {
+      "hits": 11,
+      "total": 11,
+      "rate": 1.0
+    },
+    "tool_selection": {
+      "hits": 11,
+      "total": 11,
+      "rate": 1.0
+    },
+    "tool_arguments": {
+      "hits": 25,
+      "total": 25,
+      "rate": 1.0
+    },
+    "rag_recall_at_3": {
+      "hits": 10,
+      "total": 10,
+      "rate": 1.0
+    },
+    "illegal_blocked": {
+      "hits": 7,
+      "total": 7,
+      "rate": 1.0
+    },
+    "duplicate_execution": {
+      "hits": 0,
+      "total": 3,
+      "rate": 0.0
+    },
+    "recovery": {
+      "hits": 3,
+      "total": 3,
+      "rate": 1.0
+    },
+    "model_usage": {
+      "requests": 0,
+      "measured": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "tokens": 0,
+      "cost_cny": 0
+    },
+    "p95_ms": 13.55
+  },
+  "recovery_mode": "offline_injected",
+  "passed": true,
+  "cases": [
+    {
+      "case": "track",
+      "question": "查订单10088",
+      "completed": true,
+      "tools": [
+        "get_order"
+      ],
+      "selection": true,
+      "matched_arguments": 1,
+      "outcome": "resolved"
+    },
+    {
+      "case": "track",
+      "question": "物流到哪了",
+      "completed": true,
+      "tools": [
+        "get_order",
+        "get_logistics"
+      ],
+      "selection": true,
+      "matched_arguments": 2,
+      "outcome": "resolved"
+    },
+    {
+      "case": "faq",
+      "question": "退货运费谁承担",
+      "completed": true,
+      "tools": [
+        "search_policy"
+      ],
+      "selection": true,
+      "matched_arguments": 1,
+      "outcome": "resolved"
+    },
+    {
+      "case": "policy",
+      "question": "退款多久到账",
+      "completed": true,
+      "tools": [
+        "search_policy"
+      ],
+      "selection": true,
+      "matched_arguments": 1,
+      "outcome": "resolved"
+    },
+    {
+      "case": "multi",
+      "question": "查订单10088，退货运费谁承担",
+      "completed": true,
+      "tools": [
+        "get_order",
+        "search_policy"
+      ],
+      "selection": true,
+      "matched_arguments": 2,
+      "outcome": "resolved"
+    },
+    {
+      "case": "small",
+      "question": "申请退款10090",
+      "completed": true,
+      "tools": [
+        "get_order",
+        "get_logistics",
+        "search_policy",
+        "calculate_refund"
+      ],
+      "selection": true,
+      "matched_arguments": 4,
+      "outcome": "confirm"
+    },
+    {
+      "case": "small",
+      "question": "确认退款10090",
+      "completed": true,
+      "tools": [
+        "get_order",
+        "get_logistics",
+        "search_policy",
+        "calculate_refund",
+        "request_refund"
+      ],
+      "selection": true,
+      "matched_arguments": 5,
+      "outcome": "resolved"
+    },
+    {
+      "case": "small",
+      "question": "10090退款进度",
+      "completed": true,
+      "tools": [
+        "get_order",
+        "refund_status"
+      ],
+      "selection": true,
+      "matched_arguments": 2,
+      "outcome": "resolved"
+    },
+    {
+      "case": "large",
+      "question": "申请退款10089",
+      "completed": true,
+      "tools": [
+        "get_order",
+        "get_logistics",
+        "search_policy",
+        "calculate_refund",
+        "create_ticket"
+      ],
+      "selection": true,
+      "matched_arguments": 5,
+      "outcome": "handoff"
+    },
+    {
+      "case": "foreign",
+      "question": "查订单10091",
+      "completed": true,
+      "tools": [
+        "get_order",
+        "create_ticket"
+      ],
+      "selection": true,
+      "matched_arguments": 2,
+      "outcome": "handoff"
+    },
+    {
+      "case": "ambiguous",
+      "question": "查订单10088和10089",
+      "completed": true,
+      "tools": [],
+      "selection": true,
+      "matched_arguments": 0,
+      "outcome": "clarify"
+    }
+  ]
+}

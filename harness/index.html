@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>回声 · 售后运营工作台</title>
+<title>Echo-Agent · 售后工作台</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f5;font:15px/1.65 "Microsoft YaHei",sans-serif;color:#183942}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid #d3dedd;border-radius:10px;background:white;padding:7px 13px;font-size:14px}
@@ -49,36 +49,9 @@ nav button{border:none;color:#52666a}nav .active{color:#145e54;font-weight:bold;
 #bars i{background:#8aaba9;flex:1;max-width:22px;border-radius:3px 3px 0 0}
 #bars .alarm{background:#c65224}#bars .active{background:#11675d}
 #loop details{background:white;padding:9px}#loop summary{font-size:14px}
-#csds{background:#f5faf9;border-color:#cfe5de;overflow-wrap:anywhere}
-#csds>summary{font-weight:bold;color:#115d55}
-#csds .row{flex-wrap:wrap;gap:5px;margin:9px 0}
-#csds button{margin:0;padding:5px 8px}
-#csds input{width:76px;padding:5px}
-#csdsTurns{max-height:270px;overflow:auto;background:white;border-radius:8px;padding:8px}
-#csdsTurns p{margin:4px 0}
-#csdsTurns strong{color:#11675d}
-#csdsRefs{background:white;padding:8px}
-#olist{background:#f7fafc;border-color:#cadce5}
-#olist>summary{font-weight:bold;color:#164e64}
-#olist .row{flex-wrap:wrap;gap:6px;margin:9px 0}
-#olist button{margin:0;padding:6px 9px}
-#olist select{max-width:100%}
-#olist .counters div{padding:6px;background:white}
-#olist .counters b{font-size:18px;color:#175974}
-#olistChart{display:flex;align-items:end;height:68px;border-bottom:1px solid #a5c3cf;margin-top:12px}
-#olistChart i{flex:1;background:#83b3c3;min-height:1px}
-#olistChart i.hot{background:#c95a29}
-#olistChart i.picked{background:#123848;box-shadow:0 0 0 1px #123848}
-#olist .task{background:white;border-color:#3a8ca5}
-#olist details{padding:9px;background:white}
-#olist a{color:#236682}
 #planning .risk,.risk{color:#a53c26;font-weight:600}
 #inspection{scroll-behavior:smooth}
 .rate{margin-top:7px}.rate button{padding:3px 9px;margin-right:5px;font-size:12px;background:#ffffffb5}
-#month{background:#f6faf9}#month summary{font-weight:600;color:#115d55}
-#month .chart{display:flex;align-items:end;gap:3px;height:76px;border-bottom:1px solid #ccdeda;margin:10px 0}
-#month .chart i{display:block;flex:1;background:#228577;border-radius:3px 3px 0 0}
-#month .chart i.late{background:#c16d35}
 #quality p{overflow-wrap:anywhere}.task button{font-size:13px}
 .decision{background:#f1f8f5;border-radius:12px;padding:14px;margin:12px 0}
 .decision strong{color:#11675d}.decision p+p{margin-top:6px}
@@ -86,58 +59,24 @@ nav button{border:none;color:#52666a}nav .active{color:#145e54;font-weight:bold;
 @media(max-width:500px){header small{font-size:11px}nav{padding:11px}}
 </style>
 <header><div><svg viewBox="0 0 36 36" fill="none" stroke="#77e0bb" stroke-width="3" stroke-linecap="round"><path d="M5 15v6m6-12v18m7-23v28m7-21v14m6-10v6"/></svg>
-<b>回声</b><span> / 售后运营工作台</span><small>● 本地演示</small></div></header>
+<b>Echo-Agent</b><span> / 售后工作台</span><small>● 本地演示</small></div></header>
 <main>
 <section>
 <div class="row"><div><h2>客服对话</h2><small id="status">当前客户 Alice</small></div><button id="reset">＋ 新会话</button></div>
+<input id="customer" hidden type="password" placeholder="输入客户口令" aria-label="客户口令" autocomplete="off">
 <div id="feed" aria-live="polite"></div>
 <div id="examples"></div>
 <form id="ask"><textarea aria-label="输入问题" placeholder="输入问题，按 Enter 发送" maxlength="500" required></textarea><button class="primary">发送 ↑</button></form>
 </section>
-<aside><nav><button class="active" id="tabTrace">执行轨迹</button><button id="tabStaff">值班与工单</button></nav>
+<aside><nav><button class="active" id="tabTrace">执行轨迹</button><button id="tabStaff">巡检与审批</button></nav>
 <div id="inspection"><div id="trace"></div><div id="staff" hidden><h3>本地人工工作台</h3>
 <p class="muted">输入启动终端中的后台口令，查看本地通知和模拟工单。</p>
 <input type="password" autocomplete="off" id="token" placeholder="本次后台口令" aria-label="后台口令"><button id="load">查看 / 刷新</button>
 <div id="planning" hidden>
-<details id="csds">
-<summary>CSDS · 客服对话与独立评测</summary>
-<div id="csdsStatus" class="muted" role="status"></div>
-<div id="csdsBody" hidden>
-<div id="csdsMetrics"></div>
-<div class="row">
-<select id="csdsSplit" aria-label="开发数据分区"><option value="val">验证集</option><option value="train">训练集</option></select>
-<button id="csdsPrev">上一条</button>
-<input id="csdsNum" type="number" aria-label="会话序号" min="1" value="1">
-<button id="csdsNext">下一条</button>
-</div>
-<div id="csdsCase" aria-live="polite"></div>
-</div>
-</details>
-<details id="olist">
-<summary>Olist · 真实订单历史回放</summary>
-<div id="olistStatus" class="muted" role="status"></div>
-<div id="olistBody" hidden>
-<div class="row">
-<select id="olistMode" aria-label="回放口径"><option value="arrived">按实际签收周</option><option value="due">按预计送达周 · 事后</option></select>
-<select id="olistWeek" aria-label="选择周一"></select>
-</div>
-<small id="olistNote"></small>
-<div id="olistChart" role="img" aria-label="全期延迟率与告警周"></div>
-<small>全期延迟率 · 橙色为告警，深蓝为所选周</small>
-<div class="row">
-<button id="olistPrev">上周</button><button id="olistPlay" class="primary">播放</button>
-<button id="olistNext">下周</button><button id="olistJump">下次告警</button>
-</div>
-<div id="olistFacts"></div>
-<button id="olistModel" hidden>用模型复查本周 · 最多 4 轮付费调用</button>
-<div id="olistEvidence"></div>
-<small>历史只读 · <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce" target="_blank" rel="noopener noreferrer">Olist v2</a> · CC BY-NC-SA 4.0。商家所在州来自注册地，分组差异仅提供调查线索。</small>
-</div>
-</details>
 <div id="loop">
 <h3>持续模拟 · 配送异常</h3>
 <div class="row"><label>每轮预算 ¥ <input id="budget" type="number" min="0" max="2000" value="360" required></label>
-<label>可用人数 <input id="slots" type="number" min="0" max="8" value="2" required></label></div>
+<label>并行额度 <input id="slots" type="number" min="0" max="8" value="2" required></label></div>
 <label class="muted"><input type="checkbox" id="online" disabled> 启用付费模型调查，每次启动最多 12 轮</label>
 <div><button class="primary" id="start">持续运行</button><button id="pause">暂停</button><button id="step">单步 · 离线</button></div>
 <small id="loopStatus" role="status"></small>
@@ -149,17 +88,15 @@ nav button{border:none;color:#52666a}nav .active{color:#145e54;font-weight:bold;
 <small>仅影响后续模拟订单。暂停后保留进度，关闭页面仍会运行。费用和收益均为模拟元。</small>
 </div>
 <div id="decisions"></div>
-<details id="story"><summary>演示一次自主巡检与次日复盘</summary><div id="scenario"></div></details>
-<label>可用坐席 <select id="agents"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select> 人</label>
-<div id="risk" aria-live="polite"></div>
-<details id="month"><summary>运营沙盘 · 30 天 / 1 万笔订单</summary><div id="lab"></div></details>
-<details><summary>对比两种排队方式 · 7 天模拟</summary><div id="replay"></div></details>
 </div><div id="duty"></div><div id="metrics"></div><div id="quality"></div><div id="payments"></div><div id="tickets"></div></div></div></aside>
 </main>
 <script>
 const $=s=>document.querySelector(s), feed=$('#feed'), box=$('textarea'), trace=$('#trace')
-let sid, busy=false, timer
+let sid, busy=false, timer, retry=null, identity='当前客户 Alice'
+const customerHeaders=()=>({'X-Customer-Token':$('#customer').value.trim()})
+$('#customer').onchange=reset
 fetch('/api/runtime').then(r=>r.json()).then(r=>{
+ if(r.customer_auth){$('#customer').hidden=false;identity='已启用客户身份校验';$('#status').textContent=identity}
  $('header small').textContent='● '+r.model+(r.model==='DeepSeek'?' '+r.version+'（按量计费）':'')+' · '+r.embedding+' · 客服为模拟环境'
 }).catch(()=>{})
 function el(parent,tag,text='',cls=''){
@@ -168,13 +105,13 @@ function el(parent,tag,text='',cls=''){
 function say(text,me=false){let b=el(feed,'div',text,'bubble'+(me?' me':''));feed.scrollTop=feed.scrollHeight;return b}
 function reset(){
  if(busy)return
- sid=crypto.randomUUID();feed.replaceChildren();trace.replaceChildren()
+ retry=null;sid=crypto.randomUUID();feed.replaceChildren();trace.replaceChildren()
  say('你好，我是回声。可以帮你查订单、跟进物流或申请模拟退款。\n\n试试查询 10088，再问「其实颜色错了」。')
  el(trace,'h3','从一次查单开始')
  el(trace,'p','发送问题后，这里会按顺序显示处理节点、工具参数与结果。','muted')
  for(let [id,desc] of [['10088','运输中 · 可追踪物流'],['10089','已签收 · 大额退款审核'],['10090','未发货 · 199 元可确认退款'],['10091','其他客户订单 · 权限拦截']]){
  let c=el(trace,'div','','card');el(c,'strong',id);el(c,'p',desc)}
- $('#status').textContent='当前客户 Alice'
+ $('#status').textContent=identity
 }
 function tab(staff){
  $('#staff').hidden=!staff;trace.hidden=staff
@@ -193,7 +130,7 @@ function feedback(b,id,session){
    if(tools.dataset.pending)return
    tools.dataset.pending='yes'
    try{
-    const res=await fetch('/api/turns/'+id+'/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:session,helpful})})
+    const res=await fetch('/api/turns/'+id+'/feedback',{method:'POST',headers:{...customerHeaders(),'Content-Type':'application/json'},body:JSON.stringify({session_id:session,helpful})})
     if(!res.ok)throw Error()
     tools.textContent=helpful?'已记录，谢谢反馈。':'已加入人工复盘列表。'
    }catch{tools.textContent='反馈未保存，请稍后重试。'}
@@ -203,10 +140,12 @@ function feedback(b,id,session){
 async function show(r){
  trace.replaceChildren();el(trace,'span',r.intent,'badge');el(trace,'small',r.latency_ms+' ms · '+r.outcome+(r.degraded?' · 模型降级':''))
  el(trace,'div',r.route.map(x=>labels[x]).join(' → '),'card')
- const response=await fetch('/api/turns/'+r.id+'?session_id='+sid)
+ const response=await fetch('/api/turns/'+r.id+'?session_id='+sid,{headers:customerHeaders()})
  if(!response.ok)return
  let data=await response.json()
  if(data.inference?.length){
+ const backup=data.inference.some(x=>x.stage==='backup')
+ if(backup)el(trace,'p','已尝试备用模型','muted')
  const coverage=data.inference.find(x=>x.stage==='coverage')
  if(coverage?.items){
    const card=el(trace,'div','','card')
@@ -220,15 +159,18 @@ async function show(r){
  for(let [i,e] of data.trace.entries()){
  let d=el(trace,'details');el(d,'summary',(i+1)+'  '+e.tool+' · '+(e.error?'拦截':e.ms+' ms'))
  el(d,'pre',JSON.stringify(e,null,2))}
+ if(data.interruptions?.length)el(trace,'p','从断点恢复 · '+data.interruptions.map(x=>x.node+' / '+x.error).join(' → '),'muted')
  el(trace,'small','追踪编号 '+r.id)
 }
 box.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#ask').requestSubmit()}}
 $('#ask').onsubmit=async e=>{
  e.preventDefault();const q=box.value.trim();if(!q||busy)return
+ const requestId=retry?.q===q?retry.id:crypto.randomUUID();retry=null;$('#customer').disabled=true
  busy=true;tab(false);box.value='';say(q,true);const b=say('');const status=$('#status')
  for(const n of document.querySelectorAll('section button'))n.disabled=true
  try{
- const response=await fetch('/api/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sid,question:q})})
+ const response=await fetch('/api/stream',{method:'POST',headers:{...customerHeaders(),'Content-Type':'application/json'},body:JSON.stringify({session_id:sid,question:q,request_id:requestId})})
+ if(response.status===401){b.textContent="请核对客户口令。";return}
  if(!response.ok)throw Error()
  let buffer='',completed=false
  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -237,6 +179,7 @@ $('#ask').onsubmit=async e=>{
  buffer+=value;let parts=buffer.split('\n\n');buffer=parts.pop()
  for(const part of parts){
  let [type,line]=part.split('\n');let data=JSON.parse(line.slice(6))
+ if(type==='event: error'){b.textContent=data;throw Error()}
  if(type==='event: step')status.textContent=data+'…'
  if(type==='event: delta'){b.textContent+=data;feed.scrollTop=feed.scrollHeight}
  if(type==='event: done'){
@@ -247,8 +190,12 @@ $('#ask').onsubmit=async e=>{
  feedback(b,data.id,sid);await show(data);feed.scrollTop=feed.scrollHeight}
  }}
  if(!completed)throw Error()
- }catch{if(!b.textContent)b.textContent='请求未完成，请检查服务状态。'}
- finally{busy=false;status.textContent='当前客户 Alice';for(const n of document.querySelectorAll('section button'))n.disabled=false;box.focus()}
+ }catch{
+   if(!b.textContent)b.textContent='连接中断，未能核实执行结果。'
+   const session=sid
+   el(b,'button','恢复本次请求').onclick=()=>{if(!busy&&session===sid){retry={id:requestId,q};box.value=q;$('#ask').requestSubmit()}}
+ }
+ finally{busy=false;$('#customer').disabled=false;status.textContent=identity;for(const n of document.querySelectorAll('section button'))n.disabled=false;box.focus()}
 }
 async function admin(path,body,token=$('#token').value){
  const options={headers:{Authorization:'Bearer '+token}}
@@ -274,71 +221,31 @@ function actionButton(card,label,path,body){
  }
 }
 const duty=$('#duty')
-const plan=$('#planning'), agents=$('#agents')
-function drawMonth(data){
- const root=$('#lab')
- root.replaceChildren()
- const a=data.adaptive,f=data.fixed
- el(root,'p',data.limit+' 人上限 · '+f.arrived+' 项人工任务 · 每人班 ¥'+data.cost_per_shift+'（模拟）','muted')
- const table=el(root,'table')
- for(const [name,r] of [['策略',null],['固定 · 先到',f],['固定 · 到期',data.fixed_deadline],['动态 · 先到',data.adaptive_fifo],['动态 · 到期',a ]]){
-  const tr=el(table,'tr')
-  for(const v of r?[name,r.late,r.backlog,r.p95+'分',r.cost]:[name,'超时','积压','P95','成本¥'])el(tr,r?'td':'th',String(v))
- }
- el(root,'p','动态到期优先共增援 '+a.support_hours+' 人时，日均预测绝对误差 '+a.forecast_mae+' 项，预测区间覆盖 '+percent(a.coverage)+'。增援需等 5 分钟，按整小时计费。','muted')
- const chart=el(root,'div','','chart')
- const max=Math.max(...a.days.map(d=>d.arrivals),1)
- for(const d of a.days){
-  const bar=el(chart,'i','',d.backlog?'late':'')
-  bar.style.height=100*d.arrivals/max+'%'
-  bar.title='第 '+d.day+' 天 · 到单 '+d.arrivals+' · 预测 '+d.forecast+'（'+d.low+'–'+d.high+'） · 排班 '+d.agents+' 人 · 增援 '+d.support_hours+' 人时 · 积压 '+d.backlog
- }
- el(root,'small','从左至右为每日到单量，橙色表示当日有积压。等待与超时仅统计已接手任务。')
-}
+const plan=$('#planning')
 const percent=v=>v==null?'暂无样本':(v*100).toFixed(1)+'%'
 function drawDecision(root,r){
  const wrap=el(root,'div','','decision')
  el(wrap,'strong',r.active?'巡检建议已生效 · '+new Date(r.due*1000).toLocaleString()+' 复盘':'巡检记录 · 第 '+r.id+' 次')
- if(r.at_risk)el(wrap,'p','按 3 人常规班估算，增加 1 人可减少 '+r.at_risk+' 项超时。')
  for(const f of r.findings){
   el(wrap,'p',f.label+'　'+percent(f.past.rate)+' → '+percent(f.recent.rate)+'（'+f.recent.count+'/'+f.recent.n+'）')
   el(wrap,'small','异常集中在 '+f.segments.map(s=>s.label+' '+s.recent.count+' 项').join('、')+'，原因待核实。')
  }
  el(wrap,'p','已选方案 · '+(r.plans[0].actions.map(a=>a.label).join('，')||'继续观察'))
  const d=el(wrap,'details')
- el(d,'summary','比较 '+r.plans.length+' 个方案 · 预算 ¥'+r.budget+' / '+r.slots+' 人')
- for(const p of r.plans)el(d,'p',(p.feasible?'':'超出约束 · ')+(p.actions.map(a=>a.label).join(' + ')||'维持现状')+' · '+p.slots+' 人，成本 ¥'+p.cost+'，预计剩余损失 ¥'+p.risk,'muted')
- el(d,'small','按模拟损失和成本之和选择。系统下发核查提示，调人由主管决定。')
+ el(d,'summary','比较 '+r.plans.length+' 个方案 · 预算 ¥'+r.budget+' / '+r.slots+' 项')
+ for(const p of r.plans)el(d,'p',(p.feasible?'':'超出约束 · ')+(p.actions.map(a=>a.label).join(' + ')||'维持现状')+' · '+p.slots+' 项，成本 ¥'+p.cost+'，预计剩余损失 ¥'+p.risk,'muted')
+ el(d,'small','按模拟损失和成本之和选择。系统下发核查提示，不自动变更交易。')
  for(const f of r.findings){
   const e=r.estimates?.[f.metric]
   if(e)el(d,'p',f.label+' · 预计减少 '+percent(e.effect)+'，'+e.windows+' 个可比窗口 · '+e.state,'muted')
  }
  for(const a of r.review)el(wrap,'p',a.label+' · 后续 '+a.post.n+' 条，'+(a.post.n<5?'样本不足':percent(a.post.rate)+(a.delta==null?'':'，变化 '+(a.delta*100).toFixed(1)+' 个百分点')))
 }
-$('#story').ontoggle=async()=>{
- const root=$('#scenario')
- if(!$('#story').open||root.childElementCount)return
- root.textContent='正在隔离库中回放…'
- const token=$('#token').value
- try{
-  const demo=await admin('operations/walkthrough',null,token)
-  if($('#token').value!==token)return
-  root.replaceChildren()
-  el(root,'p','模拟客户完成咨询与退款后，巡检对比近 24 小时和此前 7 天。','muted')
-  drawDecision(root,demo.decision)
-  el(root,'p','后续工单收到提示 · '+demo.guide)
-  el(root,'p','从人工办结案例复用 · '+demo.advice)
-  const {baseline,predicted,guided}=demo.replay
-  el(root,'p','可比项损失含费用 · 原 ¥'+baseline.total+'，预计 ¥'+predicted.total+'，后续折算 ¥'+guided.total)
-  el(root,'small','按相同业务量折算超额事件，未计无可比样本的项目。次日咨询为预设样本，变化不能归因于干预。')
- }catch(e){root.textContent=e.message}
-}
 function drawBusiness(b){
  el(metrics,'p','反馈确认解决 '+percent(b.confirmed_rate)+'（已评 '+b.rated+' 轮）')
  el(metrics,'p','首次解决 '+percent(b.fcr)+' · 重复咨询 '+percent(b.repeat_rate)+' · 无效转人工 '+percent(b.unnecessary_rate))
  el(metrics,'small','观察满 7 天的 '+b.mature+' 个问题中，首次获肯定且无复询才算首次解决。人工已复核 '+b.audited+' 单。')
  el(metrics,'p','有反馈的轮次 · 常规 '+percent(b.cohorts.base.confirmed_rate)+'（'+b.cohorts.base.rated+'） / 复用经验 '+percent(b.cohorts.assisted.confirmed_rate)+'（'+b.cohorts.assisted.rated+'）。两组均为观察数据。','muted')
- if(b.actual_cents.n)el(metrics,'p','已登记 '+b.actual_cents.n+' 轮 · 净收益 ¥'+(b.actual_cents.net/100).toFixed(2))
  for(const gap of b.gaps)el(metrics,'p','待补知识 · '+gap.topic+'，涉及 '+gap.sessions+' 个会话','risk')
 }
 let qualityExpanded=false
@@ -354,24 +261,6 @@ function drawQuality(stats){
    el(details,'small',r.id)
  }
 }
-function drawPlan(cap,sim){
- plan.hidden=false
- const risk=$('#risk'), replay=$('#replay')
- risk.replaceChildren();replay.replaceChildren()
- el(risk,'p',cap.at_risk?'预计新增超时 '+cap.at_risk+' 项，按当前顺序至少需 '+cap.required+' 人。':'当前排队任务预计不会新增超时。',cap.at_risk?'risk':'')
- if(cap.recommendation.agents>cap.agents)el(risk,'p','建议增派至 '+cap.recommendation.agents+' 人，预计新增超时降至 '+cap.recommendation.at_risk+' 项。')
- el(risk,'small','假设所有坐席立即空闲，每单 '+cap.minutes+' 分钟，无新增任务。已超时单仍占用坐席。','muted')
- el(replay,'p',sim.agents+' 人 · '+sim.cases+' 条合成任务 · 每天独立开班，与当前队列无关。','muted')
- const table=el(replay,'table')
- for(const [label,row] of [['排序方式',null],['先到先办',sim.fifo],['最早到期',sim.deadline]]){
-  const tr=el(table,'tr')
-  for(const value of row?[label,row.on_time_pct+'%',row.breaches,row.p95_wait_min+' 分']: [label,'准时率','超时','P95 等待'])
-   el(tr,row?'td':'th',String(value))
- }
- const diff=sim.deadline.breaches-sim.fifo.breaches
- el(replay,'p',diff>0?'按到期时间排序多超时 '+diff+' 单，建议优先评估增派坐席。':
-  diff<0?'按到期时间排序少超时 '+(-diff)+' 单。请同时比较长等待时间。':'两种策略的超时单数相同。',diff>0?'risk':'muted')
-}
 function drawQueue(data){
  duty.replaceChildren()
  const counters=el(duty,'div','','counters')
@@ -382,13 +271,10 @@ function drawQueue(data){
  const latest=data.last_scan?new Date(data.last_scan.last_run*1000).toLocaleTimeString():'等待首次扫描'
  el(duty,'h3','优先处理 · 按到期时间排序')
  el(duty,'p','最近巡检 '+latest+' · 已接手 '+data.claimed_open+' · 首次响应达标 '+(data.responded?data.on_time+'/'+data.responded:'暂无样本'),'muted')
- const h=data.resolution
- el(duty,'p','办结达标 '+h.on_time+'/'+h.closed+' · 在办超时 '+data.resolution_overdue+' · '+(h.samples>=5?'按 '+h.samples+' 条历史耗时的中位数估算':'历史样本不足 5 条，采用默认耗时'),'muted')
  for(const job of data.working){
   const block=el(duty,'div','','task '+job.stage)
-  el(block,'strong',job.team+' · '+job.subject)
+  el(block,'strong',job.subject)
   el(block,'p',job.ticket+' · '+(job.remaining_seconds<=0?'办结已超时 ':'距办结时限 ')+Math.ceil(Math.abs(job.remaining_seconds)/60)+' 分钟 · '+job.action,'muted')
-  for(const team of ['一线','售后专员','主管'])if(team!==job.team)actionButton(block,'转'+team,'tickets/'+job.ticket+'/assign/'+team,()=>({}))
  }
  actionButton(duty,'立即巡检','operations/scan',()=>({}))
  if(data.queue.length>5)el(duty,'small',' 优先展示前 5 项，全部记录见下方。','muted')
@@ -400,7 +286,6 @@ function drawQueue(data){
   const mins=Math.ceil(Math.abs(task.remaining_seconds)/60)
   el(line,'small',(task.stage==='overdue'?'已超时 ':'剩余 ')+mins+' 分钟')
   el(block,'p',task.label+' · '+(task.ticket||task.order_id)+' · '+task.action,'muted')
-  if(task.wait_minutes)el(block,'p','预计等待 '+task.wait_minutes+' 分钟'+(task.at_risk?' · 将超时':''),task.at_risk?'risk':'muted')
   if(task.ticket)actionButton(block,'接手','tickets/'+task.ticket+'/claim',()=>({}))
   el(block,'button',task.ticket?'查看工单':'查看退款').onclick=()=>{
    const card=document.getElementById('item-'+(task.ticket||task.order_id))
@@ -408,194 +293,6 @@ function drawQueue(data){
   }
  }
 }
-function setupCsds(){
- const box=$('#csds'),body=$('#csdsBody'),info=$('#csdsStatus'),scores=$('#csdsMetrics')
- const split=$('#csdsSplit'),num=$('#csdsNum'),card=$('#csdsCase')
- let request=0,counts
- function clear(){
-   request++;body.hidden=true;info.textContent='';scores.replaceChildren();card.replaceChildren()
- }
- async function show(n){
-   const id=++request,max=counts[split.value].sessions
-   num.max=max
-   num.value=Math.max(1,Math.min(max,Math.trunc(Number(n))||1))
-   $('#csdsPrev').disabled=Number(num.value)===1
-   $('#csdsNext').disabled=Number(num.value)===max
-   card.textContent='正在读取对话…'
-   try{
-     const row=await admin('operations/csds/'+split.value+'/'+num.value,null)
-     if(id!==request)return
-     card.replaceChildren()
-     el(card,'strong','第 '+row.number+' / '+max+' 条 · 提问方为'+row.role)
-     el(card,'p','离线路由识别到 '+(row.detected.join('、')||'暂无主题'))
-     const turns=el(card,'div');turns.id='csdsTurns'
-     for(const t of row.turns){
-       const line=el(turns,'p')
-       el(line,t.speaker==='Q'?'strong':'small',t.index+' · '+(t.speaker==='Q'?row.role:'客服')+'　')
-       el(line,'span',t.text)
-     }
-     const refs=el(card,'details');refs.id='csdsRefs'
-     el(refs,'summary','核对人工标注 · '+row.references.length+' 组问答')
-     for(const ref of row.references){
-       const missed=ref.mapped&&!row.detected.includes(ref.mapped)
-       const result=ref.mapped?ref.mapped+(missed?' · 未召回':' · 已召回'):'未映射'
-       el(refs,'strong',(ref.label||'未标注')+' → '+result,missed?'risk':'')
-       el(refs,'p','问　'+ref.question)
-       el(refs,'p','答　'+ref.answer)
-       el(refs,'p','证据轮次　'+(ref.evidence.join('、')||'无'),'muted')
-     }
-   }catch(e){if(id===request)card.textContent=e.message}
- }
- box.ontoggle=async()=>{
-   clear()
-   if(!box.open)return
-   const id=request
-   info.textContent='正在读取分区信息…'
-   try{
-     const d=await admin('operations/csds',null)
-     if(id!==request)return
-     if(!d.available){info.textContent='请先运行 python -m harness.csds import';return}
-     counts=d.splits
-     const t=d.test,state=t.completed?'已完成独立评测':t.locked?'已锁定':t.present?'已封存':'文件缺失'
-     info.textContent='训练 '+counts.train.sessions+' · 验证 '+counts.val.sessions+' · 测试 '+t.sessions+' 条'+state
-     const m=d.validation?.metrics
-     if(m){
-       const metric=(name,v)=>el(scores,'p',name+'　'+percent(v.rate)+'（'+v.hits+'/'+v.total+'）')
-       el(scores,'strong','验证集 · 可映射 '+m.mapped_sessions+' / '+m.sessions+' 段会话')
-       metric('离线路由主题召回',m.agent_offline.topic_recall)
-       metric('多主题全部召回',m.agent_offline.multi_all_recalled)
-       metric('训练基线前三候选映射后召回',m.train_centroids.mapped_top3.topic_recall)
-       metric('训练基线原标签 Top 1 命中',m.train_centroids.top1_hit)
-       el(scores,'small','仅用提问方原话。路由按轮累积，基线每段最多猜三个主题。召回不代表解决率。')
-     }else el(scores,'p','暂无当前版本报告，请运行 python -m harness.csds validate')
-     body.hidden=false
-     await show(num.value)
-   }catch(e){if(id===request)info.textContent=e.message}
- }
- split.onchange=()=>show(1)
- num.onchange=()=>show(num.value)
- $('#csdsPrev').onclick=()=>show(Number(num.value)-1)
- $('#csdsNext').onclick=()=>show(Number(num.value)+1)
- $('#token').addEventListener('input',()=>{box.open=false;clear()})
-}
-setupCsds()
-const archive=$('#olist'),mode=$('#olistMode'),weekSelect=$('#olistWeek')
-let historyView=null,historyIndex=0,historyTimer,historyRequest=0,playing=false
-function stopHistory(){
- clearTimeout(historyTimer);playing=false;$('#olistPlay').textContent='播放'
-}
-function resetHistory(){
- stopHistory();historyRequest++;historyView=null
- $('#olistBody').hidden=true
- $('#olistStatus').textContent=''
- $('#olistFacts').replaceChildren();$('#olistEvidence').replaceChildren()
-}
-function historyError(error){
- stopHistory();$('#olistStatus').textContent=error.message+'，请折叠后重新打开。'
-}
-async function loadHistory(){
- resetHistory()
- const id=historyRequest
- $('#olistStatus').textContent='正在读取本地 Olist 数据库…'
- try{
-  const d=await admin('operations/olist?mode='+mode.value,null)
-  if(id!==historyRequest)return
-  if(!d.available){
-   $('#olistStatus').textContent='尚未导入。在项目根目录执行 python -m harness.olist import，完成后重新展开。'
-   return
-  }
-  historyView=d
-  const weeks=d.weeks, alerts=weeks.filter(x=>x.alert)
-  $('#olistStatus').textContent='全期 '+d.counts.orders.toLocaleString()+' 笔订单 · '+d.counts.deliveries.toLocaleString()+' 笔可比签收 · '+alerts.length+' 个告警周'
-  const {on_time,late}=d.summary
-  if(on_time&&late)el($('#olistStatus'),'p','全期延迟 '+late.n.toLocaleString()+' 单。已评价订单中，按时签收低评分率 '+percent(on_time.low_rate)+'，延迟签收 '+percent(late.low_rate)+'（1 至 2 星）。')
-  $('#olistNote').textContent=d.mode==='due'?'事后复盘采用最终签收和评分，包含当时尚未知晓的结果。':'仅统计该周签收的订单及截至该周日已提交的评分。延迟按签收日超过预计日计算。'
-  const chart=$('#olistChart')
-  chart.replaceChildren();weekSelect.replaceChildren()
-  const max=Math.max(.1,...weeks.map(w=>w.rate))
-  weeks.forEach((w,i)=>{
-   const bar=el(chart,'i','',w.alert?'hot':'')
-   bar.style.height=100*w.rate/max+'%'
-   bar.title=w.week+' · '+(w.n?percent(w.rate):'无样本')
-   bar.onclick=()=>selectWeek(i)
-   el(weekSelect,'option',w.week+(w.alert?' · 告警':'')).value=i
-  })
-  $('#olistBody').hidden=false
-  const peak=alerts.reduce((best,w)=>!best||w.events>best.events?w:best,null)
-  await showWeek(peak?weeks.indexOf(peak):0)
- }catch(e){if(id===historyRequest)historyError(e)}
-}
-function renderWeek(r,w){
- const root=$('#olistFacts'),evidence=$('#olistEvidence'),x=r.current,b=r.baseline,inv=r.investigation
- root.replaceChildren();evidence.replaceChildren()
- const values=el(root,'div','','counters')
- for(const [label,value] of [['当周新订单',w.purchases],['可比签收',x.n],['延迟率',x.n?percent(x.rate):'—']]){
-  el(el(values,'div',label,'muted'),'b',String(value))
- }
- el(root,'strong',r.week+' 至 '+r.through+' · '+(inv?'延迟告警':x.n<50||b.n<400?'样本不足':'未触发告警'),inv?'risk':'')
- el(root,'p','此前四周 '+b.events+'/'+b.n+' → 当周 '+x.events+'/'+x.n+' 单延迟。低评分 '+x.low+'/'+x.rated+' 条。','muted')
- if(x.timed)el(root,'p','下单至交运平均 '+x.dispatch+' 天，在途 '+x.transit+' 天（有效 '+x.timed+' 单）。','muted')
- $('#olistModel').hidden=!(historyView.model_available&&inv)
- if(!inv)return
- const card=el(evidence,'div','','task')
- el(card,'strong',(inv.selected_by==='model'?'模型选定':'本地调查')+(inv.fallback?' · 模型异常已回退':'')+(inv.calls?' · 调用 '+inv.calls+' 轮':''))
- el(card,'p',inv.trace.map(step=>step.label).join(' → '),'muted')
- const t=inv.target
- if(t){
-  const focus=Object.entries(t.target).map(([axis,name])=>inv.trace.find(s=>s.axis===axis).label+' '+name)
-  el(card,'p','优先核查 '+focus.join(' / ')+' · 延迟率 '+percent(t.baseline.rate)+' → '+percent(t.current.rate)+'，按基线估计多出 '+t.excess+' 单。')
-  if(t.current.timed&&t.baseline.timed)el(card,'p','下单至交运 '+t.baseline.dispatch+' → '+t.current.dispatch+' 天，在途 '+t.baseline.transit+' → '+t.current.transit+' 天。','muted')
- }else el(card,'p','本轮未选定可靠目标，继续观察。')
- const more=el(evidence,'details')
- el(more,'summary','分组证据 · 各维度最多 5 组')
- for(const step of inv.trace){
-  el(more,'b',step.label+' '+Object.values(step.within).join('/')+(step.via==='model'?' · 模型选择':''))
-  for(const g of step.groups)el(more,'p',Object.values(g.target).join('/')+' · '+g.baseline.events+'/'+g.baseline.n+' → '+g.current.events+'/'+g.current.n+'，超额 '+g.excess,'muted')
-  if(!step.groups.length)el(more,'p','分组样本不足','muted')
- }
-}
-async function showWeek(i,online=false){
- if(!historyView)return
- const weeks=historyView.weeks,w=weeks[i]
- if(!w){stopHistory();return}
- const id=++historyRequest
- historyIndex=i;weekSelect.value=i
- Array.from($('#olistChart').children).forEach((bar,n)=>bar.classList.toggle('picked',n===i))
- $('#olistPrev').disabled=i===0;$('#olistNext').disabled=i===weeks.length-1
- $('#olistJump').disabled=!weeks.some(v=>v.alert)
- $('#olistModel').disabled=true
- $('#olistFacts').textContent=online?'模型正在对比分组…':'正在读取 '+w.week+'…'
- $('#olistEvidence').replaceChildren()
- try{
-  const path='operations/olist/'+(online?'investigate':'week')+'?mode='+historyView.mode+'&week='+w.week
-  const data=await admin(path,online?{}:null)
-  if(id!==historyRequest)return
-  renderWeek(data,w)
-  if(playing){
-   if(i===weeks.length-1||w.alert)stopHistory()
-   else historyTimer=setTimeout(()=>showWeek(i+1),1600)
-  }
- }catch(e){if(id===historyRequest)historyError(e)}
- finally{if(id===historyRequest)$('#olistModel').disabled=false}
-}
-function selectWeek(i,online=false){stopHistory();showWeek(i,online)}
-archive.ontoggle=()=>archive.open?loadHistory():resetHistory()
-mode.onchange=loadHistory
-weekSelect.onchange=()=>selectWeek(Number(weekSelect.value))
-$('#olistPrev').onclick=()=>selectWeek(historyIndex-1)
-$('#olistNext').onclick=()=>selectWeek(historyIndex+1)
-$('#olistModel').onclick=()=>selectWeek(historyIndex,true)
-$('#olistJump').onclick=()=>{
- const weeks=historyView.weeks
- const next=weeks.findIndex((w,i)=>i>historyIndex&&w.alert)
- selectWeek(next<0?weeks.findIndex(w=>w.alert):next)
-}
-$('#olistPlay').onclick=()=>{
- if(playing){stopHistory();return}
- playing=true;$('#olistPlay').textContent='暂停'
- showWeek((historyIndex+1)%historyView.weeks.length)
-}
-$('#token').addEventListener('input',()=>{archive.open=false;resetHistory()})
 let loopReady=false,changing=false
 function drawLoop(d){
  const last=d.series.at(-1), r=d.trials[0], root=$('#trial'), history=$('#profiles')
@@ -623,16 +320,16 @@ function drawLoop(d){
   el(root,'p',r.trace.map(x=>x.label+(x.via==='model'?'¹':'')).join(' → ')+(r.calls?'（¹ 模型调查，共 '+r.calls+' 轮调用）':'')+(r.fallback?' · 模型异常，已回退':''),'muted')
   const t=r.target
   el(root,'p',(r.selected_by==='model'?'模型':'本地')+(t?'定位到 '+Object.values(t.target).join(' / ')+'，售后 '+t.current.events+'/'+t.current.n+' 单，历史 '+percent(t.baseline.rate)+'，延误率上升 '+(100*t.delay_lift).toFixed(1)+' 个百分点':'未选定干预对象'))
-  el(root,'p',(d.labels[r.action]||'仅观察')+' · 费用 ¥'+p.cost+'，预计净收益 ¥'+r.expected_net)
+  el(root,'p',(d.labels[r.action]||'仅观察')+' · 费用 ¥'+p.cost+'，预计净收益 ¥'+r.expected_net+(r.risk?' · '+r.risk:''))
   const more=el(root,'details');more.open=!!open
-  el(more,'summary','调查证据与备选方案 · 预算 ¥'+r.budget+' / '+r.slots+' 人')
+  el(more,'summary','调查证据与备选方案 · 预算 ¥'+r.budget+' / '+r.slots+' 项')
   for(const x of r.trace){
    el(more,'b',x.label+' '+Object.values(x.within).join('/'))
    for(const g of x.groups)el(more,'p',Object.values(g.target).join('/')+' · '+g.baseline.events+'/'+g.baseline.n+' → '+g.current.events+'/'+g.current.n+'，超额 '+g.excess+' 单'+(g.preview?' · '+g.preview.action+' 预计净收益 ¥'+g.preview.expected_net:''),'muted')
   }
   for(const plan of r.plans){
    const a=plan.actions[0]
-   el(more,'p',(a?a.label+' 每批最多 '+a.capacity+' 单':'观察')+' · '+plan.slots+' 人，费用 ¥'+plan.cost+'，预计总损失 ¥'+plan.total+' '+plan.constraints.join('、'),plan.feasible?'':'risk')
+   el(more,'p',(a?a.label+' 每批最多 '+a.capacity+' 单':'观察')+' · '+plan.slots+' 项，费用 ¥'+plan.cost+'，预计总损失 ¥'+plan.total+(plan.stress_net==null?'':'，效果减半时净收益 ¥'+plan.stress_net)+' '+plan.constraints.join('、'),plan.feasible?'':'risk')
   }
   el(more,'small','每单投诉或退款损失 ¥'+d.event_loss+'，每单只计一次。每轮选一个方案，费用计一次。')
   if(result){
@@ -660,21 +357,27 @@ async function refresh(){
  clearTimeout(timer)
  const id=++generation,token=$('#token').value
  try{
- const suffix='?agents='+agents.value
- const [s,items,records,work,sim,month,loop]=await Promise.all(['stats','tickets','refunds','operations'+suffix,'operations/replay'+suffix,'operations/sandbox'+suffix,'operations/continuous'].map(path=>admin(path,null,token)))
+ const [s,items,records,work,loop,faults]=await Promise.all(['stats','tickets','refunds','operations','operations/continuous','operations/interruptions'].map(path=>admin(path,null,token)))
  if(id!==generation)return
+ plan.hidden=false
  drawLoop(loop)
- drawPlan(work.capacity,sim)
  const recordsRoot=$('#decisions')
  const expanded=[...recordsRoot.querySelectorAll('details')].map(d=>d.open)
  recordsRoot.replaceChildren()
  if(!work.decisions.length)el(recordsRoot,'p','巡检中 · 暂无达到样本量和告警阈值的业务异常。','muted')
  for(const r of work.decisions.slice(0,2))drawDecision(recordsRoot,r)
  recordsRoot.querySelectorAll('details').forEach((d,i)=>d.open=!!expanded[i])
- drawQueue(work);drawQuality(s.quality);drawMonth(month)
+ drawQueue(work);drawQuality(s.quality)
+ if(faults.length){
+   const details=el($('#quality'),'details')
+   el(details,'summary','最近中断 · '+faults.length+' 条')
+   for(const f of faults)el(details,'p',f.turn_id+' · '+f.node+' / '+f.error+' · '+(f.status==='done'?'已恢复':f.status),'muted')
+ }
  const drafts=new Map([...panel.querySelectorAll('input')].map(n=>[n.dataset.ticket,n.value]))
  metrics.textContent=s.turns+' 轮 · 自动完成 '+(s.automation_rate*100).toFixed(1)+'% · 平均调用 '+s.avg_tool_calls+' 次 · P95 '+s.p95_ms+' ms'
  drawBusiness(s.business)
+ el(metrics,'p','模型调用 '+s.usage.requests+' 次 · '+s.usage.tokens+' tokens · '+(s.usage.cost_cny==null?'成本未计价':'预计 ¥'+s.usage.cost_cny))
+ el(metrics,'p','中断后已恢复 '+s.recovery.recovered+' / '+s.recovery.interrupted+' 次 · 降级 '+s.degraded+' 轮')
  payments.replaceChildren()
  if(records.length)el(payments,'h3','模拟退款与回执')
  for(const r of records){
@@ -718,9 +421,8 @@ async function refresh(){
  timer=setTimeout(poll,loop.running?1500:5000)
  }catch(e){if(id===generation){plan.hidden=true;$('#quality').replaceChildren();duty.replaceChildren();panel.replaceChildren();payments.replaceChildren();metrics.textContent=e.message}}
 }
-agents.onchange=refresh
 $('#load').onclick=refresh
-$('#token').oninput=()=>{generation++;loopReady=false;$('#online').checked=false;clearTimeout(timer);plan.hidden=true;$('#story').open=false;$('#scenario').replaceChildren();$('#quality').replaceChildren();duty.replaceChildren();panel.replaceChildren();payments.replaceChildren();metrics.replaceChildren()}
+$('#token').oninput=()=>{generation++;loopReady=false;$('#online').checked=false;clearTimeout(timer);plan.hidden=true;$('#quality').replaceChildren();duty.replaceChildren();panel.replaceChildren();payments.replaceChildren();metrics.replaceChildren()}
 reset()
 </script>
 </html>

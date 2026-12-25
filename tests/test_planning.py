@@ -1,11 +1,10 @@
 """拆解、证据范围、口语背景和补查的跨模块回归。"""
 import unittest
 from unittest.mock import Mock
-from types import SimpleNamespace as NS
+from harness.model import Understanding
 
-from harness.contrast import compare
+from experiments.contrast import compare
 from harness.planning import plan_readonly
-from harness.router import aligned_parts
 from harness.service import Service
 from harness.store import Store
 
@@ -23,14 +22,8 @@ class PlanningTests(unittest.TestCase):
     def coverage(result):
         return next(e for e in result["inference"] if e["stage"]=="coverage")
 
-    def test_alignment_requires_original_words(self):
-        self.assertEqual(aligned_parts("价格，怎么开票？", ["价格","怎么开票"]), ["价格","怎么开票"])
-        for wrong in (["退款","开发票"], ["开发票","别退款"], ["别退款","开发票10091"]):
-            self.assertFalse(aligned_parts("别退款，开发票", wrong))
-        self.assertFalse(aligned_parts("电话13812345678，运费", ["电话13812345678","运费"]))
-
     def test_preserve_limitations_from_source(self):
-        plan = plan_readonly("有纸质发票吗，物流怎样", ["有纸质","发票吗","物流怎样"])
+        plan = plan_readonly("有纸质发票吗，物流怎样")
         self.assertEqual(plan, ["有纸质发票吗", "物流怎样"])
         result = self.ask("查10090的物流，纸质发票怎么开，能配对吗")
         self.assertEqual(result["outcome"],"handoff")
@@ -111,14 +104,14 @@ class PlanningTests(unittest.TestCase):
         self.assertIn("开票",result["answer"])
         self.assertNotIn("实付 199",result["answer"])
 
-    def test_mock_omission_does_not_override_policy_scope(self):
+    def test_topic_does_not_override_invoice_scope(self):
         model = self.service.model = Mock()
-        model.classify.return_value = NS(intent="logistics",confidence=.9,urgent=False,emotion="normal",
-                                         parts=["查订单10088物流","发票"])
-        model.complete.return_value = NS(tool_calls=[])
+        model.classify.return_value = Understanding(
+            intent="logistics", confidence=.9, urgent=False, emotion="normal",
+            topics=["物流", "发票"], reference="本句指定", excluded=[])
         r = self.ask("查订单10088物流，能开纸质发票吗")
         self.assertNotEqual(r["outcome"],"resolved")
-        self.assertTrue(r["degraded"])
+        self.assertFalse(r["degraded"])
         self.assertNotIn("发票中心",r["answer"])
         self.assertIn("上海",r["answer"])
 

@@ -7,10 +7,12 @@ from unittest.mock import Mock
 from fastapi.testclient import TestClient
 
 from harness.api import create_app
-from harness.continuous import Simulation, calibration, experiment, shipments
+from harness.continuous import Simulation, calibration, shipments
+from experiments.intervention import experiment
 from harness.decisions import estimates_from_reviews, optimize, DAY
 from harness.investigation import ACTIONS
 from harness.orders import Blocked
+from harness.model import Understanding
 from harness.service import Service
 from harness.store import Store
 from harness.topics import Topic, canonical
@@ -136,8 +138,8 @@ class ClosedLoop(unittest.TestCase):
             learned = estimates_from_reviews(db,3*DAY)
             self.assertGreater(learned["refund"]["effect"],.35)
             findings = [dict(metric="refund",excess=15,guide="复核")]
-            self.assertLess(optimize(findings,0,estimates=learned)[0]["total"],
-                            optimize(findings,0)[0]["total"])
+            self.assertLess(optimize(findings,estimates=learned)[0]["total"],
+                            optimize(findings)[0]["total"])
             self.assertEqual(estimates_from_reviews(db,100*DAY)["refund"]["effect"],.35)
 
     def test_api_lifecycle_and_authorization(self):
@@ -180,15 +182,15 @@ class SemanticScope(unittest.TestCase):
     def test_validated_model_scope_and_topic(self):
         model=self.service.model=Mock()
         parts=["家里人提到过投诉价格","10088快递到哪了"]
-        model.classify.return_value=NS(intent="logistics",confidence=.95,urgent=False,emotion="normal",
-                                      parts=parts,roles=["background","request"])
+        model.classify.return_value=Understanding(intent="logistics",confidence=.95,urgent=False,emotion="normal",
+                                      topics=["物流"], reference="本句指定", excluded=["投诉","实付"])
         r=self.service.chat("alice","m","，".join(parts))
         self.assertNotIn("5999",r["answer"])
         self.assertIn("上海",r["answer"])
         self.assertEqual(self.store.rows("SELECT topic FROM contacts")[0]["topic"],Topic.LOGISTICS.value)
         self.assertEqual(canonical("物流+快递+延误"),Topic.LOGISTICS.value)
         self.assertEqual(canonical("重开+价格"),canonical("实付+修改发票"))
-        self.assertTrue(any(e["stage"]=="scope" and e["source"]=="model" for e in r["inference"]))
+        self.assertTrue(any(e["stage"]=="semantics" and e["topics"]==["物流"] for e in r["inference"]))
 
     def test_no_authorization_from_projection(self):
         for q in ["昨天申请过退款，现在想知道10089实付多少","我不想查物流，10089申请退款"]:

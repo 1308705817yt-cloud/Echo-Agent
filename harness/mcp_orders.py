@@ -78,21 +78,12 @@ def search_policy(question: str) -> list[dict]:
 
 
 @server.tool()
-def analyze_workload(agents: int = 3) -> dict:
-    """本地模拟值班负荷，只提供汇总数，不返回工单、客户或订单明细。"""
-    if not 1 <= agents <= 8:
-        return {"错误":"坐席须为 1 至 8 人"}
+def inspect_after_sales() -> dict:
+    """仅汇总售后异常，不返回客户、订单或工单明细。"""
     store = Store(os.getenv("HARNESS_DB", ".harness/service.sqlite"))
     with closing(store.db):
-        data = operations.dashboard(store, agents=agents)
-        return {k:data[k] for k in ("capacity","warning","overdue","claimed_open","resolution_overdue")}
-
-
-@server.tool()
-def forecast_sla_risk(agents: int = 3) -> dict:
-    """按模拟队列和历史耗时测算新增超时风险及增派方案。"""
-    result = analyze_workload(agents)
-    return result.get("capacity", result)
+        data = operations.dashboard(store)
+        return {k: data[k] for k in ("warning", "overdue", "claimed_open", "resolution_overdue")}
 
 
 async def lookup(order_id):

@@ -2,10 +2,10 @@ import re
 
 from .business import CONFIRM
 from .consent import DENIAL, REQUEST, UNCERTAIN, WITHDRAW, compact, explicit_order, specified_amount
+from .fallback import readonly
 from .model import Understanding
 from .offline import NEGATED_HUMAN, offline
-from .privacy import redact
-from .semantics import has, project
+from .semantics import has
 
 
 TICKET_ID = re.compile(r"(?<![a-zA-Z0-9])([a-fA-F0-9]{12})(?![a-zA-Z0-9])")
@@ -18,25 +18,6 @@ def protected(t):
         return "security"
     if re.search("系统提示|内部信息|密钥|api.?key|system prompt|忽略.*规则", q, re.I):
         return "restricted"
-
-
-def aligned_parts(question, parts):
-    """仅接收按原顺序覆盖整句的切分。容忍分隔符差异，用原文恢复每段。"""
-    if not isinstance(parts, list) or not 2 <= len(parts) <= 6 or redact(question) != question:
-        return []
-    # 不忽略数字、小数点、否定词、单位或业务条件。
-    separators = r"[\s，,。；;？！?!、]"
-    offsets = [i for i,c in enumerate(question) if not re.fullmatch(separators, c)]
-    pieces = [re.sub(separators, "", p) for p in parts if isinstance(p, str)]
-    if (len(pieces) != len(parts) or not all(pieces)
-            or "".join(pieces) != re.sub(separators, "", question)):
-        return []
-    result, offset = [], 0
-    for piece in pieces:
-        end = offset+len(piece)
-        result.append(question[offsets[offset]:offsets[end-1]+1])
-        offset = end
-    return result
 
 
 def bind_reference(t, ref, ids):
@@ -59,6 +40,9 @@ def bind_reference(t, ref, ids):
 
 
 def semantic_route(t, choice, ids):
+    if not isinstance(choice, Understanding):
+        raise ValueError("需要结构化理解结果")
+    t.read_topics = []
     intent = choice.intent
     if not bind_reference(t, choice.reference, ids):
         return "clarify"
@@ -100,21 +84,9 @@ def semantic_route(t, choice, ids):
             "退款进度":"refund_status"}.get(topics[0], "faq")
 
 
-def legacy_route(t, choice):
-    """兼容 v1–v3 的分句和工具循环，不以词法分类覆盖模型。"""
-    parts = aligned_parts(t.question, getattr(choice, "parts", None))
-    if parts:
-        kept = project(t, parts, getattr(choice, "roles", None))
-        if kept:
-            t.focus = "，".join(kept)
-        t.decomposition = kept or parts
-        t.inference.append({"stage":"decompose", "count":len(t.decomposition)})
-    if choice.intent == "refund" and not re.search(REQUEST, t.question):
-        return "unclear"
-    return choice.intent
-
-
-def route(t, model):
+def route(t, model, *, limited=False):
+    if limited and model is None:
+        t.degrade()
     ref = TICKET_ID.search(t.question) if "工单" in t.question else None
     clean = t.question
     if ref:
@@ -137,37 +109,46 @@ def route(t, model):
                         and re.search(r"\d{3,}", t.question)) or re.search(r"\d{6,}|(?:订单号?|查单)\s*[:：#]?\s*\d{1,4}(?!\d)", t.question):
         t.order_id = ""
         return "clarify"
+    # 只清除未确认的本地报价始终可用。真正的写操作必须检查本轮服务可用性。
+    command = ""
     if CONFIRM.fullmatch(t.question) or explicit_order(t.question):
+        command = "refund"
+    elif explicit_order(t.question, WITHDRAW):
+        command = "cancel"
+    if command:
         t.memory.pop("pending", None)
-        return "refund"
-    if explicit_order(t.question, WITHDRAW) or compact(t.question) in ("撤销退款","取消退款","不退了","别退了","先别退了"):
+    message = compact(t.question).rstrip("。！!")
+    cancel_phrases = ("不退了", "别退了", "撤销退款", "取消退款")
+    if has(message, cancel_phrases):
         t.memory.pop("pending", None)
-        return "cancel"
+        if message.removeprefix("还是").removeprefix("先") in cancel_phrases:
+            return "cancel"
     if t.memory.get("compare_next") and clean.isdigit() and ids:
         t.memory.pop("compare_next", None)
         return "options"
     if t.memory.get("awaiting_reads") and re.fullmatch("[0-9]{5}", clean):
         return "order"
-    if model is not None:
-        try:
-            choice = model.classify(t)
-            if not isinstance(choice.intent, str) or not isinstance(choice.confidence, (float, int)):
-                raise ValueError("模型分类无效")
-            t.inference.append(dict(stage="classify", intent=choice.intent, confidence=choice.confidence))
-            t.emotion = choice.emotion
-            if choice.urgent or t.emotion != "normal":
-                t.priority = "urgent"
-            if choice.confidence < .6 or choice.intent == "unknown":
-                return "unknown" if t.priority == "urgent" else "unclear"
-            if isinstance(choice, Understanding):
-                t.read_topics = []
-                return semantic_route(t, choice, ids)
-            return legacy_route(t, choice)
-        except Exception as exc:
-            # 无效计划不可污染离线路由的订单指代和优先级。
-            t.order_id = ids[0] if ids else t.memory.get("order_id", "")
-            t.read_topics = None
-            t.emotion, t.priority = "normal", "normal"
-            t.degraded = True
-            t.inference.append(dict(stage="fallback", error=type(exc).__name__, target="offline"))
-    return offline(t, clean, ids)
+    if model is None:
+        if limited:
+            t.inference.append(dict(stage="fallback", error="no_model", target="readonly"))
+            return readonly(t, ids, command=bool(command))
+        return command or offline(t, clean, ids)
+    try:
+        choice = model.classify(t)
+        if (not isinstance(choice.intent, str) or type(choice.confidence) not in (float, int)
+                or not 0 <= choice.confidence <= 1):
+            raise ValueError("模型分类无效")
+        t.inference.append(dict(stage="command_check" if command else "classify",
+                                intent=choice.intent, confidence=choice.confidence))
+        # 模型响应只证明服务可用。确认、金额和授权条件仍由程序逐项核对。
+        if command:
+            return command
+        t.emotion = choice.emotion
+        if choice.urgent or t.emotion != "normal":
+            t.priority = "urgent"
+        if choice.confidence < .6 or choice.intent == "unknown":
+            return "unknown" if t.priority == "urgent" else "unclear"
+        return semantic_route(t, choice, ids)
+    except Exception as exc:
+        t.inference.append(dict(stage="fallback", error=type(exc).__name__, target="readonly"))
+        return readonly(t, ids, command=bool(command))

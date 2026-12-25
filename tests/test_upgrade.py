@@ -8,9 +8,8 @@ from unittest import TestCase, mock
 
 from fastapi.testclient import TestClient
 
-from harness import aftersales, operations, sandbox
+from harness import aftersales, operations, simulation
 from harness.api import create_app
-from harness.followup import assign
 from harness.orders import Blocked
 from harness.service import Service
 from harness.store import Store
@@ -103,25 +102,17 @@ class UpgradeTests(TestCase):
         now = time.time()
         operations.claim(self.store,ticket,now)
         self.assertEqual(operations.scan(self.store,now+96*60)["raised"],1)
-        assign(self.store,ticket,"售后专员",now+100*60)
         self.assertEqual(operations.scan(self.store,now+86400)["raised"],1)
         self.assertEqual(operations.scan(self.store,now+86500)["raised"],0)
         report = operations.dashboard(self.store,now+86500)
         self.assertEqual(report["resolution_overdue"],1)
-        self.assertEqual(report["working"][0]["team"],"售后专员")
+        self.assertEqual(report["working"][0]["ticket"],ticket)
         self.assertEqual(len(self.store.rows("SELECT * FROM notifications WHERE action='escalate'")),1)
         self.ask("取消退款 10089")
         self.assertIn("撤销",self.ask("10089退款进度")["answer"])
         self.assertFalse(self.store.rows("SELECT * FROM work_alerts WHERE cleared IS NULL"))
         with self.assertRaises(Blocked):
             self.service.tools.resolve(ticket,"approve")
-
-    def test_observed_duration_changes_recommendation(self):
-        for i in range(5):
-            key = self.ask("转人工",str(i))["ticket"]
-            operations.claim(self.store,key, time.time()-450)
-            self.service.tools.resolve(key,"close")
-        self.assertEqual(operations.dashboard(self.store)["capacity"]["minutes"],8)
 
     def test_feedback_auth_upsert_and_staff_access(self):
         r = self.ask("查订单10090")
@@ -130,37 +121,16 @@ class UpgradeTests(TestCase):
             self.assertEqual(api.post(path,json={"session_id":"other","helpful":True}).status_code,404)
             for flag in (True,False):
                 self.assertEqual(api.post(path,json={"session_id":"s","helpful":flag}).status_code,200)
-            self.assertEqual(api.get("/api/operations/sandbox").status_code,403)
-            key = self.ask("转人工")["ticket"]
-            url = "/api/tickets/"+key+"/assign/主管"
-            self.assertEqual(api.post(url).status_code,403)
+            self.assertEqual(api.get("/api/operations/sandbox").status_code,404)
             api.headers["Authorization"]="Bearer test"
-            self.assertEqual(api.post(url).status_code,409)
-            operations.claim(self.store,key)
-            self.assertEqual(api.post(url).status_code,200)
-            self.assertEqual(api.get("/api/operations/sandbox?agents=9").status_code,422)
-            self.assertEqual(api.get("/api/operations/sandbox").json()["orders"],10000)
+            self.assertNotIn("capacity",api.get("/api/operations").json())
+            self.assertEqual(api.post("/api/tickets/abc/assign/主管").status_code,404)
             quality = api.get("/api/stats").json()["quality"]
             self.assertEqual((quality["samples"],quality["helpful"]),(1,0))
             self.assertEqual(quality["review"][0]["id"],r["id"])
 
-    def test_conservation_and_out_of_sample_forecast(self):
-        jobs = sandbox.workload(42,30)
-        base = sandbox.run(jobs,1,False,False)
-        adaptive = sandbox.run(jobs,1,True,True)
-        self.assertGreater(base["backlog"],0)
-        self.assertEqual(base["arrived"],adaptive["arrived"])
-        for group in (base,adaptive):
-            pending = 0
-            for d in group["days"]:
-                pending += d["arrivals"]-d["handled"]
-                self.assertEqual(pending,d["backlog"])
-        alt = sandbox.run([*jobs[:5],[]],1,True,True)
-        self.assertEqual(alt["days"][5]["forecast"],adaptive["days"][5]["forecast"])
-        self.assertEqual(alt["days"][:5],adaptive["days"][:5])
-
     def test_isolated_seed(self):
-        sandbox.seed_orders(self.store,123)
+        simulation.seed_orders(self.store,123)
         counts = self.store.rows("""SELECT COUNT(*) n, COUNT(DISTINCT owner) users,
             COUNT(DISTINCT product) products FROM orders WHERE id>='20000'""")[0]
         self.assertEqual(counts,dict(n=10000,users=1000,products=100))
@@ -168,13 +138,13 @@ class UpgradeTests(TestCase):
             store = Store(Path(tmp)/"file.sqlite")
             try:
                 with self.assertRaises(ValueError):
-                    sandbox.seed_orders(store,42)
+                    simulation.seed_orders(store,42)
             finally:
                 store.db.close()
 
     def test_mcp_no_writes_or_foreign_orders(self):
         from harness import mcp_orders as m
-        self.assertEqual(len(asyncio.run(m.server.list_tools())),8)
+        self.assertEqual(len(asyncio.run(m.server.list_tools())),7)
         with TemporaryDirectory() as tmp:
             path = str(Path(tmp)/"case.sqlite")
             with mock.patch.dict(os.environ, {"HARNESS_DB":path}):
@@ -184,8 +154,8 @@ class UpgradeTests(TestCase):
                 self.assertIn("上海",m.query_logistics("10088")["最新物流"])
                 self.assertTrue(m.search_policy("怎么开发票"))
                 self.assertEqual(m.query_ticket(""),{})
-                self.assertNotIn("queue",m.analyze_workload())
-                self.assertIn("recommendation",m.forecast_sla_risk(1))
+                self.assertNotIn("queue",m.inspect_after_sales())
+                self.assertIn("overdue",m.inspect_after_sales())
                 store = Store(path)
                 try:
                     self.assertFalse(store.tickets() or store.refunds())
