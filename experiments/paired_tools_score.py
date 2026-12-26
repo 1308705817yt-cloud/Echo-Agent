@@ -3,12 +3,13 @@ from collections import Counter
 import json
 from pathlib import Path
 
-from harness.answer_review import evidence_key
+from harness.privacy import evidence_key
 from harness.knowledge import Knowledge
 from .answer_score import difference, summary
 from .answer_stages import fingerprint, stage_summary
-from .stage_score import comparison, score, total
-from .stage_trial import bundle, read, reference_rows, save
+from .answer_trial import save
+from .paired_tools import reference_rows
+from .stage_score import bundle, comparison, read, score, total
 
 ROOT = Path(".harness/stage-5")
 DIGEST = "602f963084cf745a879ce6fb4336d5d0d92f3394360ce8038e1895053b56e780"

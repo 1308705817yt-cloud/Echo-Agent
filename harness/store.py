@@ -8,7 +8,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from .common import dump, uid
+from .common import dump
 
 
 class Store:

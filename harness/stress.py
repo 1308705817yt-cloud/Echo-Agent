@@ -5,7 +5,8 @@ from collections import Counter
 from .service import Service
 from .store import Store
 from .simulation import seed_orders
-from .aftersales import REVIEW, LIMIT
+from .aftersales import REVIEW
+from .policy import LIMIT
 
 
 def evaluate(seed=617):

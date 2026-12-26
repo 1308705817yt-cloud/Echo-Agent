@@ -36,12 +36,14 @@ class Checkpoint:
         plan.pop("catalog", None)
         plan.pop("requests", None)
         execution = self.execution.copy()
-        execution.pop("prior_evidence", None)
-        execution.pop("retained", None)
         # 旧对话断点只沿用已查证据、预算和授权，未发布草稿交由模型重新作答。
         if "review_count" in execution:
             execution["model_calls"] = execution.pop("review_count")
-        for field in ("drafts", "whole", "goal_history"):
+        jobs = execution.pop("lookups", [])
+        if execution["next_node"] == "lookup" and jobs and not execution.get("inquiries"):
+            execution["inquiries"] = [dict(need=[], search=[j["query"] for j in jobs if j["query"]],
+                                           read=[j["topic"] for j in jobs if j["topic"]])]
+        for field in ("prior_evidence", "retained", "drafts", "whole", "goal_history"):
             execution.pop(field, None)
         if execution["next_node"] == "review_drafts":
             execution.update(next_node="converse", feedback="请根据当前证据重新作答。")

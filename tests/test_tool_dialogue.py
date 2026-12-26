@@ -2,7 +2,6 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 
@@ -11,13 +10,7 @@ from harness.knowledge import Knowledge
 from harness.model import DeepSeek
 from harness.service import Service
 from harness.store import Store
-from tests.test_dialogue import step
-
-
-def message(text, *calls):
-    tools = [c.choices[0].message.tool_calls[0] for c in calls]
-    return NS(choices=[NS(message=NS(content=text, tool_calls=tools or None))],
-              usage=NS(prompt_tokens=100, completion_tokens=40))
+from tests.test_dialogue import message, step
 
 
 class ToolDialogueTests(unittest.TestCase):
@@ -54,7 +47,7 @@ class ToolDialogueTests(unittest.TestCase):
 
     def test_parallel_queries_have_individual_results_and_ignore_preamble(self):
         r = self.chat(message("不应发布的前言", step(search=["失物招领"]), step(search=["观测预约"]),
-                              step(read=["订单"])), step(answer="请凭蓝色卡片入场。", sources=[1]),
+                              step(read=["订单"])), step(text="请凭蓝色卡片入场。", sources=[1]),
                       question="10088，另问观测预约凭证")
         self.assertNotIn("前言", r["answer"])
         self.assertEqual(self.packet(1)["search_results"],
@@ -97,7 +90,7 @@ class ToolDialogueTests(unittest.TestCase):
                       progress=stop, request_id="keep", question=question)
         text = "带蓝色卡片，每隔17天发布。"
         r = self.chat(step(search=["潮汐简报"], need="简报间隔"),
-                      step(answer=text, sources=[0, 1]), request_id="keep", question=question)
+                      step(text=text, sources=[0, 1]), request_id="keep", question=question)
         self.assertEqual(r["answer"], text)
         self.assertEqual(r["sources"], ["说明 · 观测预约", "说明 · 潮汐简报"])
         self.assertEqual(self.packet(2)["kept"], [0])
@@ -108,14 +101,14 @@ class ToolDialogueTests(unittest.TestCase):
         self.assertEqual(self.api.call_count, 4)
         counts = stage_summary([dict(stages=[self.stages(r)])])["counts"]
         self.assertEqual((counts["lookup_batches"], counts["direct_answers"]), (3, 1))
-        self.assertEqual(counts["with_audit"], 0)
+        self.assertNotIn("with_audit", counts)
 
     def test_retained_evidence_survives_reranking(self):
         def search(q, **kwargs):
             return [dict(source=q + str(i), text="说明") for i in range(3)]
         with patch.object(self.svc.tools.kb, "search", side_effect=search):
             r = self.chat(step(search=["甲"]), step(search=["乙", "丙", "丁"], keep=[2]),
-                          step(answer="说明", sources=[0]))
+                          step(text="说明", sources=[0]))
         self.assertEqual(len(self.packet(2)["facts"]), 6)
         self.assertEqual(r["sources"], ["甲2"])
         self.assertIn("乙0", str(self.packet(2)["facts"]))
@@ -124,14 +117,14 @@ class ToolDialogueTests(unittest.TestCase):
         with patch.object(self.svc.tools.kb, "search", side_effect=[
                 OSError(), [dict(source="新资料", text="凭蓝色卡片")]]):
             r = self.chat(step(search=["凭证"]), step(search=["凭证"]),
-                          step(answer="凭蓝色卡片。", sources=[0]))
+                          step(text="凭蓝色卡片。", sources=[0]))
         self.assertEqual(self.packet(1)["search_results"][0]["status"], "error")
         self.assertEqual(r["sources"], ["新资料"])
         self.assertEqual(self.api.call_count, 3)
 
     def test_followup_only_once(self):
         reply = "请提供订单号，我可以帮您核对订单状态。"
-        r = self.chat(step(answer=reply, missing=["订单号"]), question="我的订单情况呢")
+        r = self.chat(step(text=reply, missing=["订单号"]), question="我的订单情况呢")
         self.assertEqual(r["answer"], reply)
         self.assertEqual(r["outcome"], "clarify")
         self.assertEqual(self.api.call_count, 1)
@@ -142,7 +135,7 @@ class ToolDialogueTests(unittest.TestCase):
     def test_partial_results_keep_model_wording(self):
         answer = "每人限借两件。资料未说明押金，请向活动方确认。"
         r = self.chat(step(search=["画架借用"]), step(search=["押金"], keep=[0], need="押金"),
-                      step(answer=answer, sources=[0], missing=["押金"]))
+                      step(text=answer, sources=[0], missing=["押金"]))
         self.assertEqual(r["answer"], answer)
         self.assertEqual(r["outcome"], "clarify")
         self.assertEqual(self.stages(r)["final"]["gaps"], 1)
@@ -150,7 +143,7 @@ class ToolDialogueTests(unittest.TestCase):
 
     def test_search_uses_model_terms_without_offline_rewriting(self):
         with patch("harness.knowledge.expand_query", side_effect=AssertionError):
-            r = self.chat(step(search=["观测预约"]), step(answer="请携带蓝色卡片。", sources=[0]))
+            r = self.chat(step(search=["观测预约"]), step(text="请携带蓝色卡片。", sources=[0]))
         self.assertFalse(r["degraded"])
         self.assertEqual(r["sources"], ["说明 · 观测预约"])
 

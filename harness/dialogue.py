@@ -1,16 +1,16 @@
 """在线只读对话。模型自行选择查询与答复，服务端负责工具权限、预算与恢复。"""
 from dataclasses import replace
+from itertools import zip_longest
 import re
 
-from .agent_loop import check, collect_records, finish
-from .answer_review import evidence_key, validate_answer
+from .agent_loop import check, collect_records, finish, record_findings
 from .binding import apply_binding, bind
 from .consent import DENIAL
 from .dialogue_tools import Answer, Conflict, Query, ServiceRequest, select
 from .offline import DENIED_COMPLAINT
 from .read_tools import capabilities
 from .policy import cancellation, compound_request, refund_requested
-from .privacy import redact
+from .privacy import evidence_key, public_excerpt, redact
 from .response import fact
 from .router import fallback
 from .state import Decision, ExecutionPlan
@@ -37,34 +37,13 @@ def excerpts(t, findings):
     return rows
 
 
-def evidence(t, findings):
-    """仅投影本轮命中。无标题目录、原始记录、分数或工具内部参数。"""
-    rows = excerpts(t, findings)
-    pages = [c.value[:3] for c in reversed(t.evidence.calls) if c.tool == "search_policy" and c.value and not c.error]
-    # 先保留模型选定的片段，再从最新查询开始交替取各次命中。编号只在当前视图有效。
-    candidates = {}
-    for rank in range(3):
-        for page in pages:
-            if rank < len(page):
-                hit = page[rank]
-                item = dict(source=redact(hit["source"], limit=80), text=redact(hit["text"], limit=400))
-                if item["text"]:
-                    candidates[evidence_key(item)] = item
-    order = dict.fromkeys([*t.execution.pinned, *candidates])
-    for key in list(order)[:6]:
-        if key in candidates:
-            rows.append(dict(id=len(rows), **candidates[key]))
-    return rows
-
-
 def lookup(t, tools):
     """一次独立查询批次完成后落盘。订单依赖与归属校验复用只读执行器。"""
-    queries = [x["query"] for x in t.execution.lookups if x["query"]]
-    topics = {x["topic"] for x in t.execution.lookups if x["topic"]}
+    batch = t.execution.inquiries[-1]
     start = len(t.evidence.calls)
-    result = collect_records(t, tools, topics)
+    result = collect_records(t, tools, set(batch["read"]))
     if result == "converse":
-        queries = queries[:t.execution.tool_limit - len(t.evidence.calls)]
+        queries = batch["search"][:t.execution.tool_limit - len(t.evidence.calls)]
         if queries:
             tools.search_many(t, queries)
     calls = t.evidence.calls[start:]
@@ -80,13 +59,13 @@ def schedule(t, choice, bound, packet, fields):
         if call.tool == "search_policy":
             term = "".join(call.arguments["question"].split())
             attempts[term] = attempts.get(term, 0) + (1 if call.error else 2)
-    jobs = []
+    searches, reads = [], []
     for query in choice.search:
         if not query or len(query) > 96 or not query.isprintable() or redact(query) != query or re.search(r"\d{5}", query):
             raise ValueError("检索参数不安全")
         key = "".join(query.split())
         if attempts.get(key, 0) < 2:
-            jobs.append(dict(topic="", query=query))
+            searches.append(query)
             attempts[key] = 2
     topics = list(t.plan.read_topics)
     if choice.read:
@@ -100,53 +79,61 @@ def schedule(t, choice, bound, packet, fields):
                 topics.append(topic)
             elif topic not in pending:
                 continue
-            jobs.append(dict(topic=topic, query=""))
+            reads.append(topic)
         intent = {"物流": "logistics", "退款进度": "refund_status", "工单进度": "ticket_status"}.get(
             topics[0], "order") if topics else "faq"
         t.plan = replace(t.plan, read_topics=tuple(topics), fields=fields, intent=intent)
-    if not jobs:
+    if not searches and not reads:
         return False
     if choice.keep is not None:
         t.execution.pinned = [evidence_key(r) for r in packet["facts"]
                               if "source" in r and r["id"] in choice.keep]
     t.execution.inquiries.append(dict(need=[redact(s, limit=160) for s in choice.needs],
-                                      search=[j["query"] for j in jobs if j["query"]],
-                                      read=[j["topic"] for j in jobs if j["topic"]]))
-    t.execution.lookups = jobs
+                                      search=searches, read=reads))
     t.trace.record(dict(stage="lookup_plan", needs=len(choice.needs), pinned=len(t.execution.pinned),
-                        searches=sum(bool(j["query"]) for j in jobs), records=sum(bool(j["topic"]) for j in jobs)))
+                        searches=len(searches), records=len(reads)))
     return True
 
 
-def packet_for(t, bound, rows):
+def packet_for(t, bound, findings):
+    """按最新查询优先交替取命中。模型和诊断共用同一份可见编号。"""
     access, fields = capabilities(bound, ticket=bool(t.business.memory.get("ticket")))
-    packet = dict(question=redact(t.question), facts=rows, inquiries=t.execution.inquiries, **access)
+    rows = excerpts(t, findings)
     searches = [c for c in t.evidence.calls if c.tool == "search_policy"]
-    packet["searched"] = [c.arguments["question"] for c in searches]
-    index = {evidence_key(r): r["id"] for r in rows if "source" in r}
-    packet["search_results"] = []
-    packet["kept"] = [r["id"] for r in rows if evidence_key(r) in t.execution.pinned]
-    for call in searches:
-        hits = (call.value or [])[:3]
-        ids = [index[k] for h in hits if (k := evidence_key(h)) in index]
+    pages = [[(evidence_key(h), h) for h in (c.value or [])[:3]] if not c.error else [] for c in searches]
+    candidates = {key: hit for group in zip_longest(*reversed(pages), fillvalue=(None, None))
+                  for key, hit in group if hit and hit["text"]}
+    index = {}
+    for key in dict.fromkeys([*t.execution.pinned, *candidates]):
+        if key in candidates and len(index) < 6:
+            hit = candidates[key]
+            index[key] = len(rows)
+            rows.append(dict(id=len(rows), **public_excerpt(hit["source"], hit["text"])))
+    results = []
+    for call, hits in zip(searches, pages):
+        ids = [index[k] for k, _ in hits if k in index]
         status = "error" if call.error else "empty" if not hits else "matched" if ids else "trimmed"
-        packet["search_results"].append(dict(status=status, ids=ids))
+        results.append(dict(status=status, ids=ids))
+    packet = dict(question=redact(t.question), facts=rows, inquiries=t.execution.inquiries, **access,
+                  searched=[c.arguments["question"] for c in searches], search_results=results,
+                  kept=[index[k] for k in t.execution.pinned if k in index])
     history = t.business.memory.get("history", [])[-3:]
     if history:
         packet["history"] = [redact(h["user"]) for h in history]
+    t.trace.record(dict(stage="evidence_view", purpose="decide", keys=[evidence_key(r) for r in rows]))
     return packet, fields
 
 
 def publish(t, findings, answer, rows):
     """模型已经判断证据是否足够。服务端只绑定实际引用，保留本地受保护的记录。"""
-    status = finish(t, findings).outcome
+    status = record_findings(t, findings)
     use = list(dict.fromkeys(answer.sources))
     sources = list(dict.fromkeys(rows[i]["source"] for i in use if "source" in rows[i]))
     t.evidence.sources = sources
-    missing = [redact(item, limit=120) for item in answer.missing if item]
-    if missing or not any(row["text"] for row in rows):
+    gaps = sum(bool(item) for item in answer.missing)
+    if gaps or not any(row["text"] for row in rows):
         status = "clarify"
-    t.trace.record(dict(stage="answer", use=use, gaps=len(missing), sources=sources))
+    t.trace.record(dict(stage="answer", use=use, gaps=gaps, sources=sources))
     return Decision("generated", status, dict(text=answer.text))
 
 
@@ -167,8 +154,8 @@ def converse(t, model, bound=None, base=None):
     findings, _ = check(t)
     if state.model_calls >= MAX_CALLS:
         return fail_closed(t, findings, "budget")
-    rows = evidence(t, findings)
-    packet, fields = packet_for(t, bound, rows)
+    packet, fields = packet_for(t, bound, findings)
+    rows = packet["facts"]
     state.model_calls += 1
     # 每次查完都留给模型一次看结果并答复的机会，不单独预留裁决调用。
     remaining = state.tool_limit - len(t.evidence.calls)
@@ -181,7 +168,6 @@ def converse(t, model, bound=None, base=None):
     if not packet["can_lookup"]:
         packet["final"] = "根据现有结果回答或追问，不能再调用查询。"
     try:
-        t.trace.record(dict(stage="evidence_view", purpose="decide", keys=[evidence_key(r) for r in rows]))
         try:
             choice = select(model, t.model_context, PROMPT + (ENTRY if first else ""), packet, first=first)
         except Conflict:
@@ -205,7 +191,7 @@ def converse(t, model, bound=None, base=None):
                 return "lookup"
             problem = "本次没有新的可执行查询。可针对仍缺的信息换词、选择其他可用工具，或直接回答。"
         elif isinstance(choice, Answer):
-            problem = validate_answer(choice, rows, t.business.authorized_order, packet["question"])
+            problem = choice.validate_output(rows, t.business.authorized_order, packet["question"])
             if not problem:
                 return publish(t, findings, choice, rows)
         else:

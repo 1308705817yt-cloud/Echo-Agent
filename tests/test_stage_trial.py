@@ -4,14 +4,12 @@ import unittest
 from unittest.mock import Mock
 
 from experiments.answer_cases import Task
-from experiments.paired_tools import capture
+from experiments.paired_tools import capture, reference_rows
 from harness.knowledge import Knowledge
-from tests.test_dialogue import step
-from tests.test_tool_dialogue import message
+from tests.test_dialogue import message, step
 
 from experiments.answer_stages import fingerprint
-from experiments.stage_trial import answers, reference_rows
-from experiments.stage_score import score, comparison
+from experiments.stage_score import answers, comparison, score
 
 
 class StageTrialTests(unittest.TestCase):

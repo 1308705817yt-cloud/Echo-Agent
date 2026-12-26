@@ -25,6 +25,13 @@ class Tools:
             t.trace.record({"stage": "experience", "source": "feedback"})
         return ranked
 
+    @staticmethod
+    def _record(t, result, stamp, ms):
+        t.evidence.calls.append(deepcopy(result))
+        t.trace.tool(dict(timestamp=stamp, session_id=t.request.sid, tool=result.tool,
+                          arguments=result.arguments, ms=round(ms, 2),
+                          **({"error": result.error} if result.error else {"result": result.value})))
+
     def call(self, t: Turn, tool, **args):
         if len(t.evidence.calls) >= t.execution.tool_limit:
             raise Blocked("工具调用已达上限")
@@ -58,10 +65,7 @@ class Tools:
             error = "工具异常"
             raise Blocked(error) from None
         finally:
-            t.evidence.calls.append(ToolResult(tool, deepcopy(args), deepcopy(result), error))
-            t.trace.tool(dict(timestamp=timestamp, session_id=t.request.sid, tool=tool, arguments=args,
-                              ms=round((time.perf_counter()-start)*1000, 2),
-                              **({"error": error} if error else {"result": result})))
+            self._record(t, ToolResult(tool, args, result, error), timestamp, (time.perf_counter()-start)*1000)
 
     def search_many(self, t, questions):
         """只并发执行知识检索。主线程核对预算、授权并按请求顺序记录返回值。"""
@@ -71,26 +75,21 @@ class Tools:
         for question in questions:
             authorize(policy, "search_policy", {"question": question})
 
+        lookup = self.kb.candidates if t.plan.strategy == "dialogue" and hasattr(self.kb, "candidates") else self.kb.search
+
         def search(question):
             start = time.perf_counter()
             stamp = datetime.now(timezone.utc).isoformat()
             args = {"question": question}
             try:
-                if t.plan.strategy == "dialogue" and hasattr(self.kb, "candidates"):
-                    value = self.kb.candidates(question)
-                else:
-                    value = self._execute(policy, t.id, "search_policy", args)
-                result = ToolResult("search_policy", args, deepcopy(value))
+                result = ToolResult("search_policy", args, lookup(question))
             except Exception:
                 result = ToolResult("search_policy", args, error="工具异常")
-            return result, stamp, round((time.perf_counter()-start)*1000, 2)
+            return result, stamp, (time.perf_counter()-start)*1000
 
         with ThreadPoolExecutor(max_workers=min(4, len(questions))) as pool:
-            for result, stamp, ms in pool.map(search, questions):
-                t.evidence.calls.append(result)
-                t.trace.tool(dict(timestamp=stamp, session_id=t.request.sid, tool=result.tool,
-                                  arguments=result.arguments, ms=ms,
-                                  **({"error": result.error} if result.error else {"result": result.value})))
+            for result in pool.map(search, questions):
+                self._record(t, *result)
 
     def _execute(self, policy: PolicyInput, turn_id, tool, args):
         owner = policy.request.owner

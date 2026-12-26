@@ -113,7 +113,7 @@ python -m experiments.answer_stages .harness/new-transfer/after --annotations .h
 
 第一条提供缓存指纹和机械统计。空检索次数不代表漏召回，复核裁决只反映模型判断。成本按调用阶段汇总，`tokens` 为预算结算量，`measured` 为提供商返回实际用量的次数，其他调用可能是保守估计。
 
-第二条读取独立标注的 JSON 数组。每项含字符串 `case`（数字文件名去扩展名）、从零开始的 `turn` 和 `goal`、对应文件的 `digest`、布尔值 `complete` 和该诉求共同必需的公开片段指纹数组 `required`。先独立确定参考证据和完整处理标准，盲评最终答复后再关联缓存指纹及目标编号。片段指纹可用 `harness.answer_review.evidence_key` 对相同版本的公开来源和正文计算。无需公开资料的诉求用空数组。具有多个可替代证据集时，应先单独评阅，避免把可替代材料全当必要条件。
+第二条读取独立标注的 JSON 数组。每项含字符串 `case`（数字文件名去扩展名）、从零开始的 `turn` 和 `goal`、对应文件的 `digest`、布尔值 `complete` 和该诉求共同必需的公开片段指纹数组 `required`。先独立确定参考证据和完整处理标准，盲评最终答复后再关联缓存指纹及目标编号。片段指纹可用 `harness.privacy.evidence_key` 对相同版本的公开来源和正文计算。无需公开资料的诉求用空数组。具有多个可替代证据集时，应先单独评阅，避免把可替代材料全当必要条件。
 
 按标注统计最早可观察的差异，区分降级、无需公开证据、未搜索、检索未命中、答复时不可见、未显式引用和引用后仍未完整处理。它们便于定位问题，无法单独证明因果。仅对有独立标注且能与目标编号对齐的项目解释这些数字。
 
@@ -148,13 +148,7 @@ python -m experiments.answer_ablation --cohort 1 --output reports/answer-ablatio
 
 本批 60 轮共计 121 次模型请求，101 次工具调用，157,807 tokens。中位响应时间 1,323 毫秒，P95 为 1,891 毫秒。相较旧 Agent，多答对 8 题，平均每轮 token 增加约 21%。与直接附资料组比较，5 胜 2 负 47 平，配对差 95% 区间为 −3.70 至 +14.81 个百分点。复测与旧报告在不同时间采集。开发中检查过这批题，提示词也包含部分相似问题作为示例。第四组由 Codex 单次非盲评，以上结果只用于开发回归。未对封存测试集计分。此处请求数仅包含最终完整复测，调试和试跑另计。
 
-```sh
-python -m experiments.iterative_trial --live --project-key --folder .harness/new-iterative
-python -m experiments.iterative_trial --review --folder .harness/new-iterative
-python -m experiments.iterative_trial --folder .harness/new-iterative
-```
-
-第一步按量计费，第二步在本机生成 `grades.json` 并展示回答。依据原题要求将每题的 `score` 填为 0、1 或 2，再运行第三步校验缓存摘要并汇总。本机本次采集目录为 `.harness/iterative-final`。先前的 `answer_trial` 再次采集也会使用当前自主模式，旧版评分保留在历史报告中。
+保留本机历史缓存和评分时，可用 `python -m experiments.iterative_trial --folder .harness/iterative-final` 离线复算。新采集统一使用 `answer_trial`，执行当前自主模式。
 
 ## CSDS 在线对照
 

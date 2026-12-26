@@ -9,7 +9,7 @@ from unittest.mock import Mock
 from experiments.answer_cases import Task
 from experiments.answer_stages import diagnose, fingerprint, stage_summary
 from experiments.answer_trial import run
-from harness.answer_review import evidence_key
+from harness.privacy import evidence_key
 from harness.knowledge import Knowledge
 from harness.model import DeepSeek
 from tests.test_dialogue import step
@@ -44,7 +44,7 @@ class StageTests(unittest.TestCase):
         client = Mock()
         client.chat.completions.create.side_effect = [
             step(need="寄回费用", search=["退货运费"]),
-            step(answer="个人原因退货时，运费由买家承担。", sources=[0])]
+            step(text="个人原因退货时，运费由买家承担。", sources=[0])]
         row = run(Task("local", "csds", ("我不想要了，寄回去要自己付运费吗",), ""),
                   "agent", DeepSeek(client))
         return row
@@ -61,8 +61,7 @@ class StageTests(unittest.TestCase):
         self.assertEqual([v["purpose"] for v in stage["views"]], ["decide", "decide"])
         self.assertIn(key, stage["views"][-1]["keys"])
         self.assertEqual(stage["final"]["cited"], [key])
-        self.assertEqual(stage["checks"], [])
-        self.assertEqual(stage["drafts"], [])
+        self.assertTrue({"checks", "drafts", "goals"}.isdisjoint(stage))
         self.assertEqual(evidence_key(dict(topic="物流", text="机密单号")), "record:物流")
         totals = stage_summary([row])
         self.assertEqual(totals["counts"]["direct_answers"], 1)
@@ -76,6 +75,8 @@ class StageTests(unittest.TestCase):
         key, = stage["final"]["cited"]
         mark = dict(case="a", turn=0, goal=0, digest=fingerprint(base), required=[key], complete=False)
         self.assertEqual(diagnose({"a": base}, [mark]), {"incomplete_after_answer": 1})
+        stage["final"] = None
+        self.assertEqual(diagnose({"a": base}, [dict(mark, digest=fingerprint(base))]), {"no_answer": 1})
         # 兼容历史缓存的草稿和放行记录。
         del stage["final"]
         stage["drafts"] = [dict(goal=0, cited=[key])]

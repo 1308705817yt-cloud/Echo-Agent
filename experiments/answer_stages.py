@@ -3,45 +3,32 @@ from collections import Counter, defaultdict
 from hashlib import sha256
 import json
 
-from harness.answer_review import evidence_key
+from harness.privacy import evidence_key
 
 
 def capture_stages(result, calls):
     events = result["inference"]
-    views = [dict(purpose=e["purpose"], keys=e["keys"]) for e in events if e["stage"] == "evidence_view"]
+    views, actions, costs = [], [], []
     searches = []
     for call in calls:
         if call["tool"] != "search_policy":
             continue
         hits = [evidence_key(h) for h in (call.get("result") or [])[:3]]
         searches.append(dict(hits=hits, failed=bool(call.get("error"))))
-    visible, actions, final = [], [], None
-    drafts, checks, costs = [], [], []
+    final = None
     for event in events:
         if event.get("request"):
             costs.append(dict(stage=event["stage"], tokens=event.get("charged_tokens", 0),
                               measured="input_tokens" in event, ms=event.get("ms", 0)))
         if event["stage"] == "answer":
-            final = dict(cited=[visible[i] for i in event["use"]], gaps=event["gaps"])
+            final = dict(cited=[views[-1]["keys"][i] for i in event["use"]], gaps=event["gaps"])
         if event["stage"] in ("model_action", "lookup_executed", "lookup_plan"):
             actions.append({k: event[k] for k in ("stage", "purpose", "requested", "fields", "parsed",
                                                  "has_preamble", "tools", "errors", "needs",
                                                  "pinned", "searches", "records") if k in event})
         if event["stage"] == "evidence_view":
-            visible = event["keys"]
-            if event["purpose"] == "decide":
-                drafts = []
-        if event["stage"] == "draft":
-            drafts = [dict(goal=d["goal"], cited=[visible[i] for i in d["sources"]],
-                           binding="explicit" if d["sources"] else "audit", whole=event.get("whole", False))
-                      for d in event["parts"]]
-        if event["stage"] == "coverage":
-            checks = [dict(goal=c["part"], verdict=c["verdict"], accepted=c["accepted"],
-                           rejection=c.get("rejection", ""),
-                           used=[visible[i] for i in c["use"]], asks=bool(c["ask"]))
-                      for c in event["items"] if "verdict" in c]
-    return dict(views=views, searches=searches, final=final, drafts=drafts, checks=checks, costs=costs, actions=actions,
-                goals=[e["count"] for e in events if e["stage"] == "intent_scope"],
+            views.append(dict(purpose=event["purpose"], keys=event["keys"]))
+    return dict(views=views, searches=searches, final=final, costs=costs, actions=actions,
                 retries=sum(e["stage"] == "replan" for e in events), route=result["route"],
                 outcome=result["outcome"], degraded=result["degraded"])
 
@@ -53,13 +40,11 @@ def stage_summary(rows):
         for turn in row.get("stages", []):
             counts["turns"] += 1
             counts["degraded"] += int(turn["degraded"])
-            counts["with_audit"] += bool(turn["checks"])
             counts["with_search"] += bool(turn["searches"])
             counts["queries"] += len(turn["searches"])
             counts["empty_queries"] += sum(not s["failed"] and not s["hits"] for s in turn["searches"])
             counts["failed_queries"] += sum(s["failed"] for s in turn["searches"])
             counts["replans"] += turn["retries"]
-            counts["drafts"] += len(turn["drafts"])
             if turn.get("final") is not None:
                 counts["direct_answers"] += 1
                 counts["reported_gaps"] += turn["final"]["gaps"]
@@ -77,7 +62,11 @@ def stage_summary(rows):
                     counts["action_" + action["parsed"]] += 1
                     if action["purpose"] == "semantic_review" and action["parsed"] == "lookup":
                         counts["review_lookups"] += 1
-            for c in turn["checks"]:
+            # 已退役的草稿和复核阶段只存在于历史缓存。
+            if "checks" in turn:
+                counts["with_audit"] += bool(turn["checks"])
+                counts["drafts"] += len(turn["drafts"])
+            for c in turn.get("checks", []):
                 decisions[c["verdict"]] += 1
                 if c.get("rejection"):
                     counts["rejected_" + c["rejection"]] += 1
@@ -85,8 +74,10 @@ def stage_summary(rows):
                 counts["withheld_parts"] += not c["accepted"]
             for call in turn["costs"]:
                 costs[call["stage"]].update(requests=1, tokens=call["tokens"], measured=int(call["measured"]))
-    return dict(counts=dict(counts), review_verdicts=dict(decisions),
-                model_costs={k: dict(v) for k, v in costs.items()})
+    report = dict(counts=dict(counts), model_costs={k: dict(v) for k, v in costs.items()})
+    if "with_audit" in counts:
+        report["review_verdicts"] = dict(decisions)
+    return report
 
 
 def fingerprint(row):
@@ -112,8 +103,6 @@ def diagnose(rows, annotations):
             raise ValueError("仅标注必要的公开片段")
         hits = {h for s in stage["searches"] for h in s["hits"]}
         view = next((v["keys"] for v in reversed(stage["views"]) if v["purpose"] == "decide"), [])
-        draft = next((d for d in stage["drafts"] if d["goal"] == goal), None)
-        check = next((c for c in stage["checks"] if c["goal"] == goal), None)
         if mark["complete"]:
             reason = "complete"
         elif stage["degraded"]:
@@ -126,23 +115,30 @@ def diagnose(rows, annotations):
             reason = "not_retrieved"
         elif not needed <= set(view):
             reason = "not_visible"
-        elif stage.get("final") is not None:
-            reason = "incomplete_after_answer" if needed <= set(stage["final"]["cited"]) else "not_cited"
-        elif not draft:
-            reason = "no_draft"
-        elif draft.get("binding") == "audit":
-            if not check or not check["accepted"]:
-                reason = "withheld"
+        elif "final" in stage:
+            if stage["final"] is None:
+                reason = "no_answer"
             else:
-                reason = "incomplete_after_accept" if needed <= set(check["used"]) else "not_bound"
-        elif not needed <= set(draft["cited"]):
-            reason = "not_cited"
-        elif not check or not check["accepted"]:
-            reason = "withheld"
+                reason = "incomplete_after_answer" if needed <= set(stage["final"]["cited"]) else "not_cited"
         else:
-            reason = "incomplete_after_accept"
+            reason = historical_loss(stage, goal, needed)
         counts[reason] += 1
     return dict(counts)
+
+
+def historical_loss(stage, goal, needed):
+    draft = next((d for d in stage["drafts"] if d["goal"] == goal), None)
+    check = next((c for c in stage["checks"] if c["goal"] == goal), None)
+    if not draft:
+        return "no_draft"
+    audited = draft.get("binding") == "audit"
+    if not audited and not needed <= set(draft["cited"]):
+        return "not_cited"
+    if not check or not check["accepted"]:
+        return "withheld"
+    if audited and not needed <= set(check["used"]):
+        return "not_bound"
+    return "incomplete_after_accept"
 
 
 def main():

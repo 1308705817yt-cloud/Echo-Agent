@@ -5,12 +5,30 @@ from pathlib import Path
 
 from .answer_score import summary, difference
 from .answer_stages import fingerprint, stage_summary
-from harness.answer_review import evidence_key
+from harness.privacy import evidence_key
 from harness.knowledge import Knowledge
-from .stage_trial import ARMS, ROOT, answers, bundle, read, reference_rows, save
+from .answer_trial import save
+from .paired_tools import reference_rows
+
+ROOT = Path(".harness/stage-4")
+ARMS = ("legacy", "reference", "visible", "draft", "gate", "agent")
 
 PAIRS = (("legacy", "agent"), ("reference", "visible"), ("visible", "draft"),
          ("draft", "gate"), ("gate", "agent"), ("draft", "agent"), ("reference", "agent"))
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf8"))
+
+
+def bundle(root, i):
+    return {name: read(root / str(i) / (name+".json")) for name in ("agent", "legacy", "reference", "visible")}
+
+
+def answers(b):
+    a = b["agent"]
+    return {**{n: b[n]["answers"][0] for n in ("legacy", "reference", "visible")},
+            "draft": a["draft"], "gate": a["gate"], "agent": a["row"]["answers"][0]}
 
 
 def score(cache, blind, grades):

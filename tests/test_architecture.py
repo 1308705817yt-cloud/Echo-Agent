@@ -217,14 +217,21 @@ class ArchitectureTests(unittest.TestCase):
         t = self.turn
         t.plan = ExecutionPlan(intent="faq", strategy="dialogue")
         t.execution.next_node = "lookup"
-        t.execution.lookups = [dict(topic="", query="信息")]
+        t.execution.inquiries = [dict(need=[], search=["信息"], read=["物流"])]
         snapshot = Checkpoint.capture(t)
         snapshot.plan.update(catalog=[], requests=["咨询"])
-        snapshot.execution.update(prior_evidence=[], retained=[])
+        self.assertNotIn("lookups", snapshot.execution)
+        del snapshot.execution["inquiries"]
+        snapshot.execution.update(prior_evidence=[], retained=[],
+                                  lookups=[dict(topic="", query="信息"), dict(topic="物流", query="")])
         other = Turn("alice", "s", t.question, {}, "v4")
         snapshot.restore(other)
         self.assertEqual(other.plan, t.plan)
         self.assertEqual(other.execution, t.execution)
+        # 过渡版本同时保存过两份查询，恢复时保留带缺口的完整批次。
+        snapshot.execution["inquiries"] = [dict(need=["待查"], search=["信息"], read=["物流"])]
+        snapshot.restore(other)
+        self.assertEqual(other.execution.inquiries, snapshot.execution["inquiries"])
         snapshot.execution["next_node"] = "assess"
         with self.assertRaises(ValueError):
             snapshot.restore(other)

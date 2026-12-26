@@ -96,7 +96,6 @@ class ExecutionState:
     feedback: str = ""
     bound_question: str = ""
     model_calls: int = 0
-    lookups: list[dict] = field(default_factory=list)
     inquiries: list[dict] = field(default_factory=list)
     pinned: list[str] = field(default_factory=list)
 

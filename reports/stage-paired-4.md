@@ -2,7 +2,7 @@
 
 **当前 Agent 完整处理 13/36，旧协议 10/36。需要公开政策的 15 题中，当前 Agent 只完整处理 1 题，且 15 题均未发起检索。** 本次首要问题出现在调用搜索工具之前。端到端差异较小，样本尚不足以确认整体提升。
 
-[预注册协议](../experiments/stage_protocol_4.md) · [完整聚合统计与协议指纹](stage-paired-4.json) · [缓存读取](../experiments/stage_trial.py) · [评分汇总](../experiments/stage_score.py) · [阶段诊断](../experiments/answer_stages.py)
+[预注册协议](../experiments/stage_protocol_4.md) · [完整聚合统计与协议指纹](stage-paired-4.json) · [缓存读取与评分汇总](../experiments/stage_score.py) · [阶段诊断](../experiments/answer_stages.py)
 
 ## 端到端配对
 

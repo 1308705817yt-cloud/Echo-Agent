@@ -1,9 +1,15 @@
 """原生工具协议。模型可查询、直接答复，或把业务请求交给服务端。"""
 from dataclasses import dataclass
 import json
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from .privacy import redact
+
+RECEIPT = re.compile(r"(?:已(?:经)?(?:为您|帮您|成功)?(?:提交|办理|发起|创建|撤销|取消|批准|完成|退款|转接)|"
+                     r"(?:退款|撤销|转接|申请|下单)(?:已)?成功)")
 
 
 class Message(BaseModel):
@@ -38,6 +44,20 @@ class Answer(Message):
     text: str = Field(min_length=1, max_length=1800)
     sources: list[int] = Field(default_factory=list, description="实际支持回答的当前 facts 编号")
     missing: list[str] = Field(default_factory=list, description="仍待核实的事项或需用户补充的信息")
+
+    def validate_output(self, rows, oid, question):
+        if RECEIPT.search(self.text) or redact(self.text, limit=1800) != self.text:
+            return "只读答复不能宣称完成操作或包含敏感编号。"
+        if any(i < 0 or i >= len(rows) or not rows[i]["text"] for i in self.sources):
+            return "引用超出当前可见范围，请按当前 facts 的编号引用或直接答复。"
+        # 防止生成工具和用户都没提供的数字。复述问题中的数值无需额外检索。
+        candidates = self.sources or range(len(rows))
+        proof = "\n".join([question, *(rows[i]["text"] for i in candidates)])
+        numbers = set(re.findall(r"\d+(?:\.\d+)?", proof)) | {oid}
+        prose = re.sub(r"(?m)^\s*\d+[.、)](?!\d)", "", self.text)
+        if set(re.findall(r"\d+(?:\.\d+)?", prose)) - numbers:
+            return "数字缺少依据，请核实或省略未确认的数字。"
+        return ""
 
 
 class ServiceRequest(Message):

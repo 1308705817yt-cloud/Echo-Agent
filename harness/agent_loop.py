@@ -13,29 +13,33 @@ from .verification import VerificationInput, coverage, outcome, verify
 MAX_REPLANS = 3
 
 
-def finish(t, findings, stop=""):
-    items = coverage(t.evidence, findings)
-    t.evidence.coverage = items
-    t.evidence.sources = list(dict.fromkeys(f.source for f in findings if f.source))
-    t.trace.record(dict(stage="record_coverage" if t.plan.strategy == "dialogue" else "coverage",
-                        items=items, total=len(items),
-                        answered=sum(i["supported"] for i in items)))
+def record_findings(t, findings):
     waiting = [f.topic for f in findings if f.status == "need_order"]
     if waiting:
         t.business.memory.update(agent_waiting=waiting, awaiting_reads=["get_order"], agent_fields=dict.fromkeys(t.plan.fields, True))
     t.evidence.facts = [item.fact() for item in findings]
     t.evidence.read_order = t.business.authorized_order
+    return outcome(findings)
+
+
+def finish(t, findings, stop=""):
+    status = record_findings(t, findings)
+    t.evidence.sources = list(dict.fromkeys(f.source for f in findings if f.source))
+    if t.plan.strategy != "dialogue":
+        items = coverage(t.evidence, findings)
+        t.evidence.coverage = items
+        t.trace.record(dict(stage="coverage", items=items, total=len(items),
+                            answered=sum(i["supported"] for i in items)))
     if stop:
         t.trace.record(dict(stage="stop", reason=stop))
         return Decision("stop", "blocked", {"reason": stop})
     if t.plan.read_guard:
         if t.plan.read_guard == "reference":
-            return Decision("reads", outcome(findings))
+            return Decision("reads", status)
         return Decision("deferred", "clarify")
     if t.plan.fixed and any(x.status == "unavailable" for x in findings):
         t.business.reason = "部分问题缺少可靠依据" if len(findings) > 1 else "现有资料无法确认该问题"
         return "tickets"
-    status = outcome(findings)
     if t.plan.refund_part and status == "resolved":
         return "orders"
     return Decision("reads", status)
@@ -90,7 +94,6 @@ def collect_records(t, tools, topics):
         tried.add(action)
         t.trace.record(dict(stage="action", planner="dialogue", **action.model_dump()))
         execute_read(t, tools, action)
-    t.execution.lookups = []
     findings, _ = check(t)
     t.trace.record(dict(stage="verify", goals=[x.summary() for x in findings]))
     if len(t.execution.route) >= t.execution.max_steps:

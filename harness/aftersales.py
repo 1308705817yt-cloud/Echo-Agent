@@ -2,7 +2,7 @@
 import time
 
 from .orders import get_order, STATUSES
-from .policy import LIMIT, amount_allowed
+from .policy import amount_allowed
 from .privacy import redact
 from .common import Blocked
 from .repository import AfterSalesRepository
