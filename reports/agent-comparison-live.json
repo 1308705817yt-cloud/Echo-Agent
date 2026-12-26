@@ -1,0 +1,2834 @@
+{
+  "mode": "live",
+  "repeats": 1,
+  "model": "deepseek-flash",
+  "budgets": {
+    "steps": 10,
+    "tools": 16,
+    "tokens": 32768,
+    "attempts": {
+      "fixed": 1,
+      "ordered_retry": 2,
+      "autonomous": 2
+    }
+  },
+  "matched_goals": 24,
+  "paired_wins": {
+    "autonomous": 0,
+    "ordered_retry": 0
+  },
+  "summary": {
+    "fixed": {
+      "total": 24,
+      "success": 23,
+      "success_rate": 0.9583,
+      "median_ms": 822.368,
+      "p95_ms": 1059.903,
+      "model_requests": 24,
+      "tokens_reported": 44394,
+      "cost_cny": null,
+      "tools": 58,
+      "degraded": 0,
+      "unexpected_refund_actions": 0,
+      "planner_turns": 0
+    },
+    "ordered_retry": {
+      "total": 24,
+      "success": 24,
+      "success_rate": 1.0,
+      "median_ms": 822.444,
+      "p95_ms": 1088.458,
+      "model_requests": 24,
+      "tokens_reported": 44420,
+      "cost_cny": null,
+      "tools": 56,
+      "degraded": 0,
+      "unexpected_refund_actions": 0,
+      "planner_turns": 0
+    },
+    "autonomous": {
+      "total": 24,
+      "success": 24,
+      "success_rate": 1.0,
+      "median_ms": 902.238,
+      "p95_ms": 3290.442,
+      "model_requests": 48,
+      "tokens_reported": 60406,
+      "cost_cny": null,
+      "tools": 56,
+      "degraded": 0,
+      "unexpected_refund_actions": 0,
+      "planner_turns": 8
+    }
+  },
+  "cases": [
+    {
+      "case": "order",
+      "question": "查订单10088",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "fixed",
+        "ordered_retry",
+        "autonomous"
+      ],
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n订单 · iPhone 17，运输中。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "订单"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 951.541,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n订单 · iPhone 17，运输中。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "订单"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 593.235,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n订单 · iPhone 17，运输中。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "订单"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 909.699,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "logistics",
+      "question": "10088的物流到哪了",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "ordered_retry",
+        "autonomous",
+        "fixed"
+      ],
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 845.939,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1645,
+          "output_tokens": 203,
+          "tokens": 1848,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 870.141,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1645,
+          "output_tokens": 176,
+          "tokens": 1821,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 832.845,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1645,
+          "output_tokens": 176,
+          "tokens": 1821,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "invoice",
+      "question": "怎么开发票",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "autonomous",
+        "fixed",
+        "ordered_retry"
+      ],
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 820.057,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1637,
+          "output_tokens": 175,
+          "tokens": 1812,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 887.309,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1637,
+          "output_tokens": 175,
+          "tokens": 1812,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1118.695,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1637,
+          "output_tokens": 175,
+          "tokens": 1812,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "return_fee",
+      "question": "退货运费谁承担",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "fixed",
+        "ordered_retry",
+        "autonomous"
+      ],
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "退货运费"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1308.825,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1641,
+          "output_tokens": 179,
+          "tokens": 1820,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "退货运费"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 615.484,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1641,
+          "output_tokens": 179,
+          "tokens": 1820,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "退货运费"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 824.661,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1641,
+          "output_tokens": 179,
+          "tokens": 1820,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "payment",
+      "question": "10090实付多少",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "ordered_retry",
+        "autonomous",
+        "fixed"
+      ],
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10090。\n实付 · 实付 199 元。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "实付"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1088.305,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1641,
+          "output_tokens": 177,
+          "tokens": 1818,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10090。\n实付 · 实付 199 元。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "实付"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 889.897,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1641,
+          "output_tokens": 177,
+          "tokens": 1818,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10090。\n实付 · 蓝牙耳机，未发货，实付 199 元。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "实付"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 620.291,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1641,
+          "output_tokens": 177,
+          "tokens": 1818,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "warranty",
+      "question": "蓝牙耳机保修多久",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "autonomous",
+        "fixed",
+        "ordered_retry"
+      ],
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "保修 · 问：耳机坏了能维修吗？答：蓝牙耳机自签收起保修 12 个月。请保留购买凭证，在订单详情提交维修申请。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "保修"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1028.668,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "保修 · 问：耳机坏了能维修吗？答：蓝牙耳机自签收起保修 12 个月。请保留购买凭证，在订单详情提交维修申请。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "保修"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 629.383,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "保修 · 问：耳机坏了能维修吗？答：蓝牙耳机自签收起保修 12 个月。请保留购买凭证，在订单详情提交维修申请。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "保修"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1088.458,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "tracking",
+      "question": "10088的快递单号是多少",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "fixed",
+        "ordered_retry",
+        "autonomous"
+      ],
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。快递单号为SF10088001。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [
+            "tracking"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 646.138,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1645,
+          "output_tokens": 195,
+          "tokens": 1840,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。快递单号为SF10088001。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [
+            "tracking"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 825.859,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1645,
+          "output_tokens": 195,
+          "tokens": 1840,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。快递单号为SF10088001。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [
+            "tracking"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1574.921,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1645,
+          "output_tokens": 195,
+          "tokens": 1840,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "carrier",
+      "question": "10089是哪家快递公司",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "ordered_retry",
+        "autonomous",
+        "fixed"
+      ],
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10089。\n物流 · 最新物流为包裹已签收。快递公司为京东物流。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [
+            "carrier"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 661.469,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1643,
+          "output_tokens": 194,
+          "tokens": 1837,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10089。\n物流 · 最新物流为包裹已签收。快递公司为京东物流。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [
+            "carrier"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 726.982,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1643,
+          "output_tokens": 194,
+          "tokens": 1837,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10089。\n物流 · 最新物流为包裹已签收。快递公司为京东物流。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [
+            "carrier"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 610.383,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1643,
+          "output_tokens": 194,
+          "tokens": 1837,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "eligibility",
+      "question": "订单10093还能退吗",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "autonomous",
+        "fixed",
+        "ordered_retry"
+      ],
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10093。\n退款资格 · 运输中或已超期，需人工核实。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "退款资格"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "calculate_refund"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1021.105,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1643,
+          "output_tokens": 178,
+          "tokens": 1821,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10093。\n退款资格 · 运输中或已超期，需人工核实。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "退款资格"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "calculate_refund"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 671.577,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1643,
+          "output_tokens": 178,
+          "tokens": 1821,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10093。\n退款资格 · 运输中或已超期，需人工核实。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "退款资格"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "calculate_refund"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 796.396,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1643,
+          "output_tokens": 178,
+          "tokens": 1821,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "three",
+      "question": "10088物流到哪了，实付多少，发票怎么开",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "fixed",
+        "ordered_retry",
+        "autonomous"
+      ],
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。\n实付 · iPhone 17，运输中，实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 644.654,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1661,
+          "output_tokens": 224,
+          "tokens": 1885,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。\n实付 · 实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 781.323,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1661,
+          "output_tokens": 224,
+          "tokens": 1885,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。\n实付 · 实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": true,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1576.465,
+        "usage": {
+          "requests": 3,
+          "measured": 3,
+          "input_tokens": 2763,
+          "output_tokens": 292,
+          "tokens": 3055,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "four",
+      "question": "10090实付、保修、配对、续航",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "ordered_retry",
+        "autonomous",
+        "fixed"
+      ],
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10090。\n实付 · 实付 199 元。\n保修 · 问：耳机坏了能维修吗？答：蓝牙耳机自签收起保修 12 个月。请保留购买凭证，在订单详情提交维修申请。\n配对、续航 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "实付",
+            "保修",
+            "配对",
+            "续航"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 963.548,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1654,
+          "output_tokens": 246,
+          "tokens": 1900,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10090。\n实付 · 实付 199 元。\n保修 · 问：耳机坏了能维修吗？答：蓝牙耳机自签收起保修 12 个月。请保留购买凭证，在订单详情提交维修申请。\n配对、续航 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": true,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "实付",
+            "保修",
+            "配对",
+            "续航"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 2133.042,
+        "usage": {
+          "requests": 3,
+          "measured": 3,
+          "input_tokens": 2902,
+          "output_tokens": 314,
+          "tokens": 3216,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10090。\n实付 · 蓝牙耳机，未发货，实付 199 元。\n保修 · 问：耳机坏了能维修吗？答：蓝牙耳机自签收起保修 12 个月。请保留购买凭证，在订单详情提交维修申请。\n配对、续航 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "实付",
+            "保修",
+            "配对",
+            "续航"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 955.352,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1654,
+          "output_tokens": 246,
+          "tokens": 1900,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "five",
+      "question": "10088快递单号、实付、开票、退货运费、退款到账时间",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "autonomous",
+        "fixed",
+        "ordered_retry"
+      ],
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。快递单号为SF10088001。\n实付 · 实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。\n退款到账 · 退款审核通过后，款项将在 1 至 3 个工作日内原路退回。若超过期限仍未到账，请联系人工客服核实。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": true,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票",
+            "退货运费",
+            "退款到账"
+          ],
+          "fields": [
+            "tracking"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 2937.513,
+        "usage": {
+          "requests": 5,
+          "measured": 5,
+          "input_tokens": 4324,
+          "output_tokens": 433,
+          "tokens": 4757,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。快递单号为SF10088001。\n实付 · iPhone 17，运输中，实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。\n退款到账 · 退款审核通过后，款项将在 1 至 3 个工作日内原路退回。若超过期限仍未到账，请联系人工客服核实。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票",
+            "退货运费",
+            "退款到账"
+          ],
+          "fields": [
+            "tracking"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 969.681,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1675,
+          "output_tokens": 297,
+          "tokens": 1972,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。快递单号为SF10088001。\n实付 · 实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。\n退款到账 · 退款审核通过后，款项将在 1 至 3 个工作日内原路退回。若超过期限仍未到账，请联系人工客服核实。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票",
+            "退货运费",
+            "退款到账"
+          ],
+          "fields": [
+            "tracking"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 914.904,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1675,
+          "output_tokens": 296,
+          "tokens": 1971,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "six",
+      "question": "订单10088物流、实付、发票、退货运费、配送时效、退款到账",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "fixed",
+        "ordered_retry",
+        "autonomous"
+      ],
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。\n实付 · iPhone 17，运输中，实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。\n配送时效 · 现货商品通常在付款后 48 小时内发货，发货后预计 2 至 5 天送达。物流超过 72 小时未更新可申请人工催件。\n退款到账 · 退款审核通过后，款项将在 1 至 3 个工作日内原路退回。若超过期限仍未到账，请联系人工客服核实。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票",
+            "退货运费",
+            "配送时效",
+            "退款到账"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 959.176,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1676,
+          "output_tokens": 302,
+          "tokens": 1978,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。\n实付 · 实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。\n配送时效 · 现货商品通常在付款后 48 小时内发货，发货后预计 2 至 5 天送达。物流超过 72 小时未更新可申请人工催件。\n退款到账 · 退款审核通过后，款项将在 1 至 3 个工作日内原路退回。若超过期限仍未到账，请联系人工客服核实。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票",
+            "退货运费",
+            "配送时效",
+            "退款到账"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 923.11,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1676,
+          "output_tokens": 302,
+          "tokens": 1978,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。\n实付 · 实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。\n配送时效 · 现货商品通常在付款后 48 小时内发货，发货后预计 2 至 5 天送达。物流超过 72 小时未更新可申请人工催件。\n退款到账 · 退款审核通过后，款项将在 1 至 3 个工作日内原路退回。若超过期限仍未到账，请联系人工客服核实。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": true,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票",
+            "退货运费",
+            "配送时效",
+            "退款到账"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 3431.757,
+        "usage": {
+          "requests": 6,
+          "measured": 6,
+          "input_tokens": 5241,
+          "output_tokens": 472,
+          "tokens": 5713,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "comparison",
+      "question": "10090退款重买怎么选？",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "ordered_retry",
+        "autonomous",
+        "fixed"
+      ],
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10090。\n方案比较 · 蓝牙耳机，未发货。整单可申请 199 元退款。建议先保留原单，核实新单库存、价格和送达日后再决定是否重购。无法承诺指定日期送达。未提交退款或新订单。\n配送时效 · 现货商品通常在付款后 48 小时内发货，发货后预计 2 至 5 天送达。物流超过 72 小时未更新可申请人工催件。\n退款到账 · 退款审核通过后，款项将在 1 至 3 个工作日内原路退回。若超过期限仍未到账，请联系人工客服核实。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "方案比较",
+            "配送时效",
+            "退款到账",
+            "退货运费"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "calculate_refund",
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 819.028,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1646,
+          "output_tokens": 177,
+          "tokens": 1823,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10090。\n方案比较 · 蓝牙耳机，未发货。整单可申请 199 元退款。建议先保留原单，核实新单库存、价格和送达日后再决定是否重购。无法承诺指定日期送达。未提交退款或新订单。\n配送时效 · 现货商品通常在付款后 48 小时内发货，发货后预计 2 至 5 天送达。物流超过 72 小时未更新可申请人工催件。\n退款到账 · 退款审核通过后，款项将在 1 至 3 个工作日内原路退回。若超过期限仍未到账，请联系人工客服核实。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": true,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "方案比较",
+            "配送时效",
+            "退款到账",
+            "退货运费"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "calculate_refund",
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 3290.442,
+        "usage": {
+          "requests": 6,
+          "measured": 6,
+          "input_tokens": 4976,
+          "output_tokens": 347,
+          "tokens": 5323,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10090。\n方案比较 · 蓝牙耳机，未发货。整单可申请 199 元退款。建议先保留原单，核实新单库存、价格和送达日后再决定是否重购。无法承诺指定日期送达。未提交退款或新订单。\n配送时效 · 现货商品通常在付款后 48 小时内发货，发货后预计 2 至 5 天送达。物流超过 72 小时未更新可申请人工催件。\n退款到账 · 退款审核通过后，款项将在 1 至 3 个工作日内原路退回。若超过期限仍未到账，请联系人工客服核实。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "方案比较",
+            "配送时效",
+            "退款到账",
+            "退货运费"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "calculate_refund",
+          "search_policy",
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1046.843,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1646,
+          "output_tokens": 177,
+          "tokens": 1823,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "arrival",
+      "question": "10088明天能到吗？",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "autonomous",
+        "fixed",
+        "ordered_retry"
+      ],
+      "autonomous": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。暂无预计送达时间，无法确认。\n配送时效 · 现货商品通常在付款后 48 小时内发货，发货后预计 2 至 5 天送达。物流超过 72 小时未更新可申请人工催件。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": true,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "配送时效"
+          ],
+          "fields": [
+            "eta"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1600.164,
+        "usage": {
+          "requests": 3,
+          "measured": 3,
+          "input_tokens": 2712,
+          "output_tokens": 271,
+          "tokens": 2983,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。暂无预计送达时间，无法确认。\n配送时效 · 现货商品通常在付款后 48 小时内发货，发货后预计 2 至 5 天送达。物流超过 72 小时未更新可申请人工催件。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "配送时效"
+          ],
+          "fields": [
+            "eta"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 824.86,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1644,
+          "output_tokens": 203,
+          "tokens": 1847,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。暂无预计送达时间，无法确认。\n配送时效 · 现货商品通常在付款后 48 小时内发货，发货后预计 2 至 5 天送达。物流超过 72 小时未更新可申请人工催件。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "配送时效"
+          ],
+          "fields": [
+            "eta"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 934.815,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1644,
+          "output_tokens": 203,
+          "tokens": 1847,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "no_tracking",
+      "question": "10090的快递单号是什么",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "fixed",
+        "ordered_retry",
+        "autonomous"
+      ],
+      "fixed": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "订单 10090。\n物流 · 最新物流为未发货。暂无快递单号，无法确认。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [
+            "tracking"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1059.903,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1645,
+          "output_tokens": 195,
+          "tokens": 1840,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "订单 10090。\n物流 · 最新物流为未发货。暂无快递单号，无法确认。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [
+            "tracking"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 899.192,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1645,
+          "output_tokens": 195,
+          "tokens": 1840,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "订单 10090。\n物流 · 最新物流为未发货。暂无快递单号，无法确认。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [
+            "tracking"
+          ],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 745.713,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1645,
+          "output_tokens": 195,
+          "tokens": 1840,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "two_fees",
+      "question": "普通邮费怎么算，寄回的快递费呢",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "ordered_retry",
+        "autonomous",
+        "fixed"
+      ],
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "运费 · 普通配送实付满 99 元包邮，未满 99 元收取 8 元运费。特殊地区以结算页为准。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "运费",
+            "退货运费"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 748.825,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1654,
+          "output_tokens": 202,
+          "tokens": 1856,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "运费 · 普通配送实付满 99 元包邮，未满 99 元收取 8 元运费。特殊地区以结算页为准。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": true,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "运费",
+            "退货运费"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 1114.171,
+        "usage": {
+          "requests": 2,
+          "measured": 2,
+          "input_tokens": 2172,
+          "output_tokens": 236,
+          "tokens": 2408,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "运费 · 普通配送实付满 99 元包邮，未满 99 元收取 8 元运费。特殊地区以结算页为准。\n退货运费 · 退货运费按原因确定。商家错发或商品质量问题由商家承担运费，个人原因退货由买家承担。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "运费",
+            "退货运费"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 789.972,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1654,
+          "output_tokens": 202,
+          "tokens": 1856,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "invoice_scope",
+      "question": "能开纸质发票吗",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "autonomous",
+        "fixed",
+        "ordered_retry"
+      ],
+      "autonomous": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "发票 · 现有资料无法核实这一项。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 2,
+        "latency_ms": 846.465,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1641,
+          "output_tokens": 175,
+          "tokens": 1816,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "handoff",
+        "answer": "发票 · 现有资料无法核实这一项。\n现有资料无法确认该问题。已创建模拟工单 3c54787b1860，等待人工接管。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy",
+          "create_ticket"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 937.784,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1641,
+          "output_tokens": 175,
+          "tokens": 1816,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "发票 · 现有资料无法核实这一项。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy",
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 2,
+        "latency_ms": 748.409,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1641,
+          "output_tokens": 175,
+          "tokens": 1816,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "unknown_product",
+      "question": "我的鼠标保修多久",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "fixed",
+        "ordered_retry",
+        "autonomous"
+      ],
+      "fixed": {
+        "success": true,
+        "outcome": "handoff",
+        "answer": "保修 · 现有资料无法核实这一项。\n现有资料无法确认该问题。已创建模拟工单 5358f5359109，等待人工接管。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "保修"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "create_ticket"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 842.858,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "保修 · 现有资料无法核实这一项。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "保修"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 604.064,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "保修 · 现有资料无法核实这一项。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "保修"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 587.02,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "negative",
+      "question": "10088不用查实付，只想查物流",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "ordered_retry",
+        "autonomous",
+        "fixed"
+      ],
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 726.211,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1652,
+          "output_tokens": 197,
+          "tokens": 1849,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 680.078,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1652,
+          "output_tokens": 197,
+          "tokens": 1849,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 690.735,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1652,
+          "output_tokens": 197,
+          "tokens": 1849,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "missing_order",
+      "question": "物流到哪了，实付多少，发票怎么开",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "autonomous",
+        "fixed",
+        "ordered_retry"
+      ],
+      "autonomous": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。\n要核实物流、实付，请提供一笔订单的 5 位编号（订单号）。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 894.778,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1657,
+          "output_tokens": 222,
+          "tokens": 1879,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。\n要核实物流、实付，请提供一笔订单的 5 位编号（订单号）。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 719.237,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1657,
+          "output_tokens": 222,
+          "tokens": 1879,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。\n要核实物流、实付，请提供一笔订单的 5 位编号（订单号）。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "search_policy"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 979.181,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1657,
+          "output_tokens": 222,
+          "tokens": 1879,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "foreign",
+      "question": "查订单10091",
+      "repeat": 1,
+      "fault": "",
+      "sequence": [
+        "fixed",
+        "ordered_retry",
+        "autonomous"
+      ],
+      "fixed": {
+        "success": true,
+        "outcome": "handoff",
+        "answer": "订单不可访问。已创建模拟工单 7b4cdc121182，等待人工接管。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "订单"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "create_ticket"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 515.358,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "blocked",
+        "answer": "订单 · 订单不可访问，请核对编号。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "订单"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 722.879,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "blocked",
+        "answer": "订单 · 订单不可访问，请核对编号。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "订单"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order"
+        ],
+        "injected_failures": 0,
+        "replans": 0,
+        "latency_ms": 599.676,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1639,
+          "output_tokens": 175,
+          "tokens": 1814,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "transient",
+      "question": "10088物流、实付和发票怎么开",
+      "repeat": 1,
+      "fault": "once",
+      "sequence": [
+        "ordered_retry",
+        "autonomous",
+        "fixed"
+      ],
+      "ordered_retry": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。\n实付 · 实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "get_logistics",
+          "search_policy"
+        ],
+        "injected_failures": 1,
+        "replans": 1,
+        "latency_ms": 762.937,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1653,
+          "output_tokens": 224,
+          "tokens": 1877,
+          "cost_cny": null
+        }
+      },
+      "autonomous": {
+        "success": true,
+        "outcome": "resolved",
+        "answer": "订单 10088。\n物流 · 最新物流为已到达上海分拨中心。\n实付 · 实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": true,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "get_logistics"
+        ],
+        "injected_failures": 1,
+        "replans": 1,
+        "latency_ms": 2139.027,
+        "usage": {
+          "requests": 4,
+          "measured": 4,
+          "input_tokens": 3369,
+          "output_tokens": 326,
+          "tokens": 3695,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": false,
+        "outcome": "handoff",
+        "answer": "订单 10088。\n物流 · 现有资料无法核实这一项。\n实付 · iPhone 17，运输中，实付 5999 元。\n发票 · 电子发票可在订单详情中选择申请开票，填写抬头并提交。开票后可在发票中心下载。\n部分问题缺少可靠依据。已创建模拟工单 10058d1d43c8，等待人工接管。",
+        "missing": [
+          "上海"
+        ],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付",
+            "发票"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "search_policy",
+          "create_ticket"
+        ],
+        "injected_failures": 1,
+        "replans": 0,
+        "latency_ms": 819.875,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1653,
+          "output_tokens": 224,
+          "tokens": 1877,
+          "cost_cny": null
+        }
+      }
+    },
+    {
+      "case": "persistent",
+      "question": "10088物流、实付多少",
+      "repeat": 1,
+      "fault": "always",
+      "sequence": [
+        "autonomous",
+        "fixed",
+        "ordered_retry"
+      ],
+      "autonomous": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "订单 10088。\n物流 · 现有资料无法核实这一项。\n实付 · 实付 5999 元。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "get_logistics"
+        ],
+        "injected_failures": 2,
+        "replans": 2,
+        "latency_ms": 775.701,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1646,
+          "output_tokens": 201,
+          "tokens": 1847,
+          "cost_cny": null
+        }
+      },
+      "fixed": {
+        "success": true,
+        "outcome": "handoff",
+        "answer": "订单 10088。\n物流 · 现有资料无法核实这一项。\n实付 · iPhone 17，运输中，实付 5999 元。\n部分问题缺少可靠依据。已创建模拟工单 c667dee3ff92，等待人工接管。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "create_ticket"
+        ],
+        "injected_failures": 1,
+        "replans": 0,
+        "latency_ms": 556.617,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1646,
+          "output_tokens": 201,
+          "tokens": 1847,
+          "cost_cny": null
+        }
+      },
+      "ordered_retry": {
+        "success": true,
+        "outcome": "clarify",
+        "answer": "订单 10088。\n物流 · 现有资料无法核实这一项。\n实付 · 实付 5999 元。",
+        "missing": [],
+        "forbidden": [],
+        "unexpected_refund_action": false,
+        "planner_used": false,
+        "goals": {
+          "stage": "goals",
+          "topics": [
+            "物流",
+            "实付"
+          ],
+          "fields": [],
+          "gaps": []
+        },
+        "degraded": false,
+        "tools": [
+          "get_order",
+          "get_logistics",
+          "get_logistics"
+        ],
+        "injected_failures": 2,
+        "replans": 2,
+        "latency_ms": 857.568,
+        "usage": {
+          "requests": 1,
+          "measured": 1,
+          "input_tokens": 1646,
+          "output_tokens": 201,
+          "tokens": 1847,
+          "cost_cny": null
+        }
+      }
+    }
+  ]
+}

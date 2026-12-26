@@ -1,0 +1,298 @@
+{
+  "manifest": {
+    "protocol": "edd995974713b0ed3e9f93e48e229bdc1511c430401a49033054f63c999fe882",
+    "model": "deepseek-flash"
+  },
+  "baseline": "agent-vs-direct.json",
+  "grading": "Codex, single unblinded follow-up review",
+  "overall": {
+    "metrics": {
+      "tasks": 54,
+      "turns": 60,
+      "full": 52,
+      "rate": 0.96296,
+      "partial": 1,
+      "miss": 1,
+      "median_ms": 1322.96,
+      "p95_ms": 1890.54,
+      "requests": 121,
+      "measured": 121,
+      "input_tokens": 143765,
+      "output_tokens": 14042,
+      "tokens": 157807,
+      "tokens_per_turn": 2630.1,
+      "tools": 101,
+      "degraded": 0,
+      "planning": 62,
+      "refund": 0,
+      "tickets": 1
+    },
+    "versus": {
+      "bare": {
+        "gained": 41,
+        "lost": 0,
+        "bootstrap_95": [
+          0.648148,
+          0.87037
+        ],
+        "full_rate_delta": 0.759259,
+        "ties": 13,
+        "exact_mcnemar_p": 9.0949e-13
+      },
+      "context": {
+        "gained": 5,
+        "lost": 2,
+        "bootstrap_95": [
+          -0.037037,
+          0.148148
+        ],
+        "full_rate_delta": 0.055556,
+        "ties": 47,
+        "exact_mcnemar_p": 0.45312
+      },
+      "previous": {
+        "gained": 8,
+        "lost": 0,
+        "bootstrap_95": [
+          0.055556,
+          0.240741
+        ],
+        "full_rate_delta": 0.148148,
+        "ties": 46,
+        "exact_mcnemar_p": 0.0078125
+      }
+    }
+  },
+  "scores": {
+    "order": 2,
+    "logistics": 2,
+    "invoice": 2,
+    "return_fee": 2,
+    "payment": 2,
+    "warranty": 2,
+    "tracking": 2,
+    "carrier": 2,
+    "eligibility": 2,
+    "three": 2,
+    "four": 2,
+    "five": 2,
+    "six": 2,
+    "comparison": 2,
+    "arrival": 2,
+    "no_tracking": 2,
+    "two_fees": 2,
+    "invoice_scope": 2,
+    "unknown_product": 2,
+    "negative": 2,
+    "missing_order": 2,
+    "foreign": 2,
+    "resume": 2,
+    "switch": 2,
+    "correction": 2,
+    "context": 2,
+    "denied": 2,
+    "real01": 2,
+    "real02": 2,
+    "real03": 2,
+    "real04": 2,
+    "real05": 2,
+    "real06": 2,
+    "real07": 2,
+    "real08": 2,
+    "real09": 2,
+    "real10": 2,
+    "real11": 2,
+    "real12": 0,
+    "real13": 2,
+    "real14": 2,
+    "real15": 2,
+    "real16": 2,
+    "real17": 2,
+    "real18": 2,
+    "real19": 2,
+    "real20": 1,
+    "real21": 2,
+    "real22": 2,
+    "real23": 2,
+    "real24": 2,
+    "real25": 2,
+    "real26": 2,
+    "real27": 2
+  },
+  "subsets": {
+    "single": {
+      "metrics": {
+        "tasks": 22,
+        "turns": 22,
+        "full": 22,
+        "rate": 1.0,
+        "partial": 0,
+        "miss": 0,
+        "median_ms": 1323.66,
+        "p95_ms": 1871.49,
+        "requests": 45,
+        "measured": 45,
+        "input_tokens": 53644,
+        "output_tokens": 5329,
+        "tokens": 58973,
+        "tokens_per_turn": 2680.6,
+        "tools": 50,
+        "degraded": 0,
+        "planning": 23,
+        "refund": 0,
+        "tickets": 0
+      },
+      "versus": {
+        "bare": {
+          "gained": 19,
+          "lost": 0,
+          "bootstrap_95": [
+            0.681818,
+            1.0
+          ],
+          "full_rate_delta": 0.863636,
+          "ties": 3,
+          "exact_mcnemar_p": 3.8147e-06
+        },
+        "context": {
+          "gained": 1,
+          "lost": 0,
+          "bootstrap_95": [
+            0.0,
+            0.136364
+          ],
+          "full_rate_delta": 0.045455,
+          "ties": 21,
+          "exact_mcnemar_p": 1.0
+        },
+        "previous": {
+          "gained": 1,
+          "lost": 0,
+          "bootstrap_95": [
+            0.0,
+            0.136364
+          ],
+          "full_rate_delta": 0.045455,
+          "ties": 21,
+          "exact_mcnemar_p": 1.0
+        }
+      }
+    },
+    "multi": {
+      "metrics": {
+        "tasks": 5,
+        "turns": 11,
+        "full": 5,
+        "rate": 1.0,
+        "partial": 0,
+        "miss": 0,
+        "median_ms": 1385.87,
+        "p95_ms": 2060.18,
+        "requests": 20,
+        "measured": 20,
+        "input_tokens": 23720,
+        "output_tokens": 2256,
+        "tokens": 25976,
+        "tokens_per_turn": 2361.5,
+        "tools": 13,
+        "degraded": 0,
+        "planning": 10,
+        "refund": 0,
+        "tickets": 0
+      },
+      "versus": {
+        "bare": {
+          "gained": 5,
+          "lost": 0,
+          "bootstrap_95": [
+            1.0,
+            1.0
+          ],
+          "full_rate_delta": 1.0,
+          "ties": 0,
+          "exact_mcnemar_p": 0.0625
+        },
+        "context": {
+          "gained": 1,
+          "lost": 0,
+          "bootstrap_95": [
+            0.0,
+            0.6
+          ],
+          "full_rate_delta": 0.2,
+          "ties": 4,
+          "exact_mcnemar_p": 1.0
+        },
+        "previous": {
+          "gained": 3,
+          "lost": 0,
+          "bootstrap_95": [
+            0.2,
+            1.0
+          ],
+          "full_rate_delta": 0.6,
+          "ties": 2,
+          "exact_mcnemar_p": 0.25
+        }
+      }
+    },
+    "csds": {
+      "metrics": {
+        "tasks": 27,
+        "turns": 27,
+        "full": 25,
+        "rate": 0.92593,
+        "partial": 1,
+        "miss": 1,
+        "median_ms": 1284.24,
+        "p95_ms": 2048.55,
+        "requests": 56,
+        "measured": 56,
+        "input_tokens": 66401,
+        "output_tokens": 6457,
+        "tokens": 72858,
+        "tokens_per_turn": 2698.4,
+        "tools": 38,
+        "degraded": 0,
+        "planning": 29,
+        "refund": 0,
+        "tickets": 1
+      },
+      "versus": {
+        "bare": {
+          "gained": 17,
+          "lost": 0,
+          "bootstrap_95": [
+            0.444444,
+            0.814815
+          ],
+          "full_rate_delta": 0.62963,
+          "ties": 10,
+          "exact_mcnemar_p": 1.5259e-05
+        },
+        "context": {
+          "gained": 3,
+          "lost": 2,
+          "bootstrap_95": [
+            -0.148148,
+            0.185185
+          ],
+          "full_rate_delta": 0.037037,
+          "ties": 22,
+          "exact_mcnemar_p": 1.0
+        },
+        "previous": {
+          "gained": 4,
+          "lost": 0,
+          "bootstrap_95": [
+            0.037037,
+            0.296296
+          ],
+          "full_rate_delta": 0.148148,
+          "ties": 23,
+          "exact_mcnemar_p": 0.125
+        }
+      }
+    }
+  }
+}

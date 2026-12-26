@@ -1,0 +1,341 @@
+{
+  "dataset": "CSDS",
+  "split": "val",
+  "sessions": 303,
+  "windows": 476,
+  "classification": {
+    "requests": 476,
+    "measured": 476,
+    "input_tokens": 827689,
+    "output_tokens": 159786,
+    "tokens": 987475,
+    "windows_with_calls": 476,
+    "p95_request_ms_per_active_window": 1417.45
+  },
+  "errors": {
+    "ValidationError": 9
+  },
+  "degraded": {
+    "before": 21,
+    "after": 18
+  },
+  "routing": {
+    "model": {
+      "topic_recall": {
+        "hits": 257,
+        "total": 353,
+        "rate": 0.728045
+      },
+      "multi_all_recalled": {
+        "hits": 20,
+        "total": 48,
+        "rate": 0.416667
+      },
+      "emitted": 502,
+      "annotated_share": {
+        "hits": 257,
+        "total": 502,
+        "rate": 0.511952
+      },
+      "complete_sessions": 212
+    },
+    "before": {
+      "topic_recall": {
+        "hits": 188,
+        "total": 353,
+        "rate": 0.532578
+      },
+      "multi_all_recalled": {
+        "hits": 15,
+        "total": 48,
+        "rate": 0.3125
+      },
+      "emitted": 382,
+      "annotated_share": {
+        "hits": 188,
+        "total": 382,
+        "rate": 0.492147
+      },
+      "complete_sessions": 155
+    },
+    "after": {
+      "topic_recall": {
+        "hits": 240,
+        "total": 353,
+        "rate": 0.679887
+      },
+      "multi_all_recalled": {
+        "hits": 19,
+        "total": 48,
+        "rate": 0.395833
+      },
+      "emitted": 484,
+      "annotated_share": {
+        "hits": 240,
+        "total": 484,
+        "rate": 0.495868
+      },
+      "complete_sessions": 198
+    }
+  },
+  "evidence": {
+    "before": {
+      "topic_recall": {
+        "hits": 144,
+        "total": 278,
+        "rate": 0.517986
+      },
+      "multi_all_recalled": {
+        "hits": 10,
+        "total": 26,
+        "rate": 0.384615
+      },
+      "emitted": 227,
+      "annotated_share": {
+        "hits": 144,
+        "total": 227,
+        "rate": 0.634361
+      },
+      "complete_sessions": 127,
+      "searches": 363
+    },
+    "after": {
+      "topic_recall": {
+        "hits": 184,
+        "total": 278,
+        "rate": 0.661871
+      },
+      "multi_all_recalled": {
+        "hits": 13,
+        "total": 26,
+        "rate": 0.5
+      },
+      "emitted": 286,
+      "annotated_share": {
+        "hits": 184,
+        "total": 286,
+        "rate": 0.643357
+      },
+      "complete_sessions": 161,
+      "searches": 469
+    }
+  },
+  "routing_delta": {
+    "gained": 52,
+    "lost": 0,
+    "recall_delta": 0.147309,
+    "bootstrap_95": [
+      0.109551,
+      0.186246
+    ]
+  },
+  "evidence_delta": {
+    "gained": 40,
+    "lost": 0,
+    "recall_delta": 0.143885,
+    "bootstrap_95": [
+      0.103943,
+      0.18705
+    ]
+  },
+  "by_topic": {
+    "专票": {
+      "targets": 8,
+      "model": {
+        "hits": 0,
+        "emitted": 0
+      },
+      "before": {
+        "hits": 0,
+        "emitted": 0
+      },
+      "after": {
+        "hits": 0,
+        "emitted": 0
+      }
+    },
+    "人工": {
+      "targets": 18,
+      "model": {
+        "hits": 6,
+        "emitted": 50
+      },
+      "before": {
+        "hits": 4,
+        "emitted": 26
+      },
+      "after": {
+        "hits": 6,
+        "emitted": 43
+      }
+    },
+    "修改发票": {
+      "targets": 29,
+      "model": {
+        "hits": 25,
+        "emitted": 33
+      },
+      "before": {
+        "hits": 15,
+        "emitted": 22
+      },
+      "after": {
+        "hits": 25,
+        "emitted": 32
+      }
+    },
+    "发票": {
+      "targets": 26,
+      "model": {
+        "hits": 24,
+        "emitted": 50
+      },
+      "before": {
+        "hits": 22,
+        "emitted": 43
+      },
+      "after": {
+        "hits": 25,
+        "emitted": 53
+      }
+    },
+    "取消订单": {
+      "targets": 35,
+      "model": {
+        "hits": 18,
+        "emitted": 28
+      },
+      "before": {
+        "hits": 11,
+        "emitted": 16
+      },
+      "after": {
+        "hits": 14,
+        "emitted": 23
+      }
+    },
+    "拒收": {
+      "targets": 17,
+      "model": {
+        "hits": 16,
+        "emitted": 23
+      },
+      "before": {
+        "hits": 13,
+        "emitted": 18
+      },
+      "after": {
+        "hits": 14,
+        "emitted": 22
+      }
+    },
+    "物流": {
+      "targets": 31,
+      "model": {
+        "hits": 25,
+        "emitted": 99
+      },
+      "before": {
+        "hits": 18,
+        "emitted": 90
+      },
+      "after": {
+        "hits": 25,
+        "emitted": 106
+      }
+    },
+    "缺件": {
+      "targets": 16,
+      "model": {
+        "hits": 15,
+        "emitted": 25
+      },
+      "before": {
+        "hits": 13,
+        "emitted": 20
+      },
+      "after": {
+        "hits": 15,
+        "emitted": 23
+      }
+    },
+    "运费": {
+      "targets": 11,
+      "model": {
+        "hits": 11,
+        "emitted": 19
+      },
+      "before": {
+        "hits": 9,
+        "emitted": 23
+      },
+      "after": {
+        "hits": 10,
+        "emitted": 26
+      }
+    },
+    "退款": {
+      "targets": 18,
+      "model": {
+        "hits": 7,
+        "emitted": 27
+      },
+      "before": {
+        "hits": 0,
+        "emitted": 1
+      },
+      "after": {
+        "hits": 1,
+        "emitted": 3
+      }
+    },
+    "退款到账": {
+      "targets": 42,
+      "model": {
+        "hits": 32,
+        "emitted": 46
+      },
+      "before": {
+        "hits": 15,
+        "emitted": 28
+      },
+      "after": {
+        "hits": 29,
+        "emitted": 45
+      }
+    },
+    "退货运费": {
+      "targets": 20,
+      "model": {
+        "hits": 17,
+        "emitted": 22
+      },
+      "before": {
+        "hits": 15,
+        "emitted": 20
+      },
+      "after": {
+        "hits": 17,
+        "emitted": 24
+      }
+    },
+    "配送时效": {
+      "targets": 82,
+      "model": {
+        "hits": 61,
+        "emitted": 80
+      },
+      "before": {
+        "hits": 53,
+        "emitted": 75
+      },
+      "after": {
+        "hits": 59,
+        "emitted": 84
+      }
+    }
+  },
+  "model": "deepseek-flash",
+  "before": "955487018af69416a57ce40c40c8783f5630e1f3dcb77cb64df7e210332acae1",
+  "after": "8fb5d1232e4fd8260b86088c392ca7ebeb753618e1f9030ea7da1574a682ce3c"
+}

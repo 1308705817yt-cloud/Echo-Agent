@@ -3,7 +3,7 @@ import os
 import secrets
 
 from .service import configured_service
-from .store import uid
+from .common import uid
 
 
 def configure_model(args):
@@ -20,6 +20,10 @@ def configure_model(args):
 def main():
     parser = argparse.ArgumentParser(description="本地电商客服演示")
     parser.add_argument("--cli", action="store_true")
+    strategy = parser.add_mutually_exclusive_group()
+    strategy.add_argument("--autonomous", action="store_true", default=None, help="自主查询、补查和答复，在线默认启用")
+    strategy.add_argument("--fixed", action="store_false", dest="autonomous", default=None, help="使用固定流程")
+    strategy.add_argument("--ordered-retry", action="store_true", help="只读按序重试，不调用规划模型")
     parser.add_argument("--port", type=int, default=8765)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--live", action="store_true", help="启用真实模型，可能产生费用")
@@ -36,11 +40,16 @@ def main():
     configure_model(args)
     if args.bge:
         os.environ["HARNESS_BGE"] = "1"
-    service = configured_service(simulation=args.offline or args.demo)
+    service = configured_service(simulation=args.offline or args.demo, autonomous=args.autonomous,
+                                 ordered_retry=args.ordered_retry)
+    if service.dialogue:
+        print("模型按需查询、补查与自主答复已开启。可用 --fixed 切换到固定流程。")
+    elif service.autonomous:
+        print("只读自主规划已开启。" if not service.limited else "缺少模型，仅提供快捷查询。")
     if args.demo:
         from .simulation import seed_demo
         seed_demo(service.store)
-    print(f"DeepSeek {service.version} · 客服问题和近期上下文会脱敏后发送，按量计费。可用 --offline 关闭。"
+    print(f"DeepSeek {service.version} · 客服问题、近期上下文和自主查询所需的证据摘要会脱敏后发送，按量计费。可用 --offline 关闭。"
           if service.model else "无模型 · 仅查询和人工登记" if service.limited else "离线模拟模式")
     if args.cli:
         sid = uid()

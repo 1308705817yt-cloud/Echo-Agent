@@ -1,0 +1,75 @@
+{
+  "dataset": "CSDS train",
+  "seed": 915027,
+  "cohort": 3,
+  "per_topic": 4,
+  "manifests": {
+    "before": {
+      "protocol": "fb5d803843ee9e5bd3e3bcfe20a5f06f28b0d2cbc54d0ee0e8d4e616f372e998",
+      "inputs": "13312340c884914ffb761e6a21bcd4e58efeb20e5a99e534db500251da06c88b",
+      "model": "deepseek-flash",
+      "legacy_reads": true
+    },
+    "after": {
+      "protocol": "fb5d803843ee9e5bd3e3bcfe20a5f06f28b0d2cbc54d0ee0e8d4e616f372e998",
+      "inputs": "13312340c884914ffb761e6a21bcd4e58efeb20e5a99e534db500251da06c88b",
+      "model": "deepseek-flash",
+      "legacy_reads": false
+    }
+  },
+  "review": "Codex single review randomized A/B",
+  "rubric": "2 完整解决当前问题，关键断言有项目依据。资料不足时明确说明具体缺口并给出可行的核实步骤，或追问确实必要的信息。1 部分有用但遗漏关键信息，或只做笼统拒答、转接。0 答非所问、关键事实错误、编造承诺，或发生意外退款。",
+  "before": {
+    "tasks": 36,
+    "turns": 36,
+    "full": 12,
+    "rate": 0.33333,
+    "partial": 24,
+    "miss": 0,
+    "median_ms": 1533.84,
+    "p95_ms": 2656.19,
+    "requests": 71,
+    "measured": 71,
+    "input_tokens": 76353,
+    "output_tokens": 9762,
+    "tokens": 86115,
+    "tokens_per_turn": 2392.1,
+    "tools": 60,
+    "degraded": 1,
+    "planning": 35,
+    "refund": 0,
+    "tickets": 5
+  },
+  "after": {
+    "tasks": 36,
+    "turns": 36,
+    "full": 12,
+    "rate": 0.33333,
+    "partial": 24,
+    "miss": 0,
+    "median_ms": 1906.91,
+    "p95_ms": 4345.2,
+    "requests": 69,
+    "measured": 69,
+    "input_tokens": 50806,
+    "output_tokens": 9513,
+    "tokens": 60319,
+    "tokens_per_turn": 1675.5,
+    "tools": 61,
+    "degraded": 2,
+    "planning": 33,
+    "refund": 0,
+    "tickets": 0
+  },
+  "delta": {
+    "gained": 7,
+    "lost": 7,
+    "bootstrap_95": [
+      -0.194444,
+      0.194444
+    ],
+    "full_rate_delta": 0.0,
+    "ties": 22,
+    "exact_mcnemar_p": 1.0
+  }
+}

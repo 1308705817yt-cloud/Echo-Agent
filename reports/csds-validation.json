@@ -1,7 +1,7 @@
 {
   "dataset": "CSDS",
   "split": "val",
-  "protocol": "c0e6010ffc28a26d85e992f8c10e30a06c24da7c1336d8ccf131d80bed376658",
+  "protocol": "53fcf79596dabe18049621eab1fdb152da07f96b821b8b0d11a9d051ea89f3cb",
   "files": {
     "train": {
       "sessions": 9101,
@@ -27,16 +27,16 @@
     "mapped_sessions": 303,
     "agent_offline": {
       "topic_recall": {
-        "hits": 127,
+        "hits": 196,
         "total": 353,
-        "rate": 0.359773
+        "rate": 0.555241
       },
       "multi_all_recalled": {
-        "hits": 5,
+        "hits": 15,
         "total": 48,
-        "rate": 0.104167
+        "rate": 0.3125
       },
-      "mapped_topics_emitted": 344
+      "mapped_topics_emitted": 444
     },
     "train_centroids": {
       "sessions": 9101,

@@ -4,7 +4,7 @@ import math
 from collections import Counter
 from itertools import product
 
-from .store import dump
+from .common import dump
 from .topics import canonical
 from .value import CHECK_COST, EVENT_LOSS, calibrate, candidate, rank, score
 
@@ -119,7 +119,7 @@ def patrol(db, now):
             delta = round(post["rate"]-f["recent"]["rate"], 4) if post["n"] >= 5 else None
             action = next((a for a in report["plans"][0]["actions"] if a["metric"]==f["metric"]), None)
             item = dict(label=f["label"], metric=f["metric"], post=post, delta=delta)
-            if delta is not None and action:
+            if delta is not None and action and report.get("applied", True):
                 # 用干预前同等样本数做标准化。超过历史基线的部分才算超额损失。
                 before = f["excess"]
                 remaining = max(0, (post["rate"]-f["past"]["rate"])*f["recent"]["n"])

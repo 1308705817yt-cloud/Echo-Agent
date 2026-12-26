@@ -73,6 +73,14 @@ nav button{border:none;color:#52666a}nav .active{color:#145e54;font-weight:bold;
 <p class="muted">输入启动终端中的后台口令，查看本地通知和模拟工单。</p>
 <input type="password" autocomplete="off" id="token" placeholder="本次后台口令" aria-label="后台口令"><button id="load">查看 / 刷新</button>
 <div id="planning" hidden>
+<div class="decision">
+<h3>退款异常 · 知识改进沙盘</h3>
+<p>独立内存库，离线重放同一批模拟订单。不会变更工作台订单和正式知识库。</p>
+<button id="preview">调查退款异常</button>
+<div id="finding" aria-live="polite"></div>
+<div id="replay" hidden><button class="primary" id="approve">批准模拟知识补充</button><button id="skip">维持原文</button></div>
+<div id="review" aria-live="polite"></div>
+</div>
 <div id="loop">
 <h3>持续模拟 · 配送异常</h3>
 <div class="row"><label>每轮预算 ¥ <input id="budget" type="number" min="0" max="2000" value="360" required></label>
@@ -97,7 +105,7 @@ const customerHeaders=()=>({'X-Customer-Token':$('#customer').value.trim()})
 $('#customer').onchange=reset
 fetch('/api/runtime').then(r=>r.json()).then(r=>{
  if(r.customer_auth){$('#customer').hidden=false;identity='已启用客户身份校验';$('#status').textContent=identity}
- $('header small').textContent='● '+r.model+(r.model==='DeepSeek'?' '+r.version+'（按量计费）':'')+' · '+r.embedding+' · 客服为模拟环境'
+ $('header small').textContent='● '+r.model+(r.model==='DeepSeek'?' '+r.version+'（按量计费）':'')+' · '+r.embedding+(r.dialogue?' · 按需查询与自主答复':r.autonomous?' · 只读自主规划':r.ordered_retry?' · 按序重试':' · 固定流程')+' · 客服为模拟环境'
 }).catch(()=>{})
 function el(parent,tag,text='',cls=''){
  const node=document.createElement(tag); node.textContent=text; node.className=cls;parent.append(node);return node
@@ -122,7 +130,7 @@ $('#reset').onclick=reset
 for(const q of ['查订单 10088','订单10088到哪了，退货运费谁承担？','10090 退款重买，周五能到吗？','10090申请退款，另外怎么开发票？','退款进度','我的工单','转人工']){
  el($('#examples'),'button',q).onclick=()=>{if(!busy){box.value=q;$('#ask').requestSubmit()}}
 }
-const labels={options:'方案比较',summary:'只读摘要',status:'查询进度',research:'多步查询',router:'分流',orders:'查单',compliance:'合规',tickets:'工单',knowledge:'知识检索',general:'回复'}
+const labels={lookup:'查询证据',converse:'判断依据并补查或答复',reads:'按序核验',agent:'自主规划与核验',options:'方案比较',summary:'只读摘要',status:'查询进度',research:'多步查询',router:'分流',orders:'查单',compliance:'合规',tickets:'工单',knowledge:'知识检索',general:'回复'}
 function feedback(b,id,session){
  const tools=el(b,'div','','rate')
  for(const [label,helpful] of [['有帮助',true],['未解决',false]]){
@@ -147,10 +155,15 @@ async function show(r){
  const backup=data.inference.some(x=>x.stage==='backup')
  if(backup)el(trace,'p','已尝试备用模型','muted')
  const coverage=data.inference.find(x=>x.stage==='coverage')
+ for(const step of data.inference){
+  if(step.stage==='lookup_plan')el(trace,'p','查询计划 · 公开检索 '+step.searches+' 项，业务记录 '+step.records+' 项，保留 '+step.pinned+' 段依据')
+  if(step.stage==='answer')el(trace,'p','模型答复 · 引用 '+step.use.length+' 项，待核实 '+step.gaps+' 项')
+ }
+ for(const step of data.inference.filter(x=>x.stage==='replan'||x.stage==='stop'))el(trace,'p',(step.stage==='replan'?'重新规划 · ':'停止 · ')+step.reason,'risk')
  if(coverage?.items){
    const card=el(trace,'div','','card')
    el(card,'strong','子问题已核实 '+coverage.answered+' / '+coverage.total)
-   for(const item of coverage.items)el(card,'p',(item.part+1)+'. '+item.topic+' · '+(item.source||item.tool||'待核实'),item.supported?'muted':'risk')
+   for(const item of coverage.items)el(card,'p',(item.part+1)+'. '+(item.question||item.topic)+' · '+(item.source||item.tool||'待核实')+(item.missing?' · 缺少 '+item.missing:''),item.supported?'muted':'risk')
  }
  const gap=data.inference.find(x=>x.stage==='uncovered')
  if(gap)el(trace,'p','还需核实 · '+gap.topics.join('、'),'risk')
@@ -223,6 +236,36 @@ function actionButton(card,label,path,body){
 const duty=$('#duty')
 const plan=$('#planning')
 const percent=v=>v==null?'暂无样本':(v*100).toFixed(1)+'%'
+async function improve(action){
+ const buttons=['preview','approve','skip'].map(id=>$('#'+id))
+ const token=$('#token').value, root=$('#finding'), review=$('#review')
+ buttons.forEach(b=>b.disabled=true)
+ review.textContent='正在重放模拟咨询与退款…'
+ try{
+  const data=await admin('operations/improvement/'+action,{},token)
+  if(token!==$('#token').value)return
+  const r=data.cycles[0]
+  root.replaceChildren()
+  if(r.status){
+   $('#replay').hidden=true
+   review.textContent=r.status
+   return
+  }
+  el(root,'strong',r.product+' · 退款率 '+percent(r.baseline.rate)+' → '+percent(r.spike.rate))
+  el(root,'p',r.spike.count+' 笔退款中，'+r.topics[0].n+' 笔曾咨询'+r.topics[0].topic+'。')
+  el(root,'small','原回复 · '+r.before)
+  el(root,'p','拟补充 · '+r.suggestion)
+  $('#replay').hidden=!r.suggestion
+  review.replaceChildren()
+  if(!r.review)return
+  el(review,'strong',action==='approve'?'已在沙盘应用 · 次日复盘':'维持原文 · 次日复盘')
+  for(const item of r.review)el(review,'p',item.label+' '+percent(item.post.rate)+'（'+item.post.count+'/'+item.post.n+'）')
+  el(review,'p',r.after)
+  el(review,'small','纳入校准 '+r.next.windows+' 个窗口 · '+r.next.state+'。假设换机客户看到断开旧设备的指引后放弃退货，结果仅作演示。')
+ }catch(err){review.textContent=err.message}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+for(const id of ['preview','approve','skip'])$('#'+id).onclick=()=>improve(id)
 function drawDecision(root,r){
  const wrap=el(root,'div','','decision')
  el(wrap,'strong',r.active?'巡检建议已生效 · '+new Date(r.due*1000).toLocaleString()+' 复盘':'巡检记录 · 第 '+r.id+' 次')
@@ -392,7 +435,10 @@ async function refresh(){
  for(const t of items){
  const card=el(panel,'div','','card');card.id='item-'+t.id
  el(card,'strong',(t.priority==='urgent'?'加急 · ':'')+t.reason)
- el(card,'p',t.summary.issue||'')
+ if(t.summary.topic)el(card,'small','业务主题 · '+t.summary.topic,'muted')
+ if(t.messages?.length){
+   for(const m of t.messages)el(card,'p',new Date(m.created*1000).toLocaleTimeString()+' · '+m.message)
+ }else el(card,'p',t.summary.issue||'')
  el(card,'p',t.id+' · '+(t.order_id||'无关联订单')+' · '+(t.status==='open'&&t.claimed?'已接手':stages[t.status]),'muted')
  if(t.summary.note)el(card,'p',t.summary.note)
  if(t.summary.guide)el(card,'p','巡检提示 · '+t.summary.guide)

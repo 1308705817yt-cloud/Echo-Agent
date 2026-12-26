@@ -24,17 +24,17 @@ def local_role(span):
         return "condition"
     excluded = (has(span, NEGATION) or any(x+v in span for x in ("不","不是","别")
                 for v in ("查","问","看","要","转","给","帮","申请","退","再","去","联系")))
-    if excluded and has(span, ("查","问","看","退","换","人工","客服","投诉","工单","联系","发票","物流","价格")):
+    if excluded and has(span, ("查","问","看","退","换","人工","客服","投诉","差评","举报","工单","联系","发票","物流","价格")):
         return "negated"
     if has(span, HISTORY) and not has(span, ASK) and has(span, ("过", "了", "当时", "曾经", "提到", "说", "想")):
         return "background"
     return "request"
 
 
-def project(t):
+def project(question):
     """模拟对话只略过明确否定或已结束的背景，条件和原文授权仍需保留。"""
     parts = []
-    for chunk in t.question.translate(SEPARATORS).split("|"):
+    for chunk in question.translate(SEPARATORS).split("|"):
         if not chunk.strip():
             continue
         for mark in CORRECTION:
@@ -45,12 +45,10 @@ def project(t):
         else:
             parts.append(chunk.strip())
     if not 2 <= len(parts) <= 6:
-        return []
+        return "", [], []
     roles = list(map(local_role, parts))
     kept = [span for span, role in zip(parts, roles) if role in ("request", "condition")]
     if "request" not in roles or len(kept) == len(parts):
-        return []
-    t.excluded = [span for span, role in zip(parts, roles) if role == "negated"]
-    t.decline_handoff |= any(has(span, ("人工", "客服", "工单", "真人")) for span in t.excluded)
-    t.inference.append(dict(stage="scope", source="local", roles=roles))
-    return kept
+        return "", [], []
+    excluded = [span for span, role in zip(parts, roles) if role == "negated"]
+    return "，".join(kept), excluded, roles

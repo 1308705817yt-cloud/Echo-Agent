@@ -4,20 +4,11 @@ import math
 import sqlite3
 import threading
 import time
-import uuid
 
 from contextlib import contextmanager
 from pathlib import Path
 
-from .privacy import redact
-
-
-def dump(value):
-    return json.dumps(value, ensure_ascii=False)
-
-
-def uid():
-    return uuid.uuid4().hex
+from .common import dump, uid
 
 
 class Store:
@@ -39,6 +30,9 @@ class Store:
         CREATE TABLE IF NOT EXISTS tickets(
             id TEXT PRIMARY KEY, owner TEXT, sid TEXT, order_id TEXT, category TEXT,
             reason TEXT, priority TEXT, status TEXT, created REAL, summary TEXT);
+        CREATE TABLE IF NOT EXISTS ticket_messages(
+            turn_id TEXT PRIMARY KEY, ticket TEXT NOT NULL, created REAL NOT NULL, message TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS ticket_messages_by_ticket ON ticket_messages(ticket,created);
         CREATE TABLE IF NOT EXISTS refunds(
             order_id TEXT PRIMARY KEY, owner TEXT, cents INTEGER, source TEXT, created REAL);
         CREATE TABLE IF NOT EXISTS notifications(
@@ -76,6 +70,14 @@ class Store:
         with self.lock:
             return [dict(row) for row in self.db.execute(sql, args)]
 
+    def invalidate_quote(self, db, owner, sid):
+        # 缓存版本与失效同步更新，避免从旧 Redis 键取回已撤销的报价。
+        now = time.time()
+        db.execute("""UPDATE sessions SET state=json_remove(state,'$.pending'),
+                      updated=max(updated+0.000001,?)
+                      WHERE owner=? AND sid=? AND updated>=?
+                      AND json_type(state,'$.pending') IS NOT NULL""", (now, owner, sid, now - 1800))
+
     def load(self, owner, sid):
         rows = self.rows("SELECT updated,state FROM sessions WHERE owner=? AND sid=?", owner, sid)
         if not rows or time.time()-rows[0]["updated"] > 1800:
@@ -90,85 +92,52 @@ class Store:
                 pass  # Redis 暂时不可用，继续从 SQLite 恢复
         return json.loads(row["state"])
 
-    def save(self, t, ms, result=None):
+    def save(self, db, record):
         from . import learning
-        updated = time.time()
-        state = dump(t.memory)
-        with self.transaction() as db:
-            db.execute("INSERT OR REPLACE INTO sessions VALUES(?,?,?,?)",
-                       (t.owner, t.sid, updated, state))
-            db.execute("DELETE FROM sessions WHERE updated < ?", (updated-1800,))
-            db.execute("INSERT INTO turns VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                       (t.id, t.owner, t.sid, updated, t.intent, t.emotion, t.priority,
-                        t.outcome, int(bool(t.ticket)), ms, len(t.trace), t.version,
-                        int(t.degraded), dump(t.trace)))
-            if t.inference:
-                db.execute("INSERT INTO inference VALUES(?,?)", (t.id, dump(t.inference)))
-            learning.record(db, t)
-            if result is not None:
-                t.run.checkpoint(db, t, result)
+        db.execute("INSERT OR REPLACE INTO sessions VALUES(?,?,?,?)",
+                   (record.owner, record.sid, record.updated, record.session))
+        db.execute("DELETE FROM sessions WHERE updated < ?", (record.updated-1800,))
+        db.execute("INSERT INTO turns VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                   (record.id, record.owner, record.sid, record.updated, record.intent, record.emotion,
+                    record.priority, record.outcome, int(bool(record.ticket)), record.latency_ms,
+                    record.tool_count, record.version, int(record.degraded), record.tools))
+        if record.events:
+            db.execute("INSERT INTO inference VALUES(?,?)", (record.id, record.events))
+        learning.record(db, record)
+
+    def cache_session(self, record):
         if self.cache is not None:
             try:
-                self.cache.setex(f"cs:{t.owner}:{t.sid}:{updated}", 1800, state)
+                key = f"cs:{record.owner}:{record.sid}:{record.updated}"
+                self.cache.setex(key, 1800, record.session)
             except Exception:
                 pass
+
+    def set_preference(self, owner, preference):
+        with self.transaction() as db:
+            db.execute("INSERT OR REPLACE INTO profiles VALUES(?,?)", (owner, preference))
 
     def profile(self, owner):
         pref = self.rows("SELECT preference FROM profiles WHERE owner=?", owner)
         history = self.rows("SELECT intent,outcome FROM turns WHERE owner=? ORDER BY created DESC LIMIT 3", owner)
         return {"preference": pref[0]["preference"] if pref else "标准", "history": history}
 
-    def open_ticket(self, t, reason):
-        from . import learning
-        from .aftersales import REVIEW, Blocked
-        from .decisions import timeline, active_actions
-        from .consent import explicit_order
-        order_id = t.authorized_order
-        with self.transaction() as db:
-            if reason == REVIEW:
-                if t.degraded:
-                    raise Blocked("降级期间暂停退款审核申请")
-                if not order_id or explicit_order(t.question) != order_id:
-                    raise Blocked("需要客户明确申请整单退款")
-                from .aftersales import LIMIT
-                from .orders import get_order, eligible
-                order = get_order(db, t.owner, order_id)
-                if (type(t.review_cents) is not int or t.review_cents != order["实付分"]
-                        or t.review_cents <= LIMIT or not eligible(order)):
-                    raise Blocked("审核报价或订单资格已变化")
-                if db.execute(
-                        "SELECT 1 FROM refunds WHERE order_id=?", (order_id,)).fetchone():
-                    raise Blocked("该订单不可重复申请")
-                found = db.execute("""SELECT id FROM tickets WHERE owner=? AND order_id=?
-                    AND reason=? AND status='open'""", (t.owner, order_id, reason)).fetchone()
-            else:
-                found = db.execute("""SELECT id FROM tickets WHERE owner=? AND sid=? AND order_id=?
-                    AND reason=? AND status='open'""", (t.owner, t.sid, order_id, reason)).fetchone()
-            key = found[0] if found else uid()[:12]
-            if not found:
-                actions = active_actions(timeline(db, time.time()))
-                guide = actions.get(t.intent if t.intent in ("refund", "complaint") else "negative", "")
-                summary = dump({"category": t.intent, "order": order_id, "reason": reason,
-                                "consent": order_id if reason == REVIEW else "",
-                                "result": "待人工接管", "follow_up": True, "emotion": t.emotion,
-                                "cents": t.review_cents, "issue": redact(t.question)[:100], "turn_id": t.id,
-                                "guide": guide if t.intent != "security" else "",
-                                "advice": learning.advise(self, t) if t.learn else ""})
-                db.execute("INSERT INTO tickets VALUES(?,?,?,?,?,?,?,?,?,?)",
-                           (key, t.owner, t.sid, order_id, t.intent, reason,
-                            t.priority, "open", time.time(), summary))
-                db.execute("INSERT INTO notifications(ticket,action,created) VALUES(?,?,?)",
-                           (key, "new", time.time()))
-            elif t.priority == "urgent":
-                db.execute("UPDATE tickets SET priority='urgent' WHERE id=?", (key,))
-            return key
+    def open_ticket(self, db, key, owner, sid, order_id, category, reason, priority, summary):
+        now = time.time()
+        db.execute("INSERT INTO tickets VALUES(?,?,?,?,?,?,?,?,?,?)",
+                   (key, owner, sid, order_id, category, reason, priority, "open", now, dump(summary)))
+        db.execute("INSERT INTO notifications(ticket,action,created) VALUES(?,?,?)", (key, "new", now))
 
     def tickets(self):
         rows = self.rows("""SELECT t.*,c.claimed,a.unnecessary,a.hint FROM tickets t LEFT JOIN claims c
                          ON t.id=c.ticket LEFT JOIN assessments a ON a.ticket=t.id ORDER BY status='open' DESC,
                          priority='urgent' DESC, created DESC""")
+        messages = {}
+        for entry in self.rows("SELECT * FROM ticket_messages ORDER BY created,rowid"):
+            messages.setdefault(entry.pop("ticket"), []).append(entry)
         for row in rows:
             row["summary"] = json.loads(row["summary"])
+            row["messages"] = messages.get(row["id"], [])
         return rows
 
     def refunds(self):

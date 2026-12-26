@@ -39,12 +39,23 @@ EXPANSIONS = [
 ]
 
 
+def expand_query(question):
+    for expression, hint in EXPANSIONS:
+        if re.search(expression, question):
+            question += " " + hint
+    return question
+
+
 def concept_vector(text):
     return [float(any(word in text for word in group.split())) for group in CONCEPTS]
 
 
+def normalize(text):
+    return re.sub(r"[^\w]", "", text.lower())
+
+
 def tokens(text):
-    clean = re.sub(r"[^\w]", "", text.lower())
+    clean = normalize(text)
     return Counter(clean[i:i+2] for i in range(len(clean)-1))
 
 
@@ -72,6 +83,7 @@ class LocalEmbedding:
 # 对产品规格问题要求属性证据。商品相同不能证明文档回答了这个问题。
 SPEC = re.compile("保修|质保|维修|防水|降噪|续航|配对|充电|充满|材质|参数|容量|规格|电池|听歌|听音乐|播放")
 PRODUCT = re.compile(r"蓝牙耳机|耳机|耳麦")
+OTHER_PRODUCT = re.compile(r"iPhone|iPad|手机|平板|键盘|茶杯|旅行包|鼠标", re.I)
 FILLER = re.compile(r"请问|一下|这个|这款|能不能|能否|是否|支持|可以|有没有|怎么|如何|需要|多久|多长时间|几小时|用什么|是什么|[吗呢啊的能有呀么？?，。 ]")
 CHARGE_LIMITS = [
     (r"无线充|快充|磁吸", r"无线充|快充|磁吸"),
@@ -106,7 +118,7 @@ def evidence(query, doc):
     if re.search("重开|重新开|发票开错", query) and "发票" in query and "重开" not in text:
         return False
     # 商品专属资料不能用于回答另一款商品的参数问题。
-    if PRODUCT.search(text) and re.search(r"iPhone|iPad|手机|平板|键盘|茶杯|旅行包", query, re.I) and not PRODUCT.search(query):
+    if PRODUCT.search(text) and OTHER_PRODUCT.search(query) and not PRODUCT.search(query):
         return False
     if PRODUCT.search(query):
         if not PRODUCT.search(text):
@@ -129,7 +141,7 @@ def evidence(query, doc):
 
 
 class Knowledge:
-    def __init__(self, folder=None, embed=concept_vector):
+    def __init__(self, folder=None, embed=concept_vector, *, supplements=None):
         self.embed = embed
         self.calibrated = getattr(embed, "calibrated", False)
         self.docs = []
@@ -137,6 +149,8 @@ class Knowledge:
         for file in sorted(folder.glob("*.md")):
             for section in re.split(r"(?m)^# ", file.read_text(encoding="utf-8"))[1:]:
                 title, body = section.strip().split("\n", 1)
+                if supplements and title in supplements:
+                    body = body.rstrip() + "\n" + supplements[title]
                 for i in range(0, len(body), 360):
                     self.docs.append(Document(page_content=body[i:i+400].strip(),
                         metadata={"source": f"{file.stem} · {title}", "title": title}))
@@ -147,19 +161,29 @@ class Knowledge:
         self.headings = [embed(doc.metadata["title"]) for doc in self.docs]
         self.concepts = [concept_vector(t) for t in texts]
         self.tf = [tokens(t) for t in texts]
+        self.phrases = [(normalize(doc.metadata["title"]), normalize(doc.page_content)) for doc in self.docs]
         self.avg = sum(c.total() for c in self.tf) / len(texts)
         df = Counter(k for c in self.tf for k in c)
         self.idf = {k: math.log(1+(len(texts)-n+.5)/(n+.5)) for k, n in df.items()}
 
-    def search(self, question, limit=3, *, rerank=True, lexical=False):
-        if rerank and not lexical:
-            for expression, hint in EXPANSIONS:
-                if re.search(expression, question):
-                    question += " " + hint
+    def candidates(self, question):
+        """供在线模型判断相关性与适用性，检索词直接来自模型。"""
+        return self.search(question, candidates=True)
+
+    def search(self, question, limit=3, *, rerank=True, lexical=False, candidates=False):
+        # 只用原始检索词计算覆盖，扩展词不构成独立证据。
+        phrase = normalize(question)
+        original = tokens(question)
+        weights = {k: self.idf.get(k, math.log(1 + len(self.docs))) for k in original}
+        mass = sum(weights.values()) or 1
+        has_literal = any(k in self.idf for k in original)
+        if rerank and not lexical and not candidates:
+            question = expand_query(question)
         vec, terms = (None if lexical else self.embed(question)), tokens(question)
         hits = []
         concepts = concept_vector(question)
-        for doc, v, heading, counts, tags in zip(self.docs, self.vectors, self.headings, self.tf, self.concepts):
+        for doc, v, heading, counts, tags, (name, body) in zip(
+                self.docs, self.vectors, self.headings, self.tf, self.concepts, self.phrases, strict=True):
             norm = 1.5*(.25+.75*counts.total()/max(1, self.avg))
             bm = sum(self.idf[t]*counts[t]*2.5/(counts[t]+norm)
                      for t in terms if t in counts)
@@ -170,19 +194,31 @@ class Knowledge:
                     continue
                 score = bm
             elif rerank:
-                if not evidence(question, doc):
+                if not candidates and not evidence(question, doc):
                     continue
+                # 字面通道独立召回低 IDF 短语，仍需先过商品与适用范围检查。
+                exact = len(phrase) >= 2 and (phrase in name or phrase in body)
+                coverage = sum(w for k, w in weights.items() if k in counts) / mass
+                literal = .35 * bm / (bm + 3) + .35 * coverage ** 2
+                if exact:
+                    literal += .15 if phrase == name else .05
                 if self.calibrated:
                     # BGE 的无关问句也可能有较高余弦值。无领域词支持时要求更强的语义证据。
                     support = cosine(concepts, tags)
-                    if semantic < (.46 if support else .57):
-                        continue
-                    score = .55 * semantic + .25 * support + .20 * bm / (bm + 3)
+                    score = (.55 * semantic + .25 * support + .20 * bm / (bm + 3)
+                             if semantic >= (.46 if support else .57) else 0)
                 # 标题覆盖率用于区分发票与重开、退货运费与普通运费。
                 title = doc.metadata["title"]
                 overlap = len(terms.keys() & tokens(title).keys()) / max(1, len(tokens(title)))
-                score += .12 * overlap
-            if score >= .27:
+                if score:
+                    score += .12 * overlap
+                # 只有部分词命中的候选降权，保留独立语义通道的同义改写召回。
+                if has_literal and coverage < 1 and not exact and not self.calibrated:
+                    score *= .45 + .55 * max(coverage, cosine(vec, heading))
+                score = max(score, literal)
+            # 长查询中稀有的未登录词会压低整句覆盖率。在线另保留多处字面匹配，
+            # 仍按混合分数竞争同一组限量位置，固定流程的自动采信条件不变。
+            if score >= .27 or (candidates and len(original.keys() & counts.keys()) >= 2):
                 hits.append({"source": doc.metadata["source"], "text": doc.page_content,
                              "score": round(score, 4), "bm25": round(bm, 3),
                              "cosine": round(semantic, 3)})

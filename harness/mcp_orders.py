@@ -9,7 +9,9 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.server.fastmcp import FastMCP
 
-from .orders import get_order, get_logistics, eligible, Blocked
+from .common import Blocked
+from .orders import get_order, get_logistics
+from .policy import refund_quote
 from . import aftersales, operations
 from .knowledge import Knowledge
 from .privacy import redact
@@ -44,9 +46,10 @@ def query_logistics(order_id: str) -> dict:
 def calculate_refund(order_id: str) -> dict:
     """读取整单退款资格，不创建报价、审核或支付记录。"""
     def quote(store, order):
-        return {"eligible":eligible(order) and not order.get("退款状态"),
-                "paid_cents":order["实付分"], "review":order["实付分"]>aftersales.LIMIT,
-                "status":order.get("退款状态","")}
+        data = refund_quote(order)
+        return {"eligible": data["eligible"] and not data["existing"],
+                "paid_cents": data["cents"], "review": data["review"],
+                "status": data["existing"] or ""}
     return read_order(order_id, quote)
 
 

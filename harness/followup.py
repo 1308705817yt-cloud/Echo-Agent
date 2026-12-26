@@ -1,9 +1,59 @@
 """已接手工单的办结时限。"""
+from dataclasses import dataclass, asdict
+
+REVIEW = "大额退款审核"
+
+# 演示用首次响应时限，单位分钟。支付处理中的观察期单独计算。
+TARGETS = {"security": 10, "payment": 15, "urgent": 30, "review": 90, "normal": 120}
+LABELS = {"security": "资金或账号风险", "payment": "支付异常", "urgent": "加急工单",
+          "review": "退款审批", "normal": "常规工单"}
+IN_TRANSIT = 72 * 3600
+
+
+@dataclass(frozen=True)
+class Task:
+    key: str
+    kind: str
+    created: float
+    subject: str
+    action: str
+    ticket: str = ""
+    order_id: str = ""
+
+    @property
+    def deadline(self):
+        return self.created + 60 * TARGETS[self.kind]
+
+    def stage(self, now):
+        if now >= self.deadline:
+            return "overdue"
+        if self.kind in ("security", "payment") or now >= self.created + .8*(self.deadline-self.created):
+            return "warning"
+        return "waiting"
+
+    def display(self, now):
+        return {**asdict(self), "label": LABELS[self.kind], "deadline": self.deadline,
+                "stage": self.stage(now), "remaining_seconds": int(self.deadline-now)}
+
+
+def ticket_task(row):
+    if row["category"] == "security":
+        kind = "security"
+    elif row["priority"] == "urgent":
+        kind = "urgent"
+    elif row["reason"] == REVIEW:
+        kind = "review"
+    else:
+        kind = "normal"
+    return Task("ticket/"+row["id"], kind, row["created"], row["reason"],
+                "核对金额及资格后审批" if row["reason"] == REVIEW else "接手并回复客户",
+                row["id"], row["order_id"])
+
+
 RESOLUTION = {"security": 30, "urgent": 60, "review": 120, "normal": 240}
 
 
 def in_progress(db, now):
-    from .operations import ticket_task
     rows = db.execute("""SELECT t.*,c.claimed FROM tickets t
                          JOIN claims c ON c.ticket=t.id
                          WHERE t.status='open'""")

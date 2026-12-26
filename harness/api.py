@@ -14,10 +14,10 @@ from pydantic import BaseModel, Field, ConfigDict
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .business import Blocked
-from . import operations, learning
+from . import operations, learning, improvement
 from .aftersales import transition
 from .service import configured_service
-from .store import dump
+from .common import dump
 from .runtime import Conflict
 from .continuous import INTERVAL, Simulation
 
@@ -139,6 +139,9 @@ def create_app(service=None, admin_token=None):
         return {"model": "DeepSeek" if service.model is not None else
                 ("仅查询与人工登记" if service.limited else "离线模拟"),
                 "version": service.version, "customer_auth": bool(tokens),
+                "autonomous": service.autonomous and not service.limited,
+                "dialogue": service.dialogue and not service.limited,
+                "ordered_retry": service.ordered_retry and not service.limited,
                 "embedding": "BGE" if getattr(service.tools.kb.embed,"calibrated",False)
                 else ("概念向量" if hasattr(service.tools.kb.embed,"__name__") else "本地向量服务")}
 
@@ -196,6 +199,11 @@ def create_app(service=None, admin_token=None):
         if not store.rate(owner, body.session_id, turn_id, body.helpful):
             raise HTTPException(404)
         return {"saved": True}
+
+    @app.post("/api/operations/improvement/{action}", dependencies=staff)
+    def replay(action: Literal["preview", "approve", "skip"]):
+        # 每次重放从同一独立场景开始，不接收线上订单、客户或任意知识文本。
+        return improvement.run(action)
 
     @app.get("/api/operations/continuous", dependencies=staff)
     def continuous():

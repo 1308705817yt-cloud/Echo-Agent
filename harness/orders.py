@@ -1,7 +1,7 @@
 """只在首次建库时填充演示订单。后续查询和审批使用数据库当前值。"""
 import json
 
-from .store import dump
+from .common import Blocked, dump
 
 STATUSES = {"processing": "退款处理中", "settled": "模拟退款已到账", "failed": "退款失败，等待人工重试"}
 SEED = [
@@ -18,10 +18,6 @@ SHIPMENTS = {
     "10089": {"快递公司": "京东物流", "快递单号": "JD10089001",
               "最新物流": "包裹已签收", "物流状态": "已签收"},
 }
-
-
-class Blocked(Exception):
-    """仅返回预定义的业务错误。"""
 
 
 def migrate(db):
@@ -65,9 +61,3 @@ def get_logistics(db, owner, order_id):
     if not row:
         raise Blocked("订单不可访问")
     return json.loads(row["shipment"]) or {"最新物流": row["status"]}
-
-
-def eligible(order):
-    return order["状态"] == "未发货" or (
-        order["状态"] == "已签收" and order["签收天数"] is not None
-        and 0 <= order["签收天数"] <= 7)

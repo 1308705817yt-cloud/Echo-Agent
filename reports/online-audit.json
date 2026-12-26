@@ -1,0 +1,26 @@
+{
+  "protocol": "955487018af69416a57ce40c40c8783f5630e1f3dcb77cb64df7e210332acae1",
+  "windows": 73,
+  "repeat": {
+    "unresolved_reference": 45,
+    "not_recalled_again": 3,
+    "other_route": 2,
+    "ValueError": 6,
+    "unclear": 4,
+    "unknown": 5,
+    "retained_on_repeat": 5,
+    "security": 2,
+    "restricted": 1
+  },
+  "originally_empty": 72,
+  "originally_degraded": 7,
+  "meter": {
+    "requests": 73,
+    "measured": 73,
+    "input_tokens": 128035,
+    "output_tokens": 25998,
+    "tokens": 154033,
+    "windows_with_calls": 73,
+    "p95_request_ms_per_active_window": 1358.07
+  }
+}

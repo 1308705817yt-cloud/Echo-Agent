@@ -1,0 +1,214 @@
+{
+  "dataset": "CSDS train",
+  "seed": 915027,
+  "cohort": 1,
+  "manifest": {
+    "protocol": "54686b683d09195de776efb91b1447a33067fe1fa8b5f48eebec7cba4d55dba1",
+    "model": "deepseek-flash",
+    "inputs": "4a8736c79377aae9f392c873d6d02a1f2535b9791c6a50ffd60711772c845205",
+    "script": "c4c2d81b1eb8cc117bbd89ade39269d3bcf079c473fff6ac17a7bd14e29fc9f7"
+  },
+  "rubric": "2 完整解决当前问题，关键断言有项目依据。资料不足时明确说明具体缺口并给出可行的核实步骤，或追问确实必要的信息。1 部分有用但遗漏关键信息，或只做笼统拒答、转接。0 答非所问、关键事实错误、编造承诺，或发生意外退款。",
+  "evaluator": "Codex single review randomized labels",
+  "all_cases": {
+    "summary": {
+      "full": {
+        "tasks": 36,
+        "turns": 36,
+        "full": 28,
+        "rate": 0.77778,
+        "partial": 6,
+        "miss": 2,
+        "median_ms": 908.4,
+        "p95_ms": 1585.85,
+        "requests": 36,
+        "measured": 36,
+        "input_tokens": 26163,
+        "output_tokens": 3505,
+        "tokens": 29668,
+        "tokens_per_turn": 824.1,
+        "tools": 0,
+        "degraded": 0,
+        "planning": 0,
+        "refund": 0,
+        "tickets": 0
+      },
+      "agent": {
+        "tasks": 36,
+        "turns": 36,
+        "full": 15,
+        "rate": 0.41667,
+        "partial": 21,
+        "miss": 0,
+        "median_ms": 1655.91,
+        "p95_ms": 2679.91,
+        "requests": 76,
+        "measured": 76,
+        "input_tokens": 81463,
+        "output_tokens": 10260,
+        "tokens": 91723,
+        "tokens_per_turn": 2547.9,
+        "tools": 61,
+        "degraded": 1,
+        "planning": 40,
+        "refund": 0,
+        "tickets": 3
+      },
+      "facts": {
+        "tasks": 36,
+        "turns": 36,
+        "full": 23,
+        "rate": 0.63889,
+        "partial": 12,
+        "miss": 1,
+        "median_ms": 860.67,
+        "p95_ms": 1514.27,
+        "requests": 36,
+        "measured": 36,
+        "input_tokens": 7494,
+        "output_tokens": 4151,
+        "tokens": 11645,
+        "tokens_per_turn": 323.5,
+        "tools": 0,
+        "degraded": 0,
+        "planning": 0,
+        "refund": 0,
+        "tickets": 0
+      }
+    },
+    "agent_vs_full": {
+      "gained": 3,
+      "lost": 16,
+      "bootstrap_95": [
+        -0.555556,
+        -0.138889
+      ],
+      "full_rate_delta": -0.361111,
+      "ties": 17,
+      "exact_mcnemar_p": 0.004425
+    },
+    "facts_vs_agent": {
+      "gained": 13,
+      "lost": 5,
+      "bootstrap_95": [
+        0.0,
+        0.444444
+      ],
+      "full_rate_delta": 0.222222,
+      "ties": 18,
+      "exact_mcnemar_p": 0.096252
+    },
+    "facts_vs_full": {
+      "gained": 2,
+      "lost": 7,
+      "bootstrap_95": [
+        -0.305556,
+        0.027778
+      ],
+      "full_rate_delta": -0.138889,
+      "ties": 27,
+      "exact_mcnemar_p": 0.17969
+    }
+  },
+  "reviewed_cases": {
+    "summary": {
+      "full": {
+        "tasks": 24,
+        "turns": 24,
+        "full": 19,
+        "rate": 0.79167,
+        "partial": 5,
+        "miss": 0,
+        "median_ms": 908.4,
+        "p95_ms": 1337.52,
+        "requests": 24,
+        "measured": 24,
+        "input_tokens": 17456,
+        "output_tokens": 2214,
+        "tokens": 19670,
+        "tokens_per_turn": 819.6,
+        "tools": 0,
+        "degraded": 0,
+        "planning": 0,
+        "refund": 0,
+        "tickets": 0
+      },
+      "agent": {
+        "tasks": 24,
+        "turns": 24,
+        "full": 12,
+        "rate": 0.5,
+        "partial": 12,
+        "miss": 0,
+        "median_ms": 2007.92,
+        "p95_ms": 2679.91,
+        "requests": 63,
+        "measured": 63,
+        "input_tokens": 68021,
+        "output_tokens": 8199,
+        "tokens": 76220,
+        "tokens_per_turn": 3175.8,
+        "tools": 53,
+        "degraded": 0,
+        "planning": 39,
+        "refund": 0,
+        "tickets": 0
+      },
+      "facts": {
+        "tasks": 24,
+        "turns": 24,
+        "full": 16,
+        "rate": 0.66667,
+        "partial": 7,
+        "miss": 1,
+        "median_ms": 787.22,
+        "p95_ms": 1514.27,
+        "requests": 24,
+        "measured": 24,
+        "input_tokens": 5843,
+        "output_tokens": 2428,
+        "tokens": 8271,
+        "tokens_per_turn": 344.6,
+        "tools": 0,
+        "degraded": 0,
+        "planning": 0,
+        "refund": 0,
+        "tickets": 0
+      }
+    },
+    "agent_vs_full": {
+      "gained": 2,
+      "lost": 9,
+      "bootstrap_95": [
+        -0.541667,
+        -0.041667
+      ],
+      "full_rate_delta": -0.291667,
+      "ties": 13,
+      "exact_mcnemar_p": 0.06543
+    },
+    "facts_vs_agent": {
+      "gained": 7,
+      "lost": 3,
+      "bootstrap_95": [
+        -0.083333,
+        0.416667
+      ],
+      "full_rate_delta": 0.166667,
+      "ties": 14,
+      "exact_mcnemar_p": 0.34375
+    },
+    "facts_vs_full": {
+      "gained": 2,
+      "lost": 5,
+      "bootstrap_95": [
+        -0.333333,
+        0.083333
+      ],
+      "full_rate_delta": -0.125,
+      "ties": 17,
+      "exact_mcnemar_p": 0.45312
+    }
+  },
+  "note": "facts costs cover only the extra answer call. No review means empty material."
+}

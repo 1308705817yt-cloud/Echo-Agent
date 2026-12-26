@@ -3,7 +3,7 @@ import time
 from collections import Counter, defaultdict
 
 from .orders import Blocked
-from .topics import Topic, canonical, topic
+from .topics import Topic, canonical
 
 WEEK = 7 * 86400
 HINTS = {"photos": "建议提醒客户准备商品和包装照片",
@@ -22,13 +22,10 @@ def setup(db):
         ticket TEXT PRIMARY KEY, unnecessary INTEGER, hint TEXT)""")
 
 
-def record(db, t):
-    tokens = sum((e.get("input_tokens") or 0)+(e.get("output_tokens") or 0)
-                 for e in t.inference if e.get("request"))
+def record(db, entry):
     db.execute("INSERT INTO contacts VALUES(?,?,?,?,?,?,?)",
-               (t.id, topic(t), t.authorized_order, t.ticket,
-                t.sources[0] if len(t.sources) == 1 else "",
-                int(any(x["stage"] == "experience" for x in t.inference)), tokens))
+               (entry.id, entry.topic, entry.order_id, entry.ticket,
+                entry.source, int(entry.assisted), entry.tokens))
 
 
 def assess(store, ticket, unnecessary, hint):
@@ -42,9 +39,8 @@ def assess(store, ticket, unnecessary, hint):
                    (ticket, int(unnecessary), hint))
 
 
-def similar(store, t):
+def similar(store, owner, key):
     """取近 90 天标签交并比最高的已评价案例，人工结论每单只计一次。"""
-    key = topic(t)
     tags = set(key.split("+"))
     if key in (Topic.OTHER, Topic.SECURITY, Topic.RESTRICTED, Topic.CHAT, Topic.PROFILE, Topic.HUMAN):
         return []
@@ -55,7 +51,7 @@ def similar(store, t):
         LEFT JOIN assessments a ON a.ticket=k.id
         LEFT JOIN feedback f ON c.turn_id=f.turn_id
         WHERE t.created>=? AND ((t.owner=? AND f.helpful IS NOT NULL) OR k.status IN ('reject','approve','close'))
-        ORDER BY t.created DESC LIMIT 1000""", t.owner, time.time()-90*86400, t.owner)
+        ORDER BY t.created DESC LIMIT 1000""", owner, time.time()-90*86400, owner)
     matches, seen = [], set()
     for r in rows:
         r["topic"] = canonical(r["topic"])
@@ -68,8 +64,8 @@ def similar(store, t):
     return sorted(matches, key=lambda x: -x["similarity"])[:20]
 
 
-def advise(store, t):
-    rows = similar(store, t)
+def advise(store, owner, key):
+    rows = similar(store, owner, key)
     decisions = Counter(r["status"] for r in rows if r["status"])
     hints = Counter(r["hint"] for r in rows if r["hint"] and r["helpful"] != 0)
     if sum(r["unnecessary"] == 1 for r in rows) >= 2:
@@ -82,30 +78,25 @@ def advise(store, t):
         advice = "类似问题已有人工办结案例，建议复核处理记录"
     else:
         return ""
-    t.inference.append({"stage": "experience", "source": "staff"})
     return advice
 
 
-def rerank(store, t, hits):
+def rerank(store, owner, key, hits):
     """只在相近且已通过知识证据检查的候选中调整顺序。"""
     if not hits:
-        return hits
+        return hits, False
     votes = Counter()
-    for r in similar(store, t):
-        if r["source"] and r["helpful"] is not None and r["topic"] == topic(t):
+    for r in similar(store, owner, key):
+        if r["source"] and r["helpful"] is not None and r["topic"] == key:
             votes[r["source"]] += 1 if r["helpful"] else -1
     if not any(votes[h["source"]] for h in hits):
-        return hits
-    t.inference.append({"stage": "experience", "source": "feedback"})
+        return hits, False
     def score(hit):
         return hit["score"] + .035*max(-2, min(2, votes[hit["source"]]))
     ranked = sorted(hits, key=score, reverse=True)
     if votes[ranked[0]["source"]] <= -2:
-        t.outcome = "clarify"
-        t.answer = "请补充具体场景或商品信息，以便核对适用条件。"
-        t.done = True
-        return []
-    return ranked
+        return None, True  # 排序建议拒答，是否终止由执行器决定
+    return ranked, True
 
 
 def ratio(n, total):

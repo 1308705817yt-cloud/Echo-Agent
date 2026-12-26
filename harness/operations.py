@@ -1,40 +1,7 @@
 """售后值班队列。巡检只记录提醒，不发起退款或替代人工审批。"""
 import time
 from . import decisions
-from .followup import in_progress
-from dataclasses import dataclass, asdict
-
-# 演示用首次响应时限，单位分钟。支付处理中的观察期单独计算。
-TARGETS = {"security": 10, "payment": 15, "urgent": 30, "review": 90, "normal": 120}
-LABELS = {"security": "资金或账号风险", "payment": "支付异常", "urgent": "加急工单",
-          "review": "退款审批", "normal": "常规工单"}
-IN_TRANSIT = 72 * 3600
-
-
-@dataclass(frozen=True)
-class Task:
-    key: str
-    kind: str
-    created: float
-    subject: str
-    action: str
-    ticket: str = ""
-    order_id: str = ""
-
-    @property
-    def deadline(self):
-        return self.created + 60 * TARGETS[self.kind]
-
-    def stage(self, now):
-        if now >= self.deadline:
-            return "overdue"
-        if self.kind in ("security", "payment") or now >= self.created + .8*(self.deadline-self.created):
-            return "warning"
-        return "waiting"
-
-    def display(self, now):
-        return {**asdict(self), "label": LABELS[self.kind], "deadline": self.deadline,
-                "stage": self.stage(now), "remaining_seconds": int(self.deadline-now)}
+from .followup import Task, ticket_task, IN_TRANSIT, in_progress
 
 
 def dispatch_key(task):
@@ -53,21 +20,6 @@ def setup(db):
         turn_id TEXT PRIMARY KEY, helpful INTEGER NOT NULL, created REAL NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS patrol_state(
         id INTEGER PRIMARY KEY CHECK(id=1), last_run REAL, scans INTEGER)""")
-
-
-def ticket_task(row):
-    from .aftersales import REVIEW
-    if row["category"] == "security":
-        kind = "security"
-    elif row["priority"] == "urgent":
-        kind = "urgent"
-    elif row["reason"] == REVIEW:
-        kind = "review"
-    else:
-        kind = "normal"
-    return Task("ticket/"+row["id"], kind, row["created"], row["reason"],
-                "核对金额及资格后审批" if row["reason"] == REVIEW else "接手并回复客户",
-                row["id"], row["order_id"])
 
 
 def pending(db, now):

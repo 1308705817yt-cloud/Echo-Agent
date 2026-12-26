@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
+from fakeredis import FakeRedis
 
 from harness import aftersales
 from harness.api import create_app
@@ -79,6 +80,52 @@ class RuntimeTests(unittest.TestCase):
         self.ask("取消退款", "cancel")
         with self.assertRaises(Conflict):
             self.ask("确认退款10090", "pay")
+        self.assertFalse(self.db.refunds())
+
+    def test_cancel_checkpoint_invalidates_quote_before_finalize_and_restart(self):
+        cache = self.db.cache = FakeRedis()
+        self.ask("申请退款10090", "quote")
+        self.assertIn("pending", self.db.load("alice", "s"))
+        with patch.object(self.db, "save", side_effect=OSError), self.assertRaises(OSError):
+            self.ask("取消退款", "cancel")
+        self.db.db.close()
+        self.restart()
+        self.db.cache = cache
+        self.assertNotIn("pending", self.db.load("alice", "s"))
+        self.assertEqual(self.ask("确认退款10090", "new")["outcome"], "confirm")
+        self.assertFalse(self.db.refunds())
+        with self.assertRaises(Conflict):
+            self.ask("取消退款", "cancel")
+
+    def test_failed_router_checkpoint_rolls_back_invalidation(self):
+        self.ask("申请退款10090", "quote")
+        original = Run.checkpoint
+
+        def crash(run, db, t, result=None):
+            original(run, db, t, result)
+            raise OSError
+
+        with patch.object(Run, "checkpoint", crash), self.assertRaises(OSError):
+            self.ask("取消退款", "cancel")
+        self.assertIn("pending", self.db.load("alice", "s"))
+        self.ask("取消退款", "cancel")
+        self.assertNotIn("pending", self.db.load("alice", "s"))
+
+    def test_interrupted_confirm_does_not_authorize_new_request(self):
+        self.ask("申请退款10090", "quote")
+        with self.assertRaises(TimeoutError):
+            self.ask("确认退款10090", "pay", Mock(side_effect=TimeoutError))
+        self.assertEqual(self.ask("确认退款10090", "other")["outcome"], "confirm")
+        self.assertFalse(self.db.refunds())
+
+    def test_degraded_checkpoint_also_invalidates_quote(self):
+        self.ask("申请退款10090", "quote")
+        self.svc.model = Mock()
+        self.svc.model.classify.side_effect = TimeoutError
+        with self.assertRaises(ConnectionError):
+            self.ask("查订单10090", "failed", Mock(side_effect=ConnectionError))
+        self.svc.model = None
+        self.assertEqual(self.ask("确认退款10090", "after")["outcome"], "confirm")
         self.assertFalse(self.db.refunds())
 
     def test_request_key_scoped_to_identity_and_session(self):

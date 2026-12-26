@@ -16,28 +16,18 @@ SHORTCUTS = {
 }
 
 
-def readonly(t, ids, *, command=False):
-    if not t.degraded:
-        t.degrade()
-    t.read_topics = []
-    t.refund_part = t.focus = ""
-    t.order_id = ids[0] if ids else ""
-    t.emotion, t.priority = "normal", "normal"
+def readonly(question, order_id, *, command=False):
+    """只返回快捷意图和目标，不改变会话状态。"""
     if command:
-        return "paused"
-    text = compact(t.question).strip("。?!")
+        return "paused", ()
+    text = compact(question).strip("。?!")
     if text in ("人工", "转人工", "人工客服", "找人工"):
-        return "human"
-    key = text.replace(t.order_id, "", 1) if t.order_id else text
+        return "human", ()
+    key = text.replace(order_id, "", 1) if order_id else text
     if key in ("工单", "查工单", "查一下我的工单", "工单进度"):
-        return "ticket_status"
+        return "ticket_status", ()
     topic = SHORTCUTS.get(key)
-    if topic:
-        t.inference.append(dict(stage="shortcut", topic=topic))
-    else:
-        # 不能把进度查询变成新工单。
-        if "工单" in text or STATUS.search(text):
-            return "unclear"
-        return "unknown"
-    t.read_topics = ["订单", "实付"] if topic == "订单" else [topic]
-    return {"订单": "order", "物流": "logistics", "退款进度": "refund_status"}.get(topic, "faq")
+    if not topic:
+        return ("unclear" if "工单" in text or STATUS.search(text) else "unknown"), ()
+    intent = {"订单": "order", "物流": "logistics", "退款进度": "refund_status"}.get(topic, "faq")
+    return intent, ("订单", "实付") if topic == "订单" else (topic,)

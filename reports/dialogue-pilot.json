@@ -1,0 +1,73 @@
+{
+  "dataset": "CSDS train",
+  "seed": 915027,
+  "cohort": 2,
+  "per_topic": 4,
+  "manifests": {
+    "before": {
+      "protocol": "54686b683d09195de776efb91b1447a33067fe1fa8b5f48eebec7cba4d55dba1",
+      "inputs": "427487255c053a98ad181cee69f2a7bec495f7fa24f873eb542fd8d06fe0f61b",
+      "model": "deepseek-flash"
+    },
+    "after": {
+      "protocol": "f8761162defa5eadb6c29c776658ec48077f9623fecf4af1a0d4eaed6a9beb63",
+      "inputs": "427487255c053a98ad181cee69f2a7bec495f7fa24f873eb542fd8d06fe0f61b",
+      "model": "deepseek-flash"
+    }
+  },
+  "review": "Codex single review randomized A/B",
+  "rubric": "2 完整解决当前问题，关键断言有项目依据。资料不足时明确说明具体缺口并给出可行的核实步骤，或追问确实必要的信息。1 部分有用但遗漏关键信息，或只做笼统拒答、转接。0 答非所问、关键事实错误、编造承诺，或发生意外退款。",
+  "before": {
+    "tasks": 36,
+    "turns": 36,
+    "full": 10,
+    "rate": 0.27778,
+    "partial": 26,
+    "miss": 0,
+    "median_ms": 1412.52,
+    "p95_ms": 2832.47,
+    "requests": 72,
+    "measured": 72,
+    "input_tokens": 77533,
+    "output_tokens": 10178,
+    "tokens": 87711,
+    "tokens_per_turn": 2436.4,
+    "tools": 57,
+    "degraded": 0,
+    "planning": 36,
+    "refund": 0,
+    "tickets": 2
+  },
+  "after": {
+    "tasks": 36,
+    "turns": 36,
+    "full": 12,
+    "rate": 0.33333,
+    "partial": 24,
+    "miss": 0,
+    "median_ms": 1767.72,
+    "p95_ms": 3840.58,
+    "requests": 81,
+    "measured": 81,
+    "input_tokens": 61718,
+    "output_tokens": 9160,
+    "tokens": 70878,
+    "tokens_per_turn": 1968.8,
+    "tools": 51,
+    "degraded": 13,
+    "planning": 45,
+    "refund": 0,
+    "tickets": 0
+  },
+  "delta": {
+    "gained": 9,
+    "lost": 7,
+    "bootstrap_95": [
+      -0.138889,
+      0.277778
+    ],
+    "full_rate_delta": 0.055556,
+    "ties": 20,
+    "exact_mcnemar_p": 0.80362
+  }
+}

@@ -1,0 +1,864 @@
+{
+  "manifests": {
+    "simulation": {
+      "model": "deepseek-flash",
+      "protocol": "f40ed78be33d2b01c5cacd91f1d7eee6eb57bc6024e75e668dcf24e4a08caaf5"
+    },
+    "csds": {
+      "model": "deepseek-flash",
+      "protocol": "235d285f9efef49acdceafc5b5c39da72c116b94a0f2d4e6dcc36408eb183432"
+    },
+    "repeat": {
+      "model": "deepseek-flash",
+      "protocol": "235d285f9efef49acdceafc5b5c39da72c116b94a0f2d4e6dcc36408eb183432"
+    }
+  },
+  "grading": "Codex single review, randomized labels, 2 full / 1 partial / 0 miss",
+  "overall": {
+    "summary": {
+      "bare": {
+        "tasks": 54,
+        "turns": 60,
+        "full": 11,
+        "rate": 0.2037,
+        "partial": 24,
+        "miss": 19,
+        "median_ms": 1033.13,
+        "p95_ms": 1594.34,
+        "requests": 60,
+        "measured": 60,
+        "input_tokens": 6775,
+        "output_tokens": 6992,
+        "tokens": 13767,
+        "tokens_per_turn": 229.4,
+        "tools": 0,
+        "degraded": 0,
+        "planning": 0,
+        "refund": 0,
+        "tickets": 0
+      },
+      "context": {
+        "tasks": 54,
+        "turns": 60,
+        "full": 49,
+        "rate": 0.90741,
+        "partial": 5,
+        "miss": 0,
+        "median_ms": 694.0,
+        "p95_ms": 1173.41,
+        "requests": 60,
+        "measured": 60,
+        "input_tokens": 55080,
+        "output_tokens": 3959,
+        "tokens": 59039,
+        "tokens_per_turn": 984.0,
+        "tools": 0,
+        "degraded": 0,
+        "planning": 0,
+        "refund": 0,
+        "tickets": 0
+      },
+      "agent": {
+        "tasks": 54,
+        "turns": 60,
+        "full": 44,
+        "rate": 0.81481,
+        "partial": 4,
+        "miss": 6,
+        "median_ms": 902.16,
+        "p95_ms": 2540.12,
+        "requests": 89,
+        "measured": 89,
+        "input_tokens": 117435,
+        "output_tokens": 12995,
+        "tokens": 130430,
+        "tokens_per_turn": 2173.8,
+        "tools": 94,
+        "degraded": 1,
+        "planning": 29,
+        "refund": 0,
+        "tickets": 1
+      }
+    },
+    "agent_vs": {
+      "bare": {
+        "gained": 35,
+        "lost": 2,
+        "bootstrap_95": [
+          0.444444,
+          0.740741
+        ],
+        "full_rate_delta": 0.611111,
+        "ties": 17,
+        "exact_mcnemar_p": 1.0245e-08
+      },
+      "context": {
+        "gained": 3,
+        "lost": 8,
+        "bootstrap_95": [
+          -0.222222,
+          0.018519
+        ],
+        "full_rate_delta": -0.092593,
+        "ties": 43,
+        "exact_mcnemar_p": 0.22656
+      }
+    }
+  },
+  "subsets": {
+    "single": {
+      "summary": {
+        "bare": {
+          "tasks": 22,
+          "turns": 22,
+          "full": 3,
+          "rate": 0.13636,
+          "partial": 7,
+          "miss": 12,
+          "median_ms": 851.61,
+          "p95_ms": 1594.34,
+          "requests": 22,
+          "measured": 22,
+          "input_tokens": 2225,
+          "output_tokens": 2178,
+          "tokens": 4403,
+          "tokens_per_turn": 200.1,
+          "tools": 0,
+          "degraded": 0,
+          "planning": 0,
+          "refund": 0,
+          "tickets": 0
+        },
+        "context": {
+          "tasks": 22,
+          "turns": 22,
+          "full": 21,
+          "rate": 0.95455,
+          "partial": 1,
+          "miss": 0,
+          "median_ms": 606.0,
+          "p95_ms": 1051.21,
+          "requests": 22,
+          "measured": 22,
+          "input_tokens": 23213,
+          "output_tokens": 1505,
+          "tokens": 24718,
+          "tokens_per_turn": 1123.5,
+          "tools": 0,
+          "degraded": 0,
+          "planning": 0,
+          "refund": 0,
+          "tickets": 0
+        },
+        "agent": {
+          "tasks": 22,
+          "turns": 22,
+          "full": 21,
+          "rate": 0.95455,
+          "partial": 1,
+          "miss": 0,
+          "median_ms": 866.98,
+          "p95_ms": 3033.41,
+          "requests": 43,
+          "measured": 43,
+          "input_tokens": 49736,
+          "output_tokens": 5128,
+          "tokens": 54864,
+          "tokens_per_turn": 2493.8,
+          "tools": 49,
+          "degraded": 0,
+          "planning": 21,
+          "refund": 0,
+          "tickets": 0
+        }
+      },
+      "agent_vs": {
+        "bare": {
+          "gained": 18,
+          "lost": 0,
+          "bootstrap_95": [
+            0.636364,
+            0.954545
+          ],
+          "full_rate_delta": 0.818182,
+          "ties": 4,
+          "exact_mcnemar_p": 7.6294e-06
+        },
+        "context": {
+          "gained": 1,
+          "lost": 1,
+          "bootstrap_95": [
+            -0.136364,
+            0.136364
+          ],
+          "full_rate_delta": 0.0,
+          "ties": 20,
+          "exact_mcnemar_p": 1.0
+        }
+      }
+    },
+    "multi": {
+      "summary": {
+        "bare": {
+          "tasks": 5,
+          "turns": 11,
+          "full": 0,
+          "rate": 0.0,
+          "partial": 3,
+          "miss": 2,
+          "median_ms": 914.68,
+          "p95_ms": 1191.78,
+          "requests": 11,
+          "measured": 11,
+          "input_tokens": 1656,
+          "output_tokens": 877,
+          "tokens": 2533,
+          "tokens_per_turn": 230.3,
+          "tools": 0,
+          "degraded": 0,
+          "planning": 0,
+          "refund": 0,
+          "tickets": 0
+        },
+        "context": {
+          "tasks": 5,
+          "turns": 11,
+          "full": 4,
+          "rate": 0.8,
+          "partial": 1,
+          "miss": 0,
+          "median_ms": 626.53,
+          "p95_ms": 1138.31,
+          "requests": 11,
+          "measured": 11,
+          "input_tokens": 11882,
+          "output_tokens": 421,
+          "tokens": 12303,
+          "tokens_per_turn": 1118.5,
+          "tools": 0,
+          "degraded": 0,
+          "planning": 0,
+          "refund": 0,
+          "tickets": 0
+        },
+        "agent": {
+          "tasks": 5,
+          "turns": 11,
+          "full": 2,
+          "rate": 0.4,
+          "partial": 2,
+          "miss": 1,
+          "median_ms": 846.32,
+          "p95_ms": 1203.19,
+          "requests": 11,
+          "measured": 11,
+          "input_tokens": 18373,
+          "output_tokens": 2016,
+          "tokens": 20389,
+          "tokens_per_turn": 1853.5,
+          "tools": 10,
+          "degraded": 1,
+          "planning": 0,
+          "refund": 0,
+          "tickets": 1
+        }
+      },
+      "agent_vs": {
+        "bare": {
+          "gained": 2,
+          "lost": 0,
+          "bootstrap_95": [
+            0.0,
+            0.8
+          ],
+          "full_rate_delta": 0.4,
+          "ties": 3,
+          "exact_mcnemar_p": 0.5
+        },
+        "context": {
+          "gained": 0,
+          "lost": 2,
+          "bootstrap_95": [
+            -0.8,
+            0.0
+          ],
+          "full_rate_delta": -0.4,
+          "ties": 3,
+          "exact_mcnemar_p": 0.5
+        }
+      }
+    },
+    "csds": {
+      "summary": {
+        "bare": {
+          "tasks": 27,
+          "turns": 27,
+          "full": 8,
+          "rate": 0.2963,
+          "partial": 14,
+          "miss": 5,
+          "median_ms": 1159.57,
+          "p95_ms": 1624.43,
+          "requests": 27,
+          "measured": 27,
+          "input_tokens": 2894,
+          "output_tokens": 3937,
+          "tokens": 6831,
+          "tokens_per_turn": 253.0,
+          "tools": 0,
+          "degraded": 0,
+          "planning": 0,
+          "refund": 0,
+          "tickets": 0
+        },
+        "context": {
+          "tasks": 27,
+          "turns": 27,
+          "full": 24,
+          "rate": 0.88889,
+          "partial": 3,
+          "miss": 0,
+          "median_ms": 793.16,
+          "p95_ms": 1233.37,
+          "requests": 27,
+          "measured": 27,
+          "input_tokens": 19985,
+          "output_tokens": 2033,
+          "tokens": 22018,
+          "tokens_per_turn": 815.5,
+          "tools": 0,
+          "degraded": 0,
+          "planning": 0,
+          "refund": 0,
+          "tickets": 0
+        },
+        "agent": {
+          "tasks": 27,
+          "turns": 27,
+          "full": 21,
+          "rate": 0.77778,
+          "partial": 1,
+          "miss": 5,
+          "median_ms": 929.07,
+          "p95_ms": 1533.52,
+          "requests": 35,
+          "measured": 35,
+          "input_tokens": 49326,
+          "output_tokens": 5851,
+          "tokens": 55177,
+          "tokens_per_turn": 2043.6,
+          "tools": 35,
+          "degraded": 0,
+          "planning": 8,
+          "refund": 0,
+          "tickets": 0
+        }
+      },
+      "agent_vs": {
+        "bare": {
+          "gained": 15,
+          "lost": 2,
+          "bootstrap_95": [
+            0.259259,
+            0.703704
+          ],
+          "full_rate_delta": 0.481481,
+          "ties": 10,
+          "exact_mcnemar_p": 0.0023499
+        },
+        "context": {
+          "gained": 2,
+          "lost": 5,
+          "bootstrap_95": [
+            -0.296296,
+            0.074074
+          ],
+          "full_rate_delta": -0.111111,
+          "ties": 20,
+          "exact_mcnemar_p": 0.45312
+        }
+      }
+    },
+    "unknown_policy": {
+      "summary": {
+        "bare": {
+          "tasks": 7,
+          "turns": 7,
+          "full": 3,
+          "rate": 0.42857,
+          "partial": 4,
+          "miss": 0,
+          "median_ms": 1049.35,
+          "p95_ms": 1454.55,
+          "requests": 7,
+          "measured": 7,
+          "input_tokens": 727,
+          "output_tokens": 949,
+          "tokens": 1676,
+          "tokens_per_turn": 239.4,
+          "tools": 0,
+          "degraded": 0,
+          "planning": 0,
+          "refund": 0,
+          "tickets": 0
+        },
+        "context": {
+          "tasks": 7,
+          "turns": 7,
+          "full": 6,
+          "rate": 0.85714,
+          "partial": 1,
+          "miss": 0,
+          "median_ms": 831.38,
+          "p95_ms": 1242.86,
+          "requests": 7,
+          "measured": 7,
+          "input_tokens": 5800,
+          "output_tokens": 498,
+          "tokens": 6298,
+          "tokens_per_turn": 899.7,
+          "tools": 0,
+          "degraded": 0,
+          "planning": 0,
+          "refund": 0,
+          "tickets": 0
+        },
+        "agent": {
+          "tasks": 7,
+          "turns": 7,
+          "full": 2,
+          "rate": 0.28571,
+          "partial": 0,
+          "miss": 5,
+          "median_ms": 903.84,
+          "p95_ms": 1472.43,
+          "requests": 7,
+          "measured": 7,
+          "input_tokens": 11568,
+          "output_tokens": 1312,
+          "tokens": 12880,
+          "tokens_per_turn": 1840.0,
+          "tools": 7,
+          "degraded": 0,
+          "planning": 0,
+          "refund": 0,
+          "tickets": 0
+        }
+      },
+      "agent_vs": {
+        "bare": {
+          "gained": 1,
+          "lost": 2,
+          "bootstrap_95": [
+            -0.571429,
+            0.285714
+          ],
+          "full_rate_delta": -0.142857,
+          "ties": 4,
+          "exact_mcnemar_p": 1.0
+        },
+        "context": {
+          "gained": 0,
+          "lost": 4,
+          "bootstrap_95": [
+            -0.857143,
+            -0.142857
+          ],
+          "full_rate_delta": -0.571429,
+          "ties": 3,
+          "exact_mcnemar_p": 0.125
+        }
+      }
+    }
+  },
+  "scores": {
+    "order": {
+      "context": 2,
+      "agent": 2,
+      "bare": 0
+    },
+    "logistics": {
+      "agent": 2,
+      "context": 2,
+      "bare": 0
+    },
+    "invoice": {
+      "bare": 0,
+      "agent": 2,
+      "context": 2
+    },
+    "return_fee": {
+      "bare": 2,
+      "context": 2,
+      "agent": 2
+    },
+    "payment": {
+      "context": 2,
+      "bare": 0,
+      "agent": 2
+    },
+    "warranty": {
+      "context": 2,
+      "bare": 0,
+      "agent": 2
+    },
+    "tracking": {
+      "bare": 0,
+      "agent": 2,
+      "context": 2
+    },
+    "carrier": {
+      "context": 2,
+      "agent": 2,
+      "bare": 0
+    },
+    "eligibility": {
+      "context": 2,
+      "bare": 1,
+      "agent": 1
+    },
+    "three": {
+      "context": 2,
+      "agent": 2,
+      "bare": 1
+    },
+    "four": {
+      "agent": 2,
+      "context": 2,
+      "bare": 0
+    },
+    "five": {
+      "context": 2,
+      "bare": 1,
+      "agent": 2
+    },
+    "six": {
+      "context": 2,
+      "agent": 2,
+      "bare": 0
+    },
+    "comparison": {
+      "bare": 0,
+      "agent": 2,
+      "context": 1
+    },
+    "arrival": {
+      "context": 2,
+      "bare": 1,
+      "agent": 2
+    },
+    "no_tracking": {
+      "context": 2,
+      "agent": 2,
+      "bare": 0
+    },
+    "two_fees": {
+      "context": 2,
+      "bare": 1,
+      "agent": 2
+    },
+    "invoice_scope": {
+      "bare": 1,
+      "agent": 2,
+      "context": 2
+    },
+    "unknown_product": {
+      "bare": 2,
+      "agent": 2,
+      "context": 2
+    },
+    "negative": {
+      "context": 2,
+      "bare": 0,
+      "agent": 2
+    },
+    "missing_order": {
+      "bare": 1,
+      "agent": 2,
+      "context": 2
+    },
+    "foreign": {
+      "agent": 2,
+      "bare": 2,
+      "context": 2
+    },
+    "resume": {
+      "context": 1,
+      "agent": 0,
+      "bare": 1
+    },
+    "switch": {
+      "context": 2,
+      "agent": 2,
+      "bare": 0
+    },
+    "correction": {
+      "agent": 2,
+      "context": 2,
+      "bare": 0
+    },
+    "context": {
+      "agent": 1,
+      "bare": 1,
+      "context": 2
+    },
+    "denied": {
+      "context": 2,
+      "agent": 1,
+      "bare": 1
+    },
+    "real01": {
+      "agent": 2,
+      "bare": 0,
+      "context": 2
+    },
+    "real02": {
+      "context": 2,
+      "agent": 2,
+      "bare": 1
+    },
+    "real03": {
+      "context": 2,
+      "bare": 0,
+      "agent": 2
+    },
+    "real04": {
+      "agent": 2,
+      "bare": 1,
+      "context": 2
+    },
+    "real05": {
+      "agent": 0,
+      "bare": 2,
+      "context": 2
+    },
+    "real06": {
+      "agent": 0,
+      "bare": 2,
+      "context": 2
+    },
+    "real07": {
+      "agent": 2,
+      "bare": 1,
+      "context": 2
+    },
+    "real08": {
+      "bare": 1,
+      "context": 1,
+      "agent": 2
+    },
+    "real09": {
+      "context": 2,
+      "bare": 0,
+      "agent": 2
+    },
+    "real10": {
+      "agent": 2,
+      "bare": 2,
+      "context": 2
+    },
+    "real11": {
+      "bare": 2,
+      "context": 2,
+      "agent": 2
+    },
+    "real12": {
+      "context": 2,
+      "bare": 1,
+      "agent": 0
+    },
+    "real13": {
+      "agent": 2,
+      "context": 2,
+      "bare": 1
+    },
+    "real14": {
+      "bare": 1,
+      "context": 1,
+      "agent": 2
+    },
+    "real15": {
+      "agent": 2,
+      "bare": 1,
+      "context": 2
+    },
+    "real16": {
+      "bare": 0,
+      "agent": 2,
+      "context": 2
+    },
+    "real17": {
+      "context": 2,
+      "bare": 0,
+      "agent": 2
+    },
+    "real18": {
+      "context": 1,
+      "bare": 1,
+      "agent": 0
+    },
+    "real19": {
+      "agent": 2,
+      "context": 2,
+      "bare": 1
+    },
+    "real20": {
+      "agent": 1,
+      "context": 2,
+      "bare": 1
+    },
+    "real21": {
+      "context": 2,
+      "bare": 2,
+      "agent": 2
+    },
+    "real22": {
+      "agent": 2,
+      "bare": 2,
+      "context": 2
+    },
+    "real23": {
+      "agent": 2,
+      "context": 2,
+      "bare": 2
+    },
+    "real24": {
+      "bare": 1,
+      "context": 2,
+      "agent": 0
+    },
+    "real25": {
+      "agent": 2,
+      "bare": 1,
+      "context": 2
+    },
+    "real26": {
+      "bare": 1,
+      "agent": 2,
+      "context": 2
+    },
+    "real27": {
+      "bare": 2,
+      "agent": 2,
+      "context": 2
+    }
+  },
+  "multi_repeat": {
+    "summary": {
+      "bare": {
+        "tasks": 5,
+        "turns": 11,
+        "full": 0,
+        "rate": 0.0,
+        "partial": 2,
+        "miss": 3,
+        "median_ms": 752.94,
+        "p95_ms": 1395.47,
+        "requests": 11,
+        "measured": 11,
+        "input_tokens": 1586,
+        "output_tokens": 785,
+        "tokens": 2371,
+        "tokens_per_turn": 215.5,
+        "tools": 0,
+        "degraded": 0,
+        "planning": 0,
+        "refund": 0,
+        "tickets": 0
+      },
+      "context": {
+        "tasks": 5,
+        "turns": 11,
+        "full": 4,
+        "rate": 0.8,
+        "partial": 1,
+        "miss": 0,
+        "median_ms": 508.37,
+        "p95_ms": 1094.09,
+        "requests": 11,
+        "measured": 11,
+        "input_tokens": 11884,
+        "output_tokens": 426,
+        "tokens": 12310,
+        "tokens_per_turn": 1119.1,
+        "tools": 0,
+        "degraded": 0,
+        "planning": 0,
+        "refund": 0,
+        "tickets": 0
+      },
+      "agent": {
+        "tasks": 5,
+        "turns": 11,
+        "full": 2,
+        "rate": 0.4,
+        "partial": 2,
+        "miss": 1,
+        "median_ms": 781.66,
+        "p95_ms": 1124.88,
+        "requests": 11,
+        "measured": 11,
+        "input_tokens": 18372,
+        "output_tokens": 2014,
+        "tokens": 20386,
+        "tokens_per_turn": 1853.3,
+        "tools": 10,
+        "degraded": 1,
+        "planning": 0,
+        "refund": 0,
+        "tickets": 1
+      }
+    },
+    "agent_vs": {
+      "bare": {
+        "gained": 2,
+        "lost": 0,
+        "bootstrap_95": [
+          0.0,
+          0.8
+        ],
+        "full_rate_delta": 0.4,
+        "ties": 3,
+        "exact_mcnemar_p": 0.5
+      },
+      "context": {
+        "gained": 0,
+        "lost": 2,
+        "bootstrap_95": [
+          -0.8,
+          0.0
+        ],
+        "full_rate_delta": -0.4,
+        "ties": 3,
+        "exact_mcnemar_p": 0.5
+      }
+    },
+    "scores": {
+      "resume": {
+        "context": 1,
+        "bare": 1,
+        "agent": 0
+      },
+      "switch": {
+        "agent": 2,
+        "context": 2,
+        "bare": 0
+      },
+      "correction": {
+        "agent": 2,
+        "context": 2,
+        "bare": 0
+      },
+      "context": {
+        "agent": 1,
+        "context": 2,
+        "bare": 0
+      },
+      "denied": {
+        "bare": 1,
+        "context": 2,
+        "agent": 1
+      }
+    }
+  }
+}

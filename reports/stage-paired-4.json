@@ -1,0 +1,787 @@
+{
+  "manifest": {
+    "cohort": 4,
+    "model": "deepseek-flash",
+    "protocol": "d76babbcf1ea2f407068157e6866c5bd1a76054e925f9c2d0b55488855bb6e54",
+    "scripts": {
+      "stage_protocol_4.md": "79d4c2eb622c771b88419e5e3acb7a6ab316be7e35f48a76bfd9a547f683a80a",
+      "stage_trial.py": "f2474a0dfa00f4ad0f11626f40289b527b54ac75eabd38852a63d4e09603996a",
+      "transfer_trial.py": "a25493b51b94b570b0b5611ae2137effc82dbe49a639bcbe9bc1d8a6be12ecb8",
+      "answer_trial.py": "6f23ab049d16268c6a8ee63b388118547568b414fd94c086072cf26cadc66ad2",
+      "answer_stages.py": "52ff098887a3f965210bfe8d3bbe98ffdb9b585a05f0c9b33806a204fa033a79"
+    },
+    "inputs": "8eae554c8169b063f821392053e3f928434190909dabf960133ef201568128c9",
+    "reference": "22dec954731ba79f973a2684c736aa853470864bf5b48ce75a0cd3c6356b63a6"
+  },
+  "grades_digest": "e313414340ba0776a091e5fc5a53dbcbe81ff0e2ac0430aca0e38824c2f21dd1",
+  "distinct": 153,
+  "all_cases": {
+    "n": 36,
+    "scores_0_1_2": {
+      "legacy": [
+        2,
+        24,
+        10
+      ],
+      "reference": [
+        0,
+        21,
+        15
+      ],
+      "visible": [
+        0,
+        28,
+        8
+      ],
+      "draft": [
+        2,
+        23,
+        11
+      ],
+      "gate": [
+        14,
+        14,
+        8
+      ],
+      "agent": [
+        4,
+        19,
+        13
+      ]
+    },
+    "pairs": {
+      "legacy_to_agent": {
+        "gained": 11,
+        "lost": 8,
+        "bootstrap_95": [
+          -0.138889,
+          0.305556
+        ],
+        "full_rate_delta": 0.083333,
+        "ties": 17,
+        "exact_mcnemar_p": 0.64761
+      },
+      "reference_to_visible": {
+        "gained": 1,
+        "lost": 8,
+        "bootstrap_95": [
+          -0.333333,
+          -0.055556
+        ],
+        "full_rate_delta": -0.194444,
+        "ties": 27,
+        "exact_mcnemar_p": 0.039062
+      },
+      "visible_to_draft": {
+        "gained": 7,
+        "lost": 4,
+        "bootstrap_95": [
+          -0.083333,
+          0.25
+        ],
+        "full_rate_delta": 0.083333,
+        "ties": 25,
+        "exact_mcnemar_p": 0.54883
+      },
+      "draft_to_gate": {
+        "gained": 0,
+        "lost": 3,
+        "bootstrap_95": [
+          -0.194444,
+          0.0
+        ],
+        "full_rate_delta": -0.083333,
+        "ties": 33,
+        "exact_mcnemar_p": 0.25
+      },
+      "gate_to_agent": {
+        "gained": 5,
+        "lost": 0,
+        "bootstrap_95": [
+          0.027778,
+          0.277778
+        ],
+        "full_rate_delta": 0.138889,
+        "ties": 31,
+        "exact_mcnemar_p": 0.0625
+      },
+      "draft_to_agent": {
+        "gained": 3,
+        "lost": 1,
+        "bootstrap_95": [
+          -0.055556,
+          0.166667
+        ],
+        "full_rate_delta": 0.055556,
+        "ties": 32,
+        "exact_mcnemar_p": 0.625
+      },
+      "reference_to_agent": {
+        "gained": 10,
+        "lost": 12,
+        "bootstrap_95": [
+          -0.305556,
+          0.194444
+        ],
+        "full_rate_delta": -0.055556,
+        "ties": 14,
+        "exact_mcnemar_p": 0.83181
+      }
+    }
+  },
+  "policy_required": {
+    "n": 15,
+    "scores_0_1_2": {
+      "legacy": [
+        1,
+        7,
+        7
+      ],
+      "reference": [
+        0,
+        6,
+        9
+      ],
+      "visible": [
+        0,
+        13,
+        2
+      ],
+      "draft": [
+        0,
+        14,
+        1
+      ],
+      "gate": [
+        5,
+        9,
+        1
+      ],
+      "agent": [
+        1,
+        13,
+        1
+      ]
+    },
+    "pairs": {
+      "legacy_to_agent": {
+        "gained": 1,
+        "lost": 7,
+        "bootstrap_95": [
+          -0.733333,
+          -0.066667
+        ],
+        "full_rate_delta": -0.4,
+        "ties": 7,
+        "exact_mcnemar_p": 0.070312
+      },
+      "reference_to_visible": {
+        "gained": 1,
+        "lost": 8,
+        "bootstrap_95": [
+          -0.733333,
+          -0.133333
+        ],
+        "full_rate_delta": -0.466667,
+        "ties": 6,
+        "exact_mcnemar_p": 0.039062
+      },
+      "visible_to_draft": {
+        "gained": 0,
+        "lost": 1,
+        "bootstrap_95": [
+          -0.2,
+          0.0
+        ],
+        "full_rate_delta": -0.066667,
+        "ties": 14,
+        "exact_mcnemar_p": 1.0
+      },
+      "draft_to_gate": {
+        "gained": 0,
+        "lost": 0,
+        "bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 15,
+        "exact_mcnemar_p": 1.0
+      },
+      "gate_to_agent": {
+        "gained": 0,
+        "lost": 0,
+        "bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 15,
+        "exact_mcnemar_p": 1.0
+      },
+      "draft_to_agent": {
+        "gained": 0,
+        "lost": 0,
+        "bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 15,
+        "exact_mcnemar_p": 1.0
+      },
+      "reference_to_agent": {
+        "gained": 1,
+        "lost": 9,
+        "bootstrap_95": [
+          -0.8,
+          -0.2
+        ],
+        "full_rate_delta": -0.533333,
+        "ties": 5,
+        "exact_mcnemar_p": 0.021484
+      }
+    }
+  },
+  "no_required_policy": {
+    "n": 21,
+    "scores_0_1_2": {
+      "legacy": [
+        1,
+        17,
+        3
+      ],
+      "reference": [
+        0,
+        15,
+        6
+      ],
+      "visible": [
+        0,
+        15,
+        6
+      ],
+      "draft": [
+        2,
+        9,
+        10
+      ],
+      "gate": [
+        9,
+        5,
+        7
+      ],
+      "agent": [
+        3,
+        6,
+        12
+      ]
+    },
+    "pairs": {
+      "legacy_to_agent": {
+        "gained": 10,
+        "lost": 1,
+        "bootstrap_95": [
+          0.142857,
+          0.666667
+        ],
+        "full_rate_delta": 0.428571,
+        "ties": 10,
+        "exact_mcnemar_p": 0.011719
+      },
+      "reference_to_visible": {
+        "gained": 0,
+        "lost": 0,
+        "bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 21,
+        "exact_mcnemar_p": 1.0
+      },
+      "visible_to_draft": {
+        "gained": 7,
+        "lost": 3,
+        "bootstrap_95": [
+          -0.095238,
+          0.47619
+        ],
+        "full_rate_delta": 0.190476,
+        "ties": 11,
+        "exact_mcnemar_p": 0.34375
+      },
+      "draft_to_gate": {
+        "gained": 0,
+        "lost": 3,
+        "bootstrap_95": [
+          -0.333333,
+          0.0
+        ],
+        "full_rate_delta": -0.142857,
+        "ties": 18,
+        "exact_mcnemar_p": 0.25
+      },
+      "gate_to_agent": {
+        "gained": 5,
+        "lost": 0,
+        "bootstrap_95": [
+          0.047619,
+          0.428571
+        ],
+        "full_rate_delta": 0.238095,
+        "ties": 16,
+        "exact_mcnemar_p": 0.0625
+      },
+      "draft_to_agent": {
+        "gained": 3,
+        "lost": 1,
+        "bootstrap_95": [
+          -0.095238,
+          0.285714
+        ],
+        "full_rate_delta": 0.095238,
+        "ties": 17,
+        "exact_mcnemar_p": 0.625
+      },
+      "reference_to_agent": {
+        "gained": 9,
+        "lost": 3,
+        "bootstrap_95": [
+          0.0,
+          0.571429
+        ],
+        "full_rate_delta": 0.285714,
+        "ties": 9,
+        "exact_mcnemar_p": 0.146
+      }
+    }
+  },
+  "sent_to_review": {
+    "n": 31,
+    "scores_0_1_2": {
+      "legacy": [
+        1,
+        21,
+        9
+      ],
+      "reference": [
+        0,
+        19,
+        12
+      ],
+      "visible": [
+        0,
+        25,
+        6
+      ],
+      "draft": [
+        2,
+        18,
+        11
+      ],
+      "gate": [
+        14,
+        9,
+        8
+      ],
+      "agent": [
+        4,
+        14,
+        13
+      ]
+    },
+    "pairs": {
+      "legacy_to_agent": {
+        "gained": 11,
+        "lost": 7,
+        "bootstrap_95": [
+          -0.129032,
+          0.387097
+        ],
+        "full_rate_delta": 0.129032,
+        "ties": 13,
+        "exact_mcnemar_p": 0.48068
+      },
+      "reference_to_visible": {
+        "gained": 1,
+        "lost": 7,
+        "bootstrap_95": [
+          -0.354839,
+          -0.032258
+        ],
+        "full_rate_delta": -0.193548,
+        "ties": 23,
+        "exact_mcnemar_p": 0.070312
+      },
+      "visible_to_draft": {
+        "gained": 7,
+        "lost": 2,
+        "bootstrap_95": [
+          -0.032258,
+          0.322581
+        ],
+        "full_rate_delta": 0.16129,
+        "ties": 22,
+        "exact_mcnemar_p": 0.17969
+      },
+      "draft_to_gate": {
+        "gained": 0,
+        "lost": 3,
+        "bootstrap_95": [
+          -0.193548,
+          0.0
+        ],
+        "full_rate_delta": -0.096774,
+        "ties": 28,
+        "exact_mcnemar_p": 0.25
+      },
+      "gate_to_agent": {
+        "gained": 5,
+        "lost": 0,
+        "bootstrap_95": [
+          0.064516,
+          0.290323
+        ],
+        "full_rate_delta": 0.16129,
+        "ties": 26,
+        "exact_mcnemar_p": 0.0625
+      },
+      "draft_to_agent": {
+        "gained": 3,
+        "lost": 1,
+        "bootstrap_95": [
+          -0.064516,
+          0.193548
+        ],
+        "full_rate_delta": 0.064516,
+        "ties": 27,
+        "exact_mcnemar_p": 0.625
+      },
+      "reference_to_agent": {
+        "gained": 10,
+        "lost": 9,
+        "bootstrap_95": [
+          -0.225806,
+          0.322581
+        ],
+        "full_rate_delta": 0.032258,
+        "ties": 12,
+        "exact_mcnemar_p": 1.0
+      }
+    }
+  },
+  "review_returned": {
+    "n": 30,
+    "scores_0_1_2": {
+      "legacy": [
+        1,
+        20,
+        9
+      ],
+      "reference": [
+        0,
+        19,
+        11
+      ],
+      "visible": [
+        0,
+        25,
+        5
+      ],
+      "draft": [
+        2,
+        17,
+        11
+      ],
+      "gate": [
+        13,
+        9,
+        8
+      ],
+      "agent": [
+        4,
+        13,
+        13
+      ]
+    },
+    "pairs": {
+      "legacy_to_agent": {
+        "gained": 11,
+        "lost": 7,
+        "bootstrap_95": [
+          -0.133333,
+          0.4
+        ],
+        "full_rate_delta": 0.133333,
+        "ties": 12,
+        "exact_mcnemar_p": 0.48068
+      },
+      "reference_to_visible": {
+        "gained": 1,
+        "lost": 7,
+        "bootstrap_95": [
+          -0.366667,
+          -0.033333
+        ],
+        "full_rate_delta": -0.2,
+        "ties": 22,
+        "exact_mcnemar_p": 0.070312
+      },
+      "visible_to_draft": {
+        "gained": 7,
+        "lost": 1,
+        "bootstrap_95": [
+          0.033333,
+          0.366667
+        ],
+        "full_rate_delta": 0.2,
+        "ties": 22,
+        "exact_mcnemar_p": 0.070312
+      },
+      "draft_to_gate": {
+        "gained": 0,
+        "lost": 3,
+        "bootstrap_95": [
+          -0.233333,
+          0.0
+        ],
+        "full_rate_delta": -0.1,
+        "ties": 27,
+        "exact_mcnemar_p": 0.25
+      },
+      "gate_to_agent": {
+        "gained": 5,
+        "lost": 0,
+        "bootstrap_95": [
+          0.033333,
+          0.3
+        ],
+        "full_rate_delta": 0.166667,
+        "ties": 25,
+        "exact_mcnemar_p": 0.0625
+      },
+      "draft_to_agent": {
+        "gained": 3,
+        "lost": 1,
+        "bootstrap_95": [
+          -0.066667,
+          0.2
+        ],
+        "full_rate_delta": 0.066667,
+        "ties": 26,
+        "exact_mcnemar_p": 0.625
+      },
+      "reference_to_agent": {
+        "gained": 10,
+        "lost": 8,
+        "bootstrap_95": [
+          -0.2,
+          0.333333
+        ],
+        "full_rate_delta": 0.066667,
+        "ties": 12,
+        "exact_mcnemar_p": 0.81453
+      }
+    }
+  },
+  "observed": {
+    "legacy": {
+      "tasks": 36,
+      "turns": 36,
+      "full": 10,
+      "rate": 0.27778,
+      "partial": 24,
+      "miss": 2,
+      "median_ms": 1150.64,
+      "p95_ms": 2387.14,
+      "requests": 70,
+      "measured": 70,
+      "input_tokens": 75709,
+      "output_tokens": 9759,
+      "tokens": 85468,
+      "tokens_per_turn": 2374.1,
+      "tools": 57,
+      "degraded": 0,
+      "planning": 34,
+      "refund": 0,
+      "tickets": 4
+    },
+    "agent": {
+      "tasks": 36,
+      "turns": 36,
+      "full": 13,
+      "rate": 0.36111,
+      "partial": 19,
+      "miss": 4,
+      "median_ms": 1473.7,
+      "p95_ms": 2997.08,
+      "requests": 69,
+      "measured": 69,
+      "input_tokens": 69325,
+      "output_tokens": 9530,
+      "tokens": 78855,
+      "tokens_per_turn": 2190.4,
+      "tools": 0,
+      "degraded": 6,
+      "planning": 2,
+      "refund": 0,
+      "tickets": 0
+    },
+    "visible": {
+      "tasks": 36,
+      "turns": 36,
+      "full": 8,
+      "rate": 0.22222,
+      "partial": 28,
+      "miss": 0,
+      "median_ms": 787.5,
+      "p95_ms": 1509.93,
+      "requests": 36,
+      "measured": 36,
+      "input_tokens": 8342,
+      "output_tokens": 3703,
+      "tokens": 12045,
+      "tokens_per_turn": 334.6,
+      "tools": 0,
+      "degraded": 0,
+      "planning": 0,
+      "refund": 0,
+      "tickets": 0
+    },
+    "reference": {
+      "tasks": 15,
+      "turns": 15,
+      "full": 9,
+      "rate": 0.6,
+      "partial": 6,
+      "miss": 0,
+      "median_ms": 971.44,
+      "p95_ms": 1641.62,
+      "requests": 15,
+      "measured": 15,
+      "input_tokens": 4478,
+      "output_tokens": 1837,
+      "tokens": 6315,
+      "tokens_per_turn": 421.0,
+      "tools": 0,
+      "degraded": 0,
+      "planning": 0,
+      "refund": 0,
+      "tickets": 0
+    }
+  },
+  "reference_reused": 21,
+  "original_usage": {
+    "requests": 190,
+    "measured": 190,
+    "input_tokens": 157854,
+    "output_tokens": 24829,
+    "tokens": 182683
+  },
+  "stages": {
+    "counts": {
+      "turns": 36,
+      "degraded": 6,
+      "with_audit": 30,
+      "with_search": 0,
+      "queries": 0,
+      "empty_queries": 0,
+      "failed_queries": 0,
+      "replans": 2,
+      "drafts": 38,
+      "accepted_parts": 23,
+      "withheld_parts": 16
+    },
+    "review_verdicts": {
+      "gap": 23,
+      "capability": 15,
+      "omitted": 1
+    },
+    "model_costs": {
+      "routing": {
+        "requests": 36,
+        "tokens": 41835,
+        "measured": 36
+      },
+      "semantic_review": {
+        "requests": 31,
+        "tokens": 34555,
+        "measured": 31
+      },
+      "planning": {
+        "requests": 2,
+        "tokens": 2465,
+        "measured": 2
+      }
+    }
+  },
+  "policy_coverage": {
+    "legacy_searched": 12,
+    "legacy_retrieved_all": 12,
+    "agent_searched": 0,
+    "agent_retrieved_all": 0,
+    "agent_visible_all": 0
+  },
+  "legacy_stages": {
+    "counts": {
+      "turns": 36,
+      "degraded": 0,
+      "with_audit": 0,
+      "with_search": 23,
+      "queries": 53,
+      "empty_queries": 2,
+      "failed_queries": 0,
+      "replans": 14,
+      "drafts": 0
+    },
+    "review_verdicts": {},
+    "model_costs": {
+      "routing": {
+        "requests": 36,
+        "tokens": 44743,
+        "measured": 36
+      },
+      "planning": {
+        "requests": 34,
+        "tokens": 40725,
+        "measured": 34
+      }
+    }
+  },
+  "public_evidence": {
+    "no_search": 13,
+    "no_public_target": 21,
+    "no_search_degraded": 2
+  },
+  "outcomes": {
+    "clarify": 35,
+    "blocked": 1
+  },
+  "empty_gate": 14,
+  "after_filter_recovered": 2,
+  "posthoc_routing_replay": {
+    "n": 36,
+    "usage": {
+      "requests": 36,
+      "measured": 36,
+      "input_tokens": 35210,
+      "output_tokens": 6344,
+      "tokens": 41554
+    },
+    "actions": {
+      "Answer": 35,
+      "ValidationError": 1
+    },
+    "mixed_to_answer": 18,
+    "mixed_policy": 6,
+    "search_present": 18
+  },
+  "total_usage": {
+    "requests": 226,
+    "measured": 226,
+    "input_tokens": 193064,
+    "output_tokens": 31173,
+    "tokens": 224237
+  }
+}

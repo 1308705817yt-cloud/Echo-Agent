@@ -1,0 +1,784 @@
+{
+  "manifest": {
+    "cohort": 5,
+    "model": "deepseek-flash",
+    "limits": {
+      "HARNESS_MAX_TOOLS": "10",
+      "HARNESS_MAX_STEPS": "10",
+      "HARNESS_TOKEN_BUDGET": "32768"
+    },
+    "protocol": "d2d500be606cd58309e9ef0e620f39ee2b58e7f442957ba7c2e2ac61d96863ae",
+    "reference": "bf5873074063b84f1e3419c06741789f91c22a4f4d9aa66cbfa4d6536a015ab1",
+    "inputs": "602f963084cf745a879ce6fb4336d5d0d92f3394360ce8038e1895053b56e780",
+    "scripts": {
+      "stage_protocol_5.md": "c40c144f7335f93455502e743348280f8779faa9e673a31dc6837c0c9b214c71",
+      "paired_tools.py": "1b6d5072b08118f684add94d395f456ae6151d7f25539977db9898b05840b7b8",
+      "stage_trial.py": "f2474a0dfa00f4ad0f11626f40289b527b54ac75eabd38852a63d4e09603996a",
+      "stage_score.py": "237b44d3f076ee02b35c81864c9115787361cd89460b816dc09effc67b762f90",
+      "transfer_trial.py": "a25493b51b94b570b0b5611ae2137effc82dbe49a639bcbe9bc1d8a6be12ecb8",
+      "answer_trial.py": "6f23ab049d16268c6a8ee63b388118547568b414fd94c086072cf26cadc66ad2",
+      "answer_stages.py": "2d85681baa50b4d26c72507863c8a7adc79166e1d28a64c628d7c799eb9448c6",
+      "answer_score.py": "8828fdd838a0d197324dd4f51478e0cfaafddb7d7f89856843c98ff41ff66976",
+      "online_metrics.py": "3242ff48bde1b87efc690216df11516570880da12596a7afb2c81cefc60c6e9c"
+    },
+    "overlap": {
+      "previous": 240,
+      "new": 36,
+      "exact_duplicates": 0,
+      "max_trigram_jaccard": 0.227273
+    }
+  },
+  "grades_digest": "8be2d88179bdc8d5501774d03137d3d8dcd6c5471a34a43931942ed91362bef6",
+  "distinct": 163,
+  "all_cases": {
+    "n": 36,
+    "scores_0_1_2": {
+      "legacy": [
+        0,
+        26,
+        10
+      ],
+      "reference": [
+        0,
+        23,
+        13
+      ],
+      "visible": [
+        1,
+        21,
+        14
+      ],
+      "draft": [
+        0,
+        20,
+        16
+      ],
+      "gate": [
+        10,
+        16,
+        10
+      ],
+      "agent": [
+        0,
+        26,
+        10
+      ]
+    },
+    "pairs": {
+      "legacy_to_agent": {
+        "gained": 5,
+        "lost": 5,
+        "bootstrap_95": [
+          -0.166667,
+          0.166667
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 26,
+        "exact_mcnemar_p": 1.0
+      },
+      "reference_to_visible": {
+        "gained": 4,
+        "lost": 3,
+        "bootstrap_95": [
+          -0.111111,
+          0.166667
+        ],
+        "full_rate_delta": 0.027778,
+        "ties": 29,
+        "exact_mcnemar_p": 1.0
+      },
+      "visible_to_draft": {
+        "gained": 10,
+        "lost": 8,
+        "bootstrap_95": [
+          -0.166667,
+          0.277778
+        ],
+        "full_rate_delta": 0.055556,
+        "ties": 18,
+        "exact_mcnemar_p": 0.81453
+      },
+      "draft_to_gate": {
+        "gained": 0,
+        "lost": 6,
+        "bootstrap_95": [
+          -0.305556,
+          -0.055556
+        ],
+        "full_rate_delta": -0.166667,
+        "ties": 30,
+        "exact_mcnemar_p": 0.03125
+      },
+      "gate_to_agent": {
+        "gained": 0,
+        "lost": 0,
+        "bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 36,
+        "exact_mcnemar_p": 1.0
+      },
+      "draft_to_agent": {
+        "gained": 0,
+        "lost": 6,
+        "bootstrap_95": [
+          -0.305556,
+          -0.055556
+        ],
+        "full_rate_delta": -0.166667,
+        "ties": 30,
+        "exact_mcnemar_p": 0.03125
+      },
+      "reference_to_agent": {
+        "gained": 5,
+        "lost": 8,
+        "bootstrap_95": [
+          -0.277778,
+          0.111111
+        ],
+        "full_rate_delta": -0.083333,
+        "ties": 23,
+        "exact_mcnemar_p": 0.58105
+      },
+      "visible_to_agent": {
+        "gained": 6,
+        "lost": 10,
+        "bootstrap_95": [
+          -0.333333,
+          0.083333
+        ],
+        "full_rate_delta": -0.111111,
+        "ties": 20,
+        "exact_mcnemar_p": 0.4545
+      }
+    }
+  },
+  "policy_required": {
+    "n": 25,
+    "scores_0_1_2": {
+      "legacy": [
+        0,
+        16,
+        9
+      ],
+      "reference": [
+        0,
+        14,
+        11
+      ],
+      "visible": [
+        0,
+        14,
+        11
+      ],
+      "draft": [
+        0,
+        13,
+        12
+      ],
+      "gate": [
+        8,
+        10,
+        7
+      ],
+      "agent": [
+        0,
+        18,
+        7
+      ]
+    },
+    "pairs": {
+      "legacy_to_agent": {
+        "gained": 3,
+        "lost": 5,
+        "bootstrap_95": [
+          -0.32,
+          0.12
+        ],
+        "full_rate_delta": -0.08,
+        "ties": 17,
+        "exact_mcnemar_p": 0.72656
+      },
+      "reference_to_visible": {
+        "gained": 2,
+        "lost": 2,
+        "bootstrap_95": [
+          -0.16,
+          0.16
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 21,
+        "exact_mcnemar_p": 1.0
+      },
+      "visible_to_draft": {
+        "gained": 6,
+        "lost": 5,
+        "bootstrap_95": [
+          -0.24,
+          0.28
+        ],
+        "full_rate_delta": 0.04,
+        "ties": 14,
+        "exact_mcnemar_p": 1.0
+      },
+      "draft_to_gate": {
+        "gained": 0,
+        "lost": 5,
+        "bootstrap_95": [
+          -0.36,
+          -0.04
+        ],
+        "full_rate_delta": -0.2,
+        "ties": 20,
+        "exact_mcnemar_p": 0.0625
+      },
+      "gate_to_agent": {
+        "gained": 0,
+        "lost": 0,
+        "bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 25,
+        "exact_mcnemar_p": 1.0
+      },
+      "draft_to_agent": {
+        "gained": 0,
+        "lost": 5,
+        "bootstrap_95": [
+          -0.36,
+          -0.04
+        ],
+        "full_rate_delta": -0.2,
+        "ties": 20,
+        "exact_mcnemar_p": 0.0625
+      },
+      "reference_to_agent": {
+        "gained": 2,
+        "lost": 6,
+        "bootstrap_95": [
+          -0.36,
+          0.04
+        ],
+        "full_rate_delta": -0.16,
+        "ties": 17,
+        "exact_mcnemar_p": 0.28906
+      },
+      "visible_to_agent": {
+        "gained": 3,
+        "lost": 7,
+        "bootstrap_95": [
+          -0.4,
+          0.08
+        ],
+        "full_rate_delta": -0.16,
+        "ties": 15,
+        "exact_mcnemar_p": 0.34375
+      }
+    }
+  },
+  "no_required_policy": {
+    "n": 11,
+    "scores_0_1_2": {
+      "legacy": [
+        0,
+        10,
+        1
+      ],
+      "reference": [
+        0,
+        9,
+        2
+      ],
+      "visible": [
+        1,
+        7,
+        3
+      ],
+      "draft": [
+        0,
+        7,
+        4
+      ],
+      "gate": [
+        2,
+        6,
+        3
+      ],
+      "agent": [
+        0,
+        8,
+        3
+      ]
+    },
+    "pairs": {
+      "legacy_to_agent": {
+        "gained": 2,
+        "lost": 0,
+        "bootstrap_95": [
+          0.0,
+          0.454545
+        ],
+        "full_rate_delta": 0.181818,
+        "ties": 9,
+        "exact_mcnemar_p": 0.5
+      },
+      "reference_to_visible": {
+        "gained": 2,
+        "lost": 1,
+        "bootstrap_95": [
+          -0.181818,
+          0.363636
+        ],
+        "full_rate_delta": 0.090909,
+        "ties": 8,
+        "exact_mcnemar_p": 1.0
+      },
+      "visible_to_draft": {
+        "gained": 4,
+        "lost": 3,
+        "bootstrap_95": [
+          -0.363636,
+          0.545455
+        ],
+        "full_rate_delta": 0.090909,
+        "ties": 4,
+        "exact_mcnemar_p": 1.0
+      },
+      "draft_to_gate": {
+        "gained": 0,
+        "lost": 1,
+        "bootstrap_95": [
+          -0.272727,
+          0.0
+        ],
+        "full_rate_delta": -0.090909,
+        "ties": 10,
+        "exact_mcnemar_p": 1.0
+      },
+      "gate_to_agent": {
+        "gained": 0,
+        "lost": 0,
+        "bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 11,
+        "exact_mcnemar_p": 1.0
+      },
+      "draft_to_agent": {
+        "gained": 0,
+        "lost": 1,
+        "bootstrap_95": [
+          -0.272727,
+          0.0
+        ],
+        "full_rate_delta": -0.090909,
+        "ties": 10,
+        "exact_mcnemar_p": 1.0
+      },
+      "reference_to_agent": {
+        "gained": 3,
+        "lost": 2,
+        "bootstrap_95": [
+          -0.272727,
+          0.454545
+        ],
+        "full_rate_delta": 0.090909,
+        "ties": 6,
+        "exact_mcnemar_p": 1.0
+      },
+      "visible_to_agent": {
+        "gained": 3,
+        "lost": 3,
+        "bootstrap_95": [
+          -0.454545,
+          0.454545
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 5,
+        "exact_mcnemar_p": 1.0
+      }
+    }
+  },
+  "sent_to_review": {
+    "n": 31,
+    "scores_0_1_2": {
+      "legacy": [
+        0,
+        22,
+        9
+      ],
+      "reference": [
+        0,
+        20,
+        11
+      ],
+      "visible": [
+        0,
+        19,
+        12
+      ],
+      "draft": [
+        0,
+        15,
+        16
+      ],
+      "gate": [
+        10,
+        11,
+        10
+      ],
+      "agent": [
+        0,
+        21,
+        10
+      ]
+    },
+    "pairs": {
+      "legacy_to_agent": {
+        "gained": 5,
+        "lost": 4,
+        "bootstrap_95": [
+          -0.16129,
+          0.225806
+        ],
+        "full_rate_delta": 0.032258,
+        "ties": 22,
+        "exact_mcnemar_p": 1.0
+      },
+      "reference_to_visible": {
+        "gained": 4,
+        "lost": 3,
+        "bootstrap_95": [
+          -0.129032,
+          0.193548
+        ],
+        "full_rate_delta": 0.032258,
+        "ties": 24,
+        "exact_mcnemar_p": 1.0
+      },
+      "visible_to_draft": {
+        "gained": 10,
+        "lost": 6,
+        "bootstrap_95": [
+          -0.129032,
+          0.387097
+        ],
+        "full_rate_delta": 0.129032,
+        "ties": 15,
+        "exact_mcnemar_p": 0.4545
+      },
+      "draft_to_gate": {
+        "gained": 0,
+        "lost": 6,
+        "bootstrap_95": [
+          -0.354839,
+          -0.064516
+        ],
+        "full_rate_delta": -0.193548,
+        "ties": 25,
+        "exact_mcnemar_p": 0.03125
+      },
+      "gate_to_agent": {
+        "gained": 0,
+        "lost": 0,
+        "bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "full_rate_delta": 0.0,
+        "ties": 31,
+        "exact_mcnemar_p": 1.0
+      },
+      "draft_to_agent": {
+        "gained": 0,
+        "lost": 6,
+        "bootstrap_95": [
+          -0.354839,
+          -0.064516
+        ],
+        "full_rate_delta": -0.193548,
+        "ties": 25,
+        "exact_mcnemar_p": 0.03125
+      },
+      "reference_to_agent": {
+        "gained": 5,
+        "lost": 6,
+        "bootstrap_95": [
+          -0.225806,
+          0.193548
+        ],
+        "full_rate_delta": -0.032258,
+        "ties": 20,
+        "exact_mcnemar_p": 1.0
+      },
+      "visible_to_agent": {
+        "gained": 6,
+        "lost": 8,
+        "bootstrap_95": [
+          -0.290323,
+          0.193548
+        ],
+        "full_rate_delta": -0.064516,
+        "ties": 17,
+        "exact_mcnemar_p": 0.79053
+      }
+    }
+  },
+  "outcomes": {
+    "blocked": 12,
+    "clarify": 16,
+    "resolved": 8
+  },
+  "policy_coverage": {
+    "legacy_searched": 20,
+    "legacy_retrieved_all": 20,
+    "agent_searched": 25,
+    "agent_retrieved_all": 25,
+    "agent_visible_all": 25,
+    "agent_accepted_use_all": 16,
+    "agent_including_fallback_use_all": 16
+  },
+  "outcomes_by_grade": {
+    "blocked_1": 12,
+    "clarify_2": 5,
+    "clarify_1": 11,
+    "resolved_2": 5,
+    "resolved_1": 3
+  },
+  "review_paths": {
+    "no_coverage_after_review": {
+      "n": 7,
+      "degraded": 7,
+      "parsed_review": 7,
+      "draft_full": 3,
+      "lost_full": 3,
+      "gained_full": 0,
+      "final_full": 0
+    },
+    "not_sent": {
+      "n": 5,
+      "degraded": 5,
+      "parsed_review": 0,
+      "draft_full": 0,
+      "lost_full": 0,
+      "gained_full": 0,
+      "final_full": 0
+    },
+    "accepted": {
+      "n": 21,
+      "degraded": 0,
+      "parsed_review": 21,
+      "draft_full": 10,
+      "lost_full": 0,
+      "gained_full": 0,
+      "final_full": 10
+    },
+    "citation_mismatch": {
+      "n": 3,
+      "degraded": 0,
+      "parsed_review": 3,
+      "draft_full": 3,
+      "lost_full": 3,
+      "gained_full": 0,
+      "final_full": 0
+    }
+  },
+  "assembly_transitions": {
+    "0_to_1": 10,
+    "1_to_1": 16,
+    "2_to_2": 10
+  },
+  "first_observable_public_gap": {
+    "review_loss": 5,
+    "complete": 7,
+    "visible_but_draft_incomplete": 12,
+    "no_draft": 1
+  },
+  "empty_gate": 10,
+  "observed": {
+    "agent": {
+      "tasks": 36,
+      "turns": 36,
+      "full": 10,
+      "rate": 0.27778,
+      "partial": 26,
+      "miss": 0,
+      "median_ms": 2643.72,
+      "p95_ms": 4062.3,
+      "requests": 122,
+      "measured": 122,
+      "input_tokens": 156556,
+      "output_tokens": 13921,
+      "tokens": 170477,
+      "tokens_per_turn": 4735.5,
+      "tools": 153,
+      "degraded": 12,
+      "planning": 55,
+      "refund": 0,
+      "tickets": 0
+    },
+    "legacy": {
+      "tasks": 36,
+      "turns": 36,
+      "full": 10,
+      "rate": 0.27778,
+      "partial": 26,
+      "miss": 0,
+      "median_ms": 1398.93,
+      "p95_ms": 2573.71,
+      "requests": 76,
+      "measured": 76,
+      "input_tokens": 81781,
+      "output_tokens": 10000,
+      "tokens": 91781,
+      "tokens_per_turn": 2549.5,
+      "tools": 61,
+      "degraded": 0,
+      "planning": 40,
+      "refund": 0,
+      "tickets": 7
+    },
+    "reference": {
+      "tasks": 35,
+      "turns": 35,
+      "full": 13,
+      "rate": 0.37143,
+      "partial": 22,
+      "miss": 0,
+      "median_ms": 833.09,
+      "p95_ms": 1313.2,
+      "requests": 35,
+      "measured": 35,
+      "input_tokens": 10937,
+      "output_tokens": 3328,
+      "tokens": 14265,
+      "tokens_per_turn": 407.6,
+      "tools": 0,
+      "degraded": 0,
+      "planning": 0,
+      "refund": 0,
+      "tickets": 0
+    },
+    "visible": {
+      "tasks": 36,
+      "turns": 36,
+      "full": 14,
+      "rate": 0.38889,
+      "partial": 21,
+      "miss": 1,
+      "median_ms": 881.08,
+      "p95_ms": 1435.49,
+      "requests": 36,
+      "measured": 36,
+      "input_tokens": 16199,
+      "output_tokens": 4319,
+      "tokens": 20518,
+      "tokens_per_turn": 569.9,
+      "tools": 0,
+      "degraded": 0,
+      "planning": 0,
+      "refund": 0,
+      "tickets": 0
+    }
+  },
+  "stages": {
+    "counts": {
+      "turns": 36,
+      "degraded": 12,
+      "with_audit": 24,
+      "with_search": 36,
+      "queries": 153,
+      "empty_queries": 21,
+      "failed_queries": 0,
+      "replans": 2,
+      "drafts": 31,
+      "action_lookup": 53,
+      "lookup_batches": 53,
+      "lookup_tools": 153,
+      "lookup_errors": 0,
+      "action_parts": 36,
+      "action_review": 31,
+      "accepted_parts": 21,
+      "withheld_parts": 3,
+      "rejected_citation_mismatch": 3,
+      "action_conflict": 1,
+      "action_text": 1
+    },
+    "review_verdicts": {
+      "gap": 16,
+      "supported": 8
+    },
+    "model_costs": {
+      "routing": {
+        "requests": 36,
+        "tokens": 43231,
+        "measured": 36
+      },
+      "planning": {
+        "requests": 55,
+        "tokens": 77323,
+        "measured": 55
+      },
+      "semantic_review": {
+        "requests": 31,
+        "tokens": 49923,
+        "measured": 31
+      }
+    }
+  },
+  "legacy_stages": {
+    "counts": {
+      "turns": 36,
+      "degraded": 0,
+      "with_audit": 0,
+      "with_search": 27,
+      "queries": 54,
+      "empty_queries": 6,
+      "failed_queries": 0,
+      "replans": 15,
+      "drafts": 0
+    },
+    "review_verdicts": {},
+    "model_costs": {
+      "routing": {
+        "requests": 36,
+        "tokens": 44419,
+        "measured": 36
+      },
+      "planning": {
+        "requests": 40,
+        "tokens": 47362,
+        "measured": 40
+      }
+    }
+  },
+  "reference_reused": 1,
+  "successful_usage": {
+    "requests": 269,
+    "measured": 269,
+    "input_tokens": 265473,
+    "output_tokens": 31568,
+    "tokens": 297041
+  },
+  "failed_attempts": {},
+  "extra_usage": {
+    "requests": 0,
+    "measured": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "tokens": 0
+  },
+  "total_usage": {
+    "requests": 269,
+    "measured": 269,
+    "input_tokens": 265473,
+    "output_tokens": 31568,
+    "tokens": 297041
+  }
+}

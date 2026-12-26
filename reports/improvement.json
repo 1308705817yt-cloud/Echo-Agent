@@ -1,0 +1,326 @@
+[
+  {
+    "action": "skip",
+    "cycles": [
+      {
+        "baseline": {
+          "n": 16,
+          "count": 2,
+          "rate": 0.125
+        },
+        "spike": {
+          "n": 16,
+          "count": 14,
+          "rate": 0.875
+        },
+        "topics": [
+          {
+            "topic": "配对",
+            "n": 12
+          },
+          {
+            "topic": "续航",
+            "n": 2
+          }
+        ],
+        "product": "蓝牙耳机",
+        "before": "订单 30016。\n配对 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。",
+        "suggestion": "换手机重新配对时，请先断开旧设备，再长按电源键 3 秒并在新手机上搜索耳机。",
+        "prior": {
+          "prior": 0.35,
+          "effect": 0.35,
+          "windows": 0,
+          "events": 0,
+          "state": "样本不足"
+        },
+        "after": "订单 30032。\n配对 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。",
+        "review": [
+          {
+            "label": "咨询订单退款率",
+            "metric": "refund",
+            "post": {
+              "n": 16,
+              "count": 14,
+              "rate": 0.875
+            },
+            "delta": 0.0
+          },
+          {
+            "label": "未解决反馈率",
+            "metric": "negative",
+            "post": {
+              "n": 16,
+              "count": 12,
+              "rate": 0.75
+            },
+            "delta": 0.0
+          }
+        ],
+        "next": {
+          "prior": 0.35,
+          "effect": 0.35,
+          "windows": 0,
+          "events": 0,
+          "state": "样本不足"
+        }
+      }
+    ]
+  },
+  {
+    "action": "approve",
+    "cycles": [
+      {
+        "baseline": {
+          "n": 16,
+          "count": 2,
+          "rate": 0.125
+        },
+        "spike": {
+          "n": 16,
+          "count": 14,
+          "rate": 0.875
+        },
+        "topics": [
+          {
+            "topic": "配对",
+            "n": 12
+          },
+          {
+            "topic": "续航",
+            "n": 2
+          }
+        ],
+        "product": "蓝牙耳机",
+        "before": "订单 30016。\n配对 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。",
+        "suggestion": "换手机重新配对时，请先断开旧设备，再长按电源键 3 秒并在新手机上搜索耳机。",
+        "prior": {
+          "prior": 0.35,
+          "effect": 0.35,
+          "windows": 0,
+          "events": 0,
+          "state": "样本不足"
+        },
+        "after": "订单 30032。\n配对 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。\n换手机重新配对时，请先断开旧设备，再长按电源键 3 秒并在新手机上搜索耳机。",
+        "review": [
+          {
+            "label": "咨询订单退款率",
+            "metric": "refund",
+            "post": {
+              "n": 16,
+              "count": 2,
+              "rate": 0.125
+            },
+            "delta": -0.75,
+            "actual": {
+              "events": 0,
+              "cost": 60,
+              "risk": 0,
+              "total": 60
+            },
+            "observation": {
+              "control": 12.0,
+              "saved": 12.0,
+              "net": 1140.0
+            }
+          },
+          {
+            "label": "未解决反馈率",
+            "metric": "negative",
+            "post": {
+              "n": 16,
+              "count": 0,
+              "rate": 0.0
+            },
+            "delta": -0.75,
+            "actual": {
+              "events": 0,
+              "cost": 60,
+              "risk": 0,
+              "total": 60
+            },
+            "observation": {
+              "control": 12.0,
+              "saved": 12.0,
+              "net": 1140.0
+            }
+          }
+        ],
+        "next": {
+          "prior": 0.35,
+          "effect": 0.35,
+          "windows": 1,
+          "events": 12.0,
+          "state": "样本不足"
+        }
+      },
+      {
+        "baseline": {
+          "n": 16,
+          "count": 2,
+          "rate": 0.125
+        },
+        "spike": {
+          "n": 16,
+          "count": 14,
+          "rate": 0.875
+        },
+        "topics": [
+          {
+            "topic": "配对",
+            "n": 12
+          },
+          {
+            "topic": "续航",
+            "n": 2
+          }
+        ],
+        "product": "蓝牙耳机",
+        "before": "订单 30116。\n配对 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。",
+        "suggestion": "换手机重新配对时，请先断开旧设备，再长按电源键 3 秒并在新手机上搜索耳机。",
+        "prior": {
+          "prior": 0.35,
+          "effect": 0.35,
+          "windows": 1,
+          "events": 12.0,
+          "state": "样本不足"
+        },
+        "after": "订单 30132。\n配对 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。\n换手机重新配对时，请先断开旧设备，再长按电源键 3 秒并在新手机上搜索耳机。",
+        "review": [
+          {
+            "label": "咨询订单退款率",
+            "metric": "refund",
+            "post": {
+              "n": 16,
+              "count": 2,
+              "rate": 0.125
+            },
+            "delta": -0.75,
+            "actual": {
+              "events": 0,
+              "cost": 60,
+              "risk": 0,
+              "total": 60
+            },
+            "observation": {
+              "control": 12.0,
+              "saved": 12.0,
+              "net": 1140.0
+            }
+          },
+          {
+            "label": "未解决反馈率",
+            "metric": "negative",
+            "post": {
+              "n": 16,
+              "count": 0,
+              "rate": 0.0
+            },
+            "delta": -0.75,
+            "actual": {
+              "events": 0,
+              "cost": 60,
+              "risk": 0,
+              "total": 60
+            },
+            "observation": {
+              "control": 12.0,
+              "saved": 12.0,
+              "net": 1140.0
+            }
+          }
+        ],
+        "next": {
+          "prior": 0.35,
+          "effect": 0.35,
+          "windows": 2,
+          "events": 24.0,
+          "state": "样本不足"
+        }
+      },
+      {
+        "baseline": {
+          "n": 16,
+          "count": 2,
+          "rate": 0.125
+        },
+        "spike": {
+          "n": 16,
+          "count": 14,
+          "rate": 0.875
+        },
+        "topics": [
+          {
+            "topic": "配对",
+            "n": 12
+          },
+          {
+            "topic": "续航",
+            "n": 2
+          }
+        ],
+        "product": "蓝牙耳机",
+        "before": "订单 30216。\n配对 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。",
+        "suggestion": "换手机重新配对时，请先断开旧设备，再长按电源键 3 秒并在新手机上搜索耳机。",
+        "prior": {
+          "prior": 0.35,
+          "effect": 0.35,
+          "windows": 2,
+          "events": 24.0,
+          "state": "样本不足"
+        },
+        "after": "订单 30232。\n配对 · 蓝牙耳机单次充电可连续播放约 6 小时，使用 USB-C 充电。首次配对时请长按电源键 3 秒。\n换手机重新配对时，请先断开旧设备，再长按电源键 3 秒并在新手机上搜索耳机。",
+        "review": [
+          {
+            "label": "咨询订单退款率",
+            "metric": "refund",
+            "post": {
+              "n": 16,
+              "count": 2,
+              "rate": 0.125
+            },
+            "delta": -0.75,
+            "actual": {
+              "events": 0,
+              "cost": 60,
+              "risk": 0,
+              "total": 60
+            },
+            "observation": {
+              "control": 12.0,
+              "saved": 12.0,
+              "net": 1140.0
+            }
+          },
+          {
+            "label": "未解决反馈率",
+            "metric": "negative",
+            "post": {
+              "n": 16,
+              "count": 0,
+              "rate": 0.0
+            },
+            "delta": -0.75,
+            "actual": {
+              "events": 0,
+              "cost": 60,
+              "risk": 0,
+              "total": 60
+            },
+            "observation": {
+              "control": 12.0,
+              "saved": 12.0,
+              "net": 1140.0
+            }
+          }
+        ],
+        "next": {
+          "prior": 0.35,
+          "effect": 0.39,
+          "windows": 3,
+          "events": 36.0,
+          "state": "已校准"
+        }
+      }
+    ]
+  }
+]

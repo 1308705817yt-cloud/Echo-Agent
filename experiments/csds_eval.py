@@ -2,19 +2,19 @@
 from collections import Counter, defaultdict
 
 from .csds_classifier import Centroids, MAPPING, label, questions
-from harness.business import Turn
+from harness.binding import bind
 from .classifier import suggest
-from harness.model import DEFAULT_VERSION
+from harness.state import ExecutionState, ModelContext, Trace
 from harness.router import route
-from harness.topics import topic
+from harness.topics import classify_topic
 
 
 def agent_topics(texts):
     found = set()
     for text in texts:
-        turn = Turn("csds", "offline", text, {}, DEFAULT_VERSION, learn=False)
-        turn.intent = route(turn, None)
-        found.update(topic(turn).split("+"))
+        context = ModelContext.bind(ExecutionState(learn=False), Trace())
+        decision = route(bind(text, {}), None, context)
+        found.update(classify_topic(decision.intent, decision.topics, decision.focus or text).split("+"))
     return found
 
 

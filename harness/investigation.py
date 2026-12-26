@@ -2,7 +2,8 @@
 import math
 import json
 from collections import defaultdict
-from types import SimpleNamespace
+from .state import ExecutionState, ModelContext, Trace
+from .runtime import token_limit
 
 from .orders import Blocked
 from .value import calibrate, candidate, rank, score
@@ -90,20 +91,19 @@ SIMULATION_TASK = ("异常为每单去重的投诉或退款。preview 为该分�
                    "对照不同目标的预计净收益，警惕小样本与自然回落。")
 
 
-def next_probe(model, signal, trace, choices, constraints, inference, dimensions, task):
+def next_probe(model, signal, trace, choices, constraints, context, dimensions, task):
     """每轮只允许从可执行的查询和已验证过的证据编号中选一个。"""
     schema = {"type":"function","function":{"name":"investigate",
               "description":"下一步调查或选择已有证据作为重点关注对象",
               "parameters":{"type":"object","properties":{"choice":{"type":"string","enum":choices}},
                             "required":["choice"],"additionalProperties":False}}}
-    turn = SimpleNamespace(inference=inference)
     msg = model.ask("你是履约值班负责人。每轮只调用一次 investigate，等待结果再决定下一步。"
                     + task + "选择调查维度，"
                     "检查各组较历史多出的事件数、延误增幅和分母，排查其他解释。"
                     "cross 是在已有分组内继续细分。至少比较两个维度，优先覆盖超额事件多且延误同步上升的分组。"
                     "证据足够时选择 select 编号，若无可靠目标选择 observe。不可假定因果，不生成客户操作。",
                     dict(signal=signal, dimensions=dimensions, investigations=trace, resources=constraints),
-                    turn=turn, stage="investigate", tools=[schema],
+                    turn=context, stage="investigate", tools=[schema],
                     tool_choice={"type":"function","function":{"name":"investigate"}})
     probes = []
     for call in msg.tool_calls or []:
@@ -162,7 +162,8 @@ def investigate_groups(current, base, signal, model, allowance, *, dimensions, s
                        preview=None, resources=None, still_running=None, limit=None):
     """历史数据和模拟共用只读调查流程。只有模拟器可提供动作预估。"""
     trace, candidates, used = [], {}, set()
-    inference = []
+    audit = Trace()
+    context = ModelContext.bind(ExecutionState(token_limit=token_limit()), audit)
     calls, failed, explicit, target = 0, False, False, None
     while len(trace) < 5:
         available = [d for d in dimensions if d not in used]
@@ -184,10 +185,10 @@ def investigate_groups(current, base, signal, model, allowance, *, dimensions, s
                 options = [x for x in options if x.startswith("select/") or x=="observe"]
             calls += 1
             try:
-                decision = next_probe(model, signal, trace, options, resources, inference, dimensions, task)
+                decision = next_probe(model, signal, trace, options, resources, context, dimensions, task)
                 via = "model"
             except Exception as exc:
-                inference.append(dict(stage="fallback", error=type(exc).__name__))
+                context.record(dict(stage="fallback", error=type(exc).__name__))
                 failed = True
         if decision == "observe" or (decision and decision.startswith("select/")):
             target = None if decision=="observe" else candidates[decision.split("/")[1]]
@@ -219,5 +220,5 @@ def investigate_groups(current, base, signal, model, allowance, *, dimensions, s
         trace.append(dict(axis=axis, label=dimensions[axis], within=within, via=via, groups=rows))
     if not explicit:
         target = max(candidates.values(), key=lambda r:r["excess"], default=None)
-    return dict(signal=signal, trace=trace, target=target, calls=calls, fallback=failed, inference=inference,
+    return dict(signal=signal, trace=trace, target=target, calls=calls, fallback=failed, inference=audit.events,
                 selected_by="model" if explicit else "local")

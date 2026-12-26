@@ -1,157 +1,126 @@
 """模拟业务边界。模型没有写入权限，写入只接受程序生成的参数。"""
-import re
 import time
-from dataclasses import dataclass, field
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from datetime import datetime, timezone
 
 from . import aftersales
-from .aftersales import LIMIT
-from .orders import Blocked, eligible, get_order, get_logistics
-from .store import uid
-
-CONFIRM = re.compile(r"确认退款\s*([0-9]{5})")
-
-
-@dataclass
-class Turn:
-    owner: str
-    sid: str
-    question: str
-    memory: dict
-    version: str
-    id: str = field(default_factory=uid)
-    trace: list = field(default_factory=list)
-    intent: str = "unknown"
-    emotion: str = "normal"
-    priority: str = "normal"
-    outcome: str = "resolved"
-    degraded: bool = False
-    order_id: str = ""
-    authorized_order: str = ""
-    reason: str = ""
-    ticket: str = ""
-    answer: str = ""
-    sources: list = field(default_factory=list)
-    pending: dict = field(default_factory=dict)
-    done: bool = False
-    review_cents: int = 0
-    ticket_ref: str = ""
-    inference: list = field(default_factory=list)
-    parts: list = field(default_factory=list)
-    read_topics: list[str] | None = None  # None 表示未收到结构化计划
-    decline_handoff: bool = False
-    learn: bool = True
-    refund_part: str = ""
-    preference: str = "标准"
-    route: list = field(default_factory=list)
-    focus: str = ""
-    excluded: list = field(default_factory=list)
-
-    @property
-    def query(self):
-        return self.focus or self.question
-
-    def degrade(self):
-        self.degraded = True
-        self.learn = False
-        self.pending = {}
-        self.memory.pop("pending", None)
-        if self.memory.get("awaiting") == "refund":
-            self.memory.pop("awaiting")
-
-
-TOOL_FIELDS = {
-    "search_policy": {"question": str}, "get_user": {}, "create_ticket": {"reason": str},
-    "ticket_status": {"ticket": str}, "get_order": {"order_id": str},
-    "get_logistics": {"order_id": str}, "refund_status": {"order_id": str},
-    "calculate_refund": {"order_id": str}, "request_refund": {"order_id": str, "cents": int},
-}
+from .common import Blocked
+from .learning import rerank
+from .orders import get_order, get_logistics
+from .state import PolicyInput, Turn, ToolResult
+from .policy import authorize, authorize_refund, refund_quote
+from .tickets import TicketRequest, open_ticket
+from .topics import classify_topic, ticket_product, ticket_topic
 
 
 class Tools:
     def __init__(self, store, kb):
         self.store, self.kb = store, kb
 
-    def call(self, t, tool, **args):
-        if len(t.trace) >= getattr(getattr(t, "run", None), "tool_limit", 16):
+    def rank(self, t, hits):
+        ranked, assisted = rerank(self.store, t.request.owner, classify_topic(t.intent, t.plan.read_topics, t.query), hits)
+        if assisted:
+            t.execution.assisted = True
+            t.trace.record({"stage": "experience", "source": "feedback"})
+        return ranked
+
+    def call(self, t: Turn, tool, **args):
+        if len(t.evidence.calls) >= t.execution.tool_limit:
             raise Blocked("工具调用已达上限")
         start = time.perf_counter()
-        event = {"timestamp": datetime.now(timezone.utc).isoformat(), "session_id": t.sid,
-                 "tool": tool, "arguments": args}
+        timestamp = datetime.now(timezone.utc).isoformat()
+        result, error = None, ""
         try:
-            result = self.execute(t, tool, **args)
-            event["result"] = result
+            policy = t.policy_input(include_checks=tool == "request_refund")
+            authorize(policy, tool, args)
+            if tool == "create_ticket":
+                subject = ticket_topic(t.plan, t.query, t.evidence.coverage, t.understanding)
+                product = ticket_product(t.business.authorized_order, t.query)
+                learning_topic = classify_topic(t.intent, t.plan.read_topics, t.query) if t.execution.learn else ""
+                request = TicketRequest(t.id, policy, t.intent, args["reason"], t.question, subject,
+                                        product, t.business.emotion, t.business.priority, learning_topic)
+                receipt = open_ticket(self.store, request)
+                t.business.appended = receipt.appended
+                if receipt.assisted:
+                    t.execution.assisted = True
+                    t.trace.record({"stage": "experience", "source": "staff"})
+                result = receipt.key
+            else:
+                result = self._execute(policy, t.id, tool, args)
+                if tool == "get_order":
+                    t.business.bind_order(args["order_id"])
             return result
         except Blocked as exc:
-            event["error"] = str(exc)
+            error = str(exc)
             raise
         except Exception:
-            event["error"] = "工具异常"
-            raise Blocked("工具异常") from None
+            error = "工具异常"
+            raise Blocked(error) from None
         finally:
-            event["ms"] = round((time.perf_counter()-start)*1000, 2)
-            t.trace.append(event)
+            t.evidence.calls.append(ToolResult(tool, deepcopy(args), deepcopy(result), error))
+            t.trace.tool(dict(timestamp=timestamp, session_id=t.request.sid, tool=tool, arguments=args,
+                              ms=round((time.perf_counter()-start)*1000, 2),
+                              **({"error": error} if error else {"result": result})))
 
-    def execute(self, t, tool, **args):
-        schema = TOOL_FIELDS.get(tool)
-        if schema is None or args.keys() != schema.keys() or any(
-                type(args[k]) is not kind for k, kind in schema.items()):
-            raise Blocked("未知工具或参数不符")
-        if "order_id" in args and not re.fullmatch("[0-9]{5}", args["order_id"]):
-            raise Blocked("无效订单编号")
-        if t.degraded and tool not in {"search_policy", "get_order", "get_logistics",
-                                      "refund_status", "ticket_status", "create_ticket"}:
-            raise Blocked("降级期间仅允许查询和人工登记")
+    def search_many(self, t, questions):
+        """只并发执行知识检索。主线程核对预算、授权并按请求顺序记录返回值。"""
+        if len(t.evidence.calls) + len(questions) > t.execution.tool_limit:
+            raise Blocked("工具调用已达上限")
+        policy = t.policy_input(include_checks=False)
+        for question in questions:
+            authorize(policy, "search_policy", {"question": question})
+
+        def search(question):
+            start = time.perf_counter()
+            stamp = datetime.now(timezone.utc).isoformat()
+            args = {"question": question}
+            try:
+                if t.plan.strategy == "dialogue" and hasattr(self.kb, "candidates"):
+                    value = self.kb.candidates(question)
+                else:
+                    value = self._execute(policy, t.id, "search_policy", args)
+                result = ToolResult("search_policy", args, deepcopy(value))
+            except Exception:
+                result = ToolResult("search_policy", args, error="工具异常")
+            return result, stamp, round((time.perf_counter()-start)*1000, 2)
+
+        with ThreadPoolExecutor(max_workers=min(4, len(questions))) as pool:
+            for result, stamp, ms in pool.map(search, questions):
+                t.evidence.calls.append(result)
+                t.trace.tool(dict(timestamp=stamp, session_id=t.request.sid, tool=result.tool,
+                                  arguments=result.arguments, ms=ms,
+                                  **({"error": result.error} if result.error else {"result": result.value})))
+
+    def _execute(self, policy: PolicyInput, turn_id, tool, args):
+        owner = policy.request.owner
         if tool == "search_policy":
             return self.kb.search(args["question"])
         if tool == "get_user":
-            return self.store.profile(t.owner)
-        if tool == "create_ticket":
-            return self.store.open_ticket(t, args["reason"])
+            return self.store.profile(owner)
         if tool == "ticket_status":
-            return aftersales.lookup(self.store, t.owner, ticket=args["ticket"])
+            return aftersales.lookup(self.store, owner, ticket=args["ticket"])
         oid = args["order_id"]
-        if oid != t.order_id:
-            raise Blocked("订单不匹配")
         if tool == "get_order":
             with self.store.lock:
-                order = get_order(self.store.db, t.owner, oid)
-            t.authorized_order = oid
-            t.memory["order_id"] = oid
-            previous = t.memory.get("recent_orders", [])
-            t.memory["recent_orders"] = [oid, *(x for x in previous if x != oid)][:4]
-            return order
-        if not oid or oid != t.authorized_order:
-            raise Blocked("必须先查本人订单")
+                return get_order(self.store.db, owner, oid)
         if tool == "refund_status":
-            return aftersales.lookup(self.store, t.owner, oid=oid, refund=True)
+            return aftersales.lookup(self.store, owner, oid=oid, refund=True)
         with self.store.lock:
-            order = get_order(self.store.db, t.owner, oid)
+            order = get_order(self.store.db, owner, oid)
         if tool == "get_logistics":
             with self.store.lock:
-                result = get_logistics(self.store.db, t.owner, oid)
+                result = get_logistics(self.store.db, owner, oid)
             if not isinstance(result, dict):
                 raise Blocked("物流不可用")
             return result
         if tool == "calculate_refund":
-            return {"cents": order["实付分"], "eligible": eligible(order),
-                    "review": order["实付分"] > LIMIT}
+            return refund_quote(order)
         if tool == "request_refund":
             amount = args["cents"]
-            match = CONFIRM.fullmatch(t.question)
-            if not match or match[1] != oid or t.pending.get("order_id") != oid \
-                    or t.pending.get("cents") != amount or t.pending.get("until", 0) < time.time():
-                raise Blocked("未确认本次报价")
-            if type(amount) is not int or not 0 < amount == order["实付分"] <= LIMIT or not eligible(order):
-                raise Blocked("金额或政策不符")
-            before = [e for e in t.trace if "result" in e]
-            expected = ["get_order", "get_logistics", "search_policy", "calculate_refund"]
-            if [e["tool"] for e in before] != expected or any(
-                e["arguments"].get("order_id", oid) != oid for e in before
-            ) or not before[2]["result"] or "退款条件" not in before[2]["result"][0]["source"]:
-                raise Blocked("缺少退款检查")
+            authorize_refund(policy, order, amount)
             with self.store.transaction() as db:
-                return aftersales.submit(db, t.owner, oid, amount, t.id)
+                return aftersales.submit(db, owner, oid, amount, turn_id)
         raise Blocked("未知工具")
 
     def resolve(self, ticket, decision, note=""):

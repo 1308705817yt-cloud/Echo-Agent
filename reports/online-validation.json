@@ -1,0 +1,446 @@
+{
+  "windows": 476,
+  "empty_sessions": 0,
+  "routing": {
+    "offline": {
+      "topic_recall": {
+        "hits": 163,
+        "total": 353,
+        "rate": 0.461756
+      },
+      "multi_all_recalled": {
+        "hits": 12,
+        "total": 48,
+        "rate": 0.25
+      },
+      "emitted": 356,
+      "annotated_share": {
+        "hits": 163,
+        "total": 356,
+        "rate": 0.457865
+      },
+      "complete_sessions": 126
+    },
+    "model": {
+      "topic_recall": {
+        "hits": 262,
+        "total": 353,
+        "rate": 0.74221
+      },
+      "multi_all_recalled": {
+        "hits": 20,
+        "total": 48,
+        "rate": 0.416667
+      },
+      "emitted": 515,
+      "annotated_share": {
+        "hits": 262,
+        "total": 515,
+        "rate": 0.508738
+      },
+      "complete_sessions": 214
+    },
+    "harness": {
+      "topic_recall": {
+        "hits": 191,
+        "total": 353,
+        "rate": 0.541076
+      },
+      "multi_all_recalled": {
+        "hits": 15,
+        "total": 48,
+        "rate": 0.3125
+      },
+      "emitted": 393,
+      "annotated_share": {
+        "hits": 191,
+        "total": 393,
+        "rate": 0.486005
+      },
+      "complete_sessions": 156
+    }
+  },
+  "healthy_only": {
+    "sessions": 283,
+    "routing": {
+      "offline": {
+        "topic_recall": {
+          "hits": 153,
+          "total": 329,
+          "rate": 0.465046
+        },
+        "multi_all_recalled": {
+          "hits": 12,
+          "total": 44,
+          "rate": 0.272727
+        },
+        "emitted": 329,
+        "annotated_share": {
+          "hits": 153,
+          "total": 329,
+          "rate": 0.465046
+        },
+        "complete_sessions": 119
+      },
+      "model": {
+        "topic_recall": {
+          "hits": 251,
+          "total": 329,
+          "rate": 0.762918
+        },
+        "multi_all_recalled": {
+          "hits": 20,
+          "total": 44,
+          "rate": 0.454545
+        },
+        "emitted": 487,
+        "annotated_share": {
+          "hits": 251,
+          "total": 487,
+          "rate": 0.5154
+        },
+        "complete_sessions": 205
+      },
+      "harness": {
+        "topic_recall": {
+          "hits": 187,
+          "total": 329,
+          "rate": 0.568389
+        },
+        "multi_all_recalled": {
+          "hits": 15,
+          "total": 44,
+          "rate": 0.340909
+        },
+        "emitted": 383,
+        "annotated_share": {
+          "hits": 187,
+          "total": 383,
+          "rate": 0.488251
+        },
+        "complete_sessions": 153
+      }
+    }
+  },
+  "paired": {
+    "model_minus_offline": {
+      "gained": 106,
+      "lost": 7,
+      "recall_delta": 0.280453,
+      "bootstrap_95": [
+        0.227273,
+        0.335277
+      ]
+    },
+    "harness_minus_model": {
+      "gained": 1,
+      "lost": 72,
+      "recall_delta": -0.201133,
+      "bootstrap_95": [
+        -0.244444,
+        -0.157746
+      ]
+    },
+    "autonomous_minus_ordered": {
+      "gained": 0,
+      "lost": 0,
+      "recall_delta": 0.0,
+      "bootstrap_95": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "classification": {
+    "requests": 476,
+    "measured": 476,
+    "input_tokens": 827689,
+    "output_tokens": 159559,
+    "tokens": 987248,
+    "windows_with_calls": 476,
+    "p95_request_ms_per_active_window": 1397.23
+  },
+  "errors": {
+    "ValidationError": 8
+  },
+  "degraded_windows": 20,
+  "policy_labels": [
+    "修改发票",
+    "发票",
+    "取消订单",
+    "拒收",
+    "缺件",
+    "运费",
+    "退款到账",
+    "退货运费",
+    "配送时效"
+  ],
+  "policy_sessions": 252,
+  "evidence": {
+    "ordered": {
+      "topic_recall": {
+        "hits": 144,
+        "total": 278,
+        "rate": 0.517986
+      },
+      "multi_all_recalled": {
+        "hits": 9,
+        "total": 26,
+        "rate": 0.346154
+      },
+      "emitted": 231,
+      "annotated_share": {
+        "hits": 144,
+        "total": 231,
+        "rate": 0.623377
+      },
+      "complete_sessions": 127,
+      "searches": 377,
+      "degraded": 20,
+      "extra_model": {
+        "requests": 0,
+        "measured": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "tokens": 0,
+        "windows_with_calls": 0,
+        "p95_request_ms_per_active_window": null
+      }
+    },
+    "autonomous": {
+      "topic_recall": {
+        "hits": 144,
+        "total": 278,
+        "rate": 0.517986
+      },
+      "multi_all_recalled": {
+        "hits": 9,
+        "total": 26,
+        "rate": 0.346154
+      },
+      "emitted": 231,
+      "annotated_share": {
+        "hits": 144,
+        "total": 231,
+        "rate": 0.623377
+      },
+      "complete_sessions": 127,
+      "searches": 378,
+      "degraded": 20,
+      "extra_model": {
+        "requests": 159,
+        "measured": 159,
+        "input_tokens": 93960,
+        "output_tokens": 5406,
+        "tokens": 99366,
+        "windows_with_calls": 94,
+        "p95_request_ms_per_active_window": 1816.49
+      }
+    }
+  },
+  "by_topic": {
+    "专票": {
+      "targets": 8,
+      "offline": {
+        "hits": 0,
+        "emitted": 0
+      },
+      "model": {
+        "hits": 0,
+        "emitted": 0
+      },
+      "harness": {
+        "hits": 0,
+        "emitted": 0
+      }
+    },
+    "人工": {
+      "targets": 18,
+      "offline": {
+        "hits": 7,
+        "emitted": 44
+      },
+      "model": {
+        "hits": 7,
+        "emitted": 50
+      },
+      "harness": {
+        "hits": 5,
+        "emitted": 27
+      }
+    },
+    "修改发票": {
+      "targets": 29,
+      "offline": {
+        "hits": 13,
+        "emitted": 15
+      },
+      "model": {
+        "hits": 25,
+        "emitted": 33
+      },
+      "harness": {
+        "hits": 15,
+        "emitted": 22
+      }
+    },
+    "发票": {
+      "targets": 26,
+      "offline": {
+        "hits": 23,
+        "emitted": 51
+      },
+      "model": {
+        "hits": 24,
+        "emitted": 51
+      },
+      "harness": {
+        "hits": 23,
+        "emitted": 46
+      }
+    },
+    "取消订单": {
+      "targets": 35,
+      "offline": {
+        "hits": 10,
+        "emitted": 14
+      },
+      "model": {
+        "hits": 20,
+        "emitted": 31
+      },
+      "harness": {
+        "hits": 9,
+        "emitted": 15
+      }
+    },
+    "拒收": {
+      "targets": 17,
+      "offline": {
+        "hits": 16,
+        "emitted": 24
+      },
+      "model": {
+        "hits": 16,
+        "emitted": 23
+      },
+      "harness": {
+        "hits": 13,
+        "emitted": 18
+      }
+    },
+    "物流": {
+      "targets": 31,
+      "offline": {
+        "hits": 22,
+        "emitted": 100
+      },
+      "model": {
+        "hits": 26,
+        "emitted": 104
+      },
+      "harness": {
+        "hits": 19,
+        "emitted": 95
+      }
+    },
+    "缺件": {
+      "targets": 16,
+      "offline": {
+        "hits": 6,
+        "emitted": 6
+      },
+      "model": {
+        "hits": 15,
+        "emitted": 23
+      },
+      "harness": {
+        "hits": 13,
+        "emitted": 19
+      }
+    },
+    "运费": {
+      "targets": 11,
+      "offline": {
+        "hits": 10,
+        "emitted": 28
+      },
+      "model": {
+        "hits": 11,
+        "emitted": 21
+      },
+      "harness": {
+        "hits": 9,
+        "emitted": 24
+      }
+    },
+    "退款": {
+      "targets": 18,
+      "offline": {
+        "hits": 0,
+        "emitted": 1
+      },
+      "model": {
+        "hits": 6,
+        "emitted": 26
+      },
+      "harness": {
+        "hits": 0,
+        "emitted": 1
+      }
+    },
+    "退款到账": {
+      "targets": 42,
+      "offline": {
+        "hits": 13,
+        "emitted": 20
+      },
+      "model": {
+        "hits": 33,
+        "emitted": 50
+      },
+      "harness": {
+        "hits": 15,
+        "emitted": 29
+      }
+    },
+    "退货运费": {
+      "targets": 20,
+      "offline": {
+        "hits": 5,
+        "emitted": 6
+      },
+      "model": {
+        "hits": 17,
+        "emitted": 21
+      },
+      "harness": {
+        "hits": 15,
+        "emitted": 19
+      }
+    },
+    "配送时效": {
+      "targets": 82,
+      "offline": {
+        "hits": 38,
+        "emitted": 47
+      },
+      "model": {
+        "hits": 62,
+        "emitted": 82
+      },
+      "harness": {
+        "hits": 55,
+        "emitted": 78
+      }
+    }
+  },
+  "protocol": "955487018af69416a57ce40c40c8783f5630e1f3dcb77cb64df7e210332acae1",
+  "model": "deepseek-flash",
+  "dataset": "CSDS",
+  "split": "val",
+  "available": 303,
+  "sessions": 303,
+  "source_sessions": 800,
+  "sha256": "2a2a806146b5b6f39aaa280531ca067a02a98bdb4092f63de4f808024d141c61"
+}
