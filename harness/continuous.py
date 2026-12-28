@@ -5,8 +5,7 @@ import random
 import threading
 
 from .investigation import ACTIONS, HORIZON, alert, investigate, learned, metrics
-from .orders import Blocked
-from .common import dump
+from .common import Blocked, dump
 from .value import EVENT_LOSS, score
 
 RETAIN = 120

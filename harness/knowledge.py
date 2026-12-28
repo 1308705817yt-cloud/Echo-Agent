@@ -1,10 +1,13 @@
 """小语料可解释混合检索。每个 Markdown 小节为独立来源。"""
 import math
+import os
 import re
 from collections import Counter
 from pathlib import Path
 
 from langchain_core.documents import Document
+
+from .privacy import EXCERPT_LIMIT
 
 # 每个维度代表一个业务概念。无需下载模型，可用其他 embed 函数替换。
 CONCEPTS = [
@@ -57,6 +60,11 @@ def normalize(text):
 def tokens(text):
     clean = normalize(text)
     return Counter(clean[i:i+2] for i in range(len(clean)-1))
+
+
+def terms(text):
+    """完整拉丁词、数字和中文相邻双字。同一方向或段落中的重复用词只计一次。"""
+    return set(re.findall(r"[a-z0-9]+", text.casefold())) | set(re.findall(r"(?=([一-龥]{2}))", text))
 
 
 def cosine(x, y):
@@ -140,35 +148,139 @@ def evidence(query, doc):
     return True
 
 
+def passages(body):
+    """先按完整句子或段落分片。极长单句以省略号标示非完整边界。"""
+    current = ""
+    for sentence in re.split(r"(?<=[。！？])|(?<=[.!?])(?=\s)|(?=\n)", body):
+        if not sentence.strip():
+            continue
+        if len(current) + len(sentence) > EXCERPT_LIMIT and current:
+            yield current.strip()
+            current = ""
+        while len(sentence) > EXCERPT_LIMIT:
+            # 尽量避开词中间，并重叠保留切点附近的上下文。
+            cut = sentence.rfind(" ", EXCERPT_LIMIT // 2, EXCERPT_LIMIT - 1)
+            if cut < 0:
+                cut = EXCERPT_LIMIT - 1
+            yield sentence[:cut].strip() + "…"
+            sentence = "…" + sentence[cut - 40:]
+        current += sentence
+    if current.strip():
+        yield current.strip()
+
+
+def source_sections(folder):
+    if folder is None:
+        from .retail_data import policy_text
+        sources = [("τ² 零售政策.md", policy_text())]
+    else:
+        sources = ((file.name, file.read_text(encoding="utf-8")) for file in sorted(folder.glob("*.md")))
+    for filename, text in sources:
+        sections = re.split(r"(?m)^# ", text)[1:]
+        for section in sections or [""]:
+            title, _, body = section.strip().partition("\n")
+            yield filename, title.strip(), body.strip()
+
+
 class Knowledge:
     def __init__(self, folder=None, embed=concept_vector, *, supplements=None):
         self.embed = embed
         self.calibrated = getattr(embed, "calibrated", False)
         self.docs = []
-        folder = folder or Path(__file__).resolve().parents[1] / "knowledge"
-        for file in sorted(folder.glob("*.md")):
-            for section in re.split(r"(?m)^# ", file.read_text(encoding="utf-8"))[1:]:
-                title, body = section.strip().split("\n", 1)
-                if supplements and title in supplements:
-                    body = body.rstrip() + "\n" + supplements[title]
-                for i in range(0, len(body), 360):
-                    self.docs.append(Document(page_content=body[i:i+400].strip(),
-                        metadata={"source": f"{file.stem} · {title}", "title": title}))
+        if folder is None and os.getenv("HARNESS_REPLAY_DIR"):
+            folder = Path(os.environ["HARNESS_REPLAY_DIR"])/"knowledge"
+        self.folder = folder
+        self.sections = tuple(source_sections(folder))
+        for filename, title, body in self.sections:
+            if not title or not body:
+                continue
+            if supplements and title in supplements:
+                body = body.rstrip() + "\n" + supplements[title]
+            for passage in passages(body):
+                self.docs.append(Document(page_content=passage,
+                    metadata={"source": f"{Path(filename).stem} · {title}", "title": title, "file": filename,
+                              "position": len(self.docs)}))
         if not self.docs:
             raise ValueError("知识库为空")
         texts = [d.metadata["title"] + " " + d.page_content for d in self.docs]
+        sample = " ".join(texts[:100])
+        self.language = ("英文" if len(re.findall(r"[a-zA-Z]", sample)) >
+                         2 * len(re.findall(r"[一-龥]", sample)) else "中文")
         self.vectors = [embed(t) for t in texts]
         self.headings = [embed(doc.metadata["title"]) for doc in self.docs]
         self.concepts = [concept_vector(t) for t in texts]
         self.tf = [tokens(t) for t in texts]
         self.phrases = [(normalize(doc.metadata["title"]), normalize(doc.page_content)) for doc in self.docs]
+        self.title_words = [terms(doc.metadata["title"]) for doc in self.docs]
+        self.body_words = [terms(doc.page_content) for doc in self.docs]
+        self.words = [a | b for a, b in zip(self.title_words, self.body_words, strict=True)]
+        self.heading_frequency = Counter(w for group in self.title_words for w in group)
+        freq = Counter(w for group in self.words for w in group)
+        self.word_idf = {w: math.log((len(texts) + 1) / n) for w, n in freq.items()}
         self.avg = sum(c.total() for c in self.tf) / len(texts)
         df = Counter(k for c in self.tf for k in c)
         self.idf = {k: math.log(1+(len(texts)-n+.5)/(n+.5)) for k, n in df.items()}
 
     def candidates(self, question):
-        """供在线模型判断相关性与适用性，检索词直接来自模型。"""
-        return self.search(question, candidates=True)
+        """在线召回保留三段预算。完整词重排后，检查是否有描述同一主题的跨节条款。"""
+        pool = self.search(question, limit=16, candidates=True)
+        if len(pool) <= 1:
+            return pool
+        query = terms(question) & self.word_idf.keys()
+
+        def weight(words):
+            return sum(self.word_idf[w] for w in sorted(words))
+
+        mass = weight(query)
+        if not mass:
+            return pool[:3]
+
+        def relevance(hit):
+            i = hit["position"]
+            # 基础排名已考虑标题。额外加权需要正文印证，避免长查询被孤立的标题词主导。
+            supported = query & self.title_words[i] & self.body_words[i]
+            heading = sum(self.word_idf[w] / self.heading_frequency[w] for w in sorted(supported))
+            coverage = weight(query & self.body_words[i])
+            return hit["score"] + (1.2 * heading + .25 * coverage) / mass
+
+        pool.sort(key=relevance, reverse=True)
+        if len(pool) <= 3:
+            return pool
+        # 最多两条直接命中作为关联线索，按标题中被查询命中的稀有词加权。
+        anchors = []
+        for hit in pool[:2]:
+            i = hit["position"]
+            topic = self.title_words[i]
+            shared = topic & query
+            # 只命中标题中最常见的词时，不足以依此替换直接结果。
+            if len(topic) < 2 or not shared:
+                continue
+            if len(shared) == 1 and self.heading_frequency[next(iter(shared))] > 1:
+                continue
+            specificity = sum(1 / self.heading_frequency[w] for w in sorted(shared))
+            anchors.append((i, specificity, topic))
+
+        # 同一文件中，另一小节可能同时提及命中标题的多个要素。
+        # 常见词对分数的贡献较低。保留前两条直接证据，最多替换最后一个位置。
+        def link(hit):
+            i = hit["position"]
+            score = 0
+            for seed, strength, topic in anchors:
+                origin = self.docs[seed].metadata
+                if self.docs[i].metadata["file"] != origin["file"] or hit["source"] == origin["source"]:
+                    continue
+                overlap = topic & self.body_words[i]
+                if len(overlap) < 2 or not overlap & query:
+                    continue
+                ratio = weight(overlap) / weight(topic)
+                if ratio >= .5:
+                    score = max(score, strength * ratio / math.sqrt(len(self.body_words[i])))
+            return score
+
+        linked = max(pool, key=link)
+        if linked not in pool[:3] and link(linked):
+            return [*pool[:2], linked]
+        return pool[:3]
 
     def search(self, question, limit=3, *, rerank=True, lexical=False, candidates=False):
         # 只用原始检索词计算覆盖，扩展词不构成独立证据。
@@ -222,4 +334,6 @@ class Knowledge:
                 hits.append({"source": doc.metadata["source"], "text": doc.page_content,
                              "score": round(score, 4), "bm25": round(bm, 3),
                              "cosine": round(semantic, 3)})
+                if candidates:
+                    hits[-1]["position"] = doc.metadata["position"]
         return sorted(hits, key=lambda hit: -hit["score"])[:limit]

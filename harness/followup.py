@@ -54,7 +54,8 @@ RESOLUTION = {"security": 30, "urgent": 60, "review": 120, "normal": 240}
 
 
 def in_progress(db, now):
-    rows = db.execute("""SELECT t.*,c.claimed FROM tickets t
+    rows = db.execute("""SELECT t.*,c.claimed,c.deadline,
+                         EXISTS(SELECT 1 FROM staff_replies s WHERE s.ticket=t.id) replied FROM tickets t
                          JOIN claims c ON c.ticket=t.id
                          WHERE t.status='open'""")
     result = []
@@ -65,5 +66,7 @@ def in_progress(db, now):
         stage = "overdue" if elapsed >= target else "warning" if elapsed >= target*.8 else "working"
         result.append(dict(ticket=task.ticket, subject=task.subject, stage=stage,
                            key="resolve/"+task.ticket, remaining_seconds=round(target-elapsed),
+                           replied=bool(row["replied"]), response_deadline=row["deadline"],
+                           response_stage="replied" if row["replied"] else task.stage(now),
                            action="请主管跟进" if stage=="overdue" else "跟进处理进度"))
     return sorted(result, key=lambda r: r["remaining_seconds"])

@@ -1,0 +1,10 @@
+{
+  "file": "sales.json",
+  "rows": "rows",
+  "kind": "orders",
+  "owner": "account",
+  "id": "ref",
+  "fields": {"商品": "product.name"},
+  "amount": {"field":"price_minor", "scale":100, "currency":"EUR"},
+  "shipping": {"物流状态":"delivery"}
+}

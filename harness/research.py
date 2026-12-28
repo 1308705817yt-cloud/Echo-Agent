@@ -11,22 +11,14 @@ from .planning import clauses
 from .consent import DENIAL, REQUEST
 
 
-def build_plan(bound: BoundQuery, decision: RouteDecision, record, *, fixed):
+def build_plan(bound: BoundQuery, decision: RouteDecision, record):
     topics = decision.topics
     plan = ExecutionPlan(intent=decision.intent, focus=decision.focus, excluded=decision.excluded,
                          read_topics=topics, refund_part=decision.refund_part,
-                         decline_handoff=decision.decline_handoff, read_guard=decision.read_guard)
-    if decision.read_guard:
-        record(dict(stage="read_guard", reason=decision.read_guard, topics=list(topics or ())))
-        if decision.read_guard in ("uncertain", "segments"):
-            # 不从整句恢复订单主题、无效分句或未核实的请求。
-            record(dict(stage="goals", topics=list(topics), fields=[], gaps=[]))
-            return replace(plan, strategy="fixed" if fixed else "autonomous")
+                         decline_handoff=decision.decline_handoff)
     if topics is None and not decision.degraded:
         plan = prepare_compound(plan, bound.question)
-    if bound.legacy_topics and plan.intent in ("order", "logistics", "faq", "refund_status"):
-        plan = replace(plan, read_topics=bound.legacy_topics)
-    return initialize(plan, bound, decision, record, fixed=fixed)
+    return initialize(plan, bound, decision, record)
 
 
 def prepare_compound(plan, raw):

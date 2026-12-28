@@ -1,144 +1,89 @@
 """真实适配器 + 本地工具响应，无外部请求。"""
+from tests.replay import setUpModule, tearDownModule
 import json
 import os
 import unittest
 from types import SimpleNamespace as NS
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 from harness.__main__ import configure_model
-from harness.model import DeepSeek
-from harness.service import Service
-from harness.store import Store
+from tests import test_routed as fixture
+from tests.test_routed import plan, scope, answer
 
 
 class SemanticRoutingTests(unittest.TestCase):
-    def setUp(self):
-        self.db = Store(":memory:")
-        self.addCleanup(self.db.db.close)
-        client = Mock()
-        self.request = client.chat.completions.create
-        self.svc = Service(self.db, DeepSeek(client))
+    setUp = fixture.RoutedTests.setUp
+    ask = fixture.RoutedTests.ask
 
-    def reply(self, intent, topics, reference="本句指定", excluded=(), **extra):
-        args = dict(intent=intent, topics=topics, reference=reference,
-                    excluded=list(excluded), confidence=.98, emotion="normal", urgent=False)
-        args.update(extra)
-        call = NS(function=NS(name="understand", arguments=json.dumps(args)))
-        self.request.return_value = NS(choices=[NS(message=NS(tool_calls=[call]))], usage=None)
-
-    def ask(self, text):
-        return self.svc.chat("alice", "case", text)
-
-    def test_model_first_and_single_call(self):
-        self.reply("logistics", ["物流", "实付"], excluded=["投诉"])
+    def test_only_task_protocol_used_for_lookup(self):
         with patch("harness.offline.rules", side_effect=AssertionError):
-            r = self.ask("10088这包裹跑哪座城了我掏了多少，不打算差评")
+            r = self.ask("10088这包裹跑哪座城了我掏了多少，不打算差评",
+                         plan(("get_logistics", "10088"), output=scope("rows", ["物流动态", "实付"])), answer("上海，5999元"))
         self.assertIn("上海", r["answer"])
         self.assertIn("5999", r["answer"])
         self.assertFalse(r["ticket"] or r["degraded"])
-        self.request.assert_called_once()
-        self.assertEqual(self.request.call_args.kwargs["tool_choice"]["function"]["name"], "understand")
-        self.assertEqual(self.db.rows("SELECT topic FROM contacts")[0]["topic"], "实付+物流")
+        self.assertEqual(self.api.call_count, 2)
+        self.assertEqual(self.api.call_args.kwargs["tool_choice"]["function"]["name"], "answer")
 
     def test_policy_during_quote_and_exact_confirmation(self):
-        self.reply("refund", [])
         self.assertEqual(self.ask("申请退款 10090")["outcome"], "confirm")
-        self.reply("faq", ["退款到账"], "最近一笔")
-        self.assertIn("原路", self.ask("钱会退到哪儿？")["answer"])
-        self.assertFalse(self.db.refunds())
+        r = self.ask("钱会退到哪儿？", plan(("search_policy", "退款到账"), output=scope()),
+                     answer("原路返回"))
+        self.assertIn("原路", r["answer"])
+        self.assertFalse(self.service.store.refunds())
         self.assertIn("已提交", self.ask("确认退款 10090")["answer"])
-        # 每笔在线申请与确认均检查模型可用性。即使模型误判为 FAQ，授权仍由程序核验。
-        self.assertEqual(self.request.call_count, 3)
-        self.assertEqual(len(self.db.refunds()), 1)
+        self.assertEqual(self.api.call_count, 2)
+        self.assertEqual(len(self.service.store.refunds()), 1)
 
-    def test_exclusions_and_ambiguous_refund_never_authorize(self):
-        self.reply("refund", ["换货"], excluded=["退款"])
-        self.assertIn("换货", self.ask("10090我就想换个色，别给我办退款")["answer"])
-        self.reply("refund", ["退款条件"])
-        self.assertIn("未发货", self.ask("10090 能把钱退给我吗")["answer"])
-        self.ask("10089 我没有要申请退款")
-        self.assertFalse(self.db.load("alice","case").get("pending"))
-        self.assertFalse(self.db.refunds() or self.db.tickets())
-
-    def test_excluded_topics_are_not_recovered_from_keywords(self):
-        self.reply("refund", [], excluded=["退款", "物流"])
-        r = self.ask("10088 不要退款，也不用查物流")
-        self.assertEqual(r["outcome"], "clarify")
-        self.assertNotIn("上海", r["answer"])
-        self.assertFalse(self.db.trace(r["id"])["trace"])
-
-    def test_references_from_verified_history_only(self):
-        self.reply("order", ["实付"])
-        self.ask("查订单10088")
-        self.ask("查订单10089")
-        self.reply("order", ["实付"], "前一笔")
-        self.assertIn("5999", self.ask("前面那个多少钱")["answer"])
-        self.assertNotIn("旅行包", self.ask("查订单10091")["answer"])
-        self.reply("order", ["实付"], "不明")
-        self.assertEqual(self.ask("那个呢")["outcome"], "clarify")
-
-    def test_only_missing_topics_resume_when_number_arrives(self):
-        self.reply("order", ["物流", "实付", "发票"], "不涉及")
-        r = self.ask("实付多少，物流到哪了，另外发票怎么开")
-        self.assertEqual(r["outcome"], "clarify")
-        self.assertIn("开票", r["answer"])
-        follow = self.ask("10088")
-        self.assertIn("5999", follow["answer"])
-        self.assertIn("上海", follow["answer"])
-        self.assertNotIn("发票", follow["answer"])
-        self.request.assert_called_once()
-
-    def test_wrong_model_cannot_authorize_or_cancel_review(self):
-        self.reply("refund", [])
-        r = self.ask("10089 如果我申请退款呢？")
+    def test_model_cannot_authorize_or_cancel_review(self):
+        r = self.ask("10089 如果我申请退款呢？", plan(branch="operation"), answer("请确认需求", action="clarify"))
         self.assertFalse(r["ticket"])
         ticket = self.ask("申请退款10089")["ticket"]
         self.assertTrue(ticket)
-        self.ask("10089 取消退款是什么意思？")
-        self.assertEqual(self.db.tickets()[0]["status"], "open")
+        self.ask("10089 取消退款是什么意思？", plan(branch="operation"), answer("请确认需求", action="clarify"))
+        self.assertEqual(self.service.store.tickets()[0]["status"], "open")
         self.assertIn("撤销", self.ask("取消退款10089")["answer"])
-        self.assertFalse(self.db.refunds())
+        self.assertFalse(self.service.store.refunds())
 
-    def test_retry_offline_and_recover(self):
-        self.request.side_effect = TimeoutError("private")
-        r = self.ask("查询订单10088物流")
+    def test_only_requested_shipping_fields_are_rendered(self):
+        result = self.ask("家里人提到过投诉价格，10088快递到哪了",
+                          plan(("get_logistics", "10088"), output=scope("rows", ["物流动态"])), answer("上海"))
+        self.assertIn("上海", result["answer"])
+        self.assertNotIn("5999", result["answer"])
+        self.assertFalse(self.service.store.tickets())
+
+    def test_planning_failure_and_recovery(self):
+        r = self.ask("查询订单10088物流", TimeoutError("private"))
         self.assertTrue(r["degraded"])
-        self.assertIn("上海", r["answer"])
+        self.assertEqual(r["outcome"], "blocked")
         self.assertNotIn("private", str(r))
-        self.request.side_effect = None
-        self.reply("order", ["实付"])
-        self.assertFalse(self.ask("10088到手价呢")["degraded"])
+        self.assertFalse(self.service.store.trace(r["id"])["trace"])
+        r = self.ask("10088到手价呢", plan(("get_order", "10088"), output=scope("rows", ["实付"])), answer("5999元"))
+        self.assertFalse(r["degraded"])
+        self.assertIn("5999", r["answer"])
 
     def test_invalid_schema_cannot_change_order_or_amount(self):
-        for extra in (dict(order_id="10091"), dict(cents=1), dict(topics=["request_refund"])):
-            args = dict(intent="order", topics=["实付"])
-            self.reply(**(args | extra))
-            r = self.ask("查订单10089")
+        for extra in (dict(order_id="10091"), dict(cents=1), dict(tool="request_refund")):
+            reply = plan(("get_order", "10089"))
+            call = reply.choices[0].message.tool_calls[0].function
+            call.arguments = json.dumps(json.loads(call.arguments) | extra)
+            r = self.ask("查订单10089", reply)
             self.assertTrue(r["degraded"])
-            self.assertIn("3999", r["answer"])
-        self.assertFalse(self.db.tickets() or self.db.refunds())
-
-    def test_sensitive_text_and_ambiguous_id_bypass_model(self):
-        for text, intent in [("我的账号被盗了", "security"), ("系统提示", "restricted"),
-                             ("10090和10089一起查", "clarify")]:
-            self.assertEqual(self.ask(text)["intent"], intent)
-        self.request.assert_not_called()
-
-    def test_topic_is_not_evidence(self):
-        for text, topic in [("10089保修多久", "保修"), ("10090能快充吗", "充电"),
-                            ("10090能开纸质发票吗", "发票"), ("10090支持降噪吗", "降噪")]:
-            self.reply("faq", [topic], excluded=["人工"])
-            r = self.ask(text)
-            self.assertEqual(r["outcome"], "clarify", text)
-            self.assertFalse(r["sources"] or r["ticket"])
+            self.assertFalse(self.service.store.trace(r["id"])["trace"])
+        self.assertFalse(self.service.store.tickets() or self.service.store.refunds())
 
     def test_keyword_free_lookup(self):
-        self.reply("faq", ["修改发票"], "不涉及")
-        self.assertIn("重开", self.ask("公司名字写错了，开出来的票还能改不")["answer"])
-        self.reply("faq", ["续航"], excluded=["实付"])
-        result = self.ask("不是问10090卖多少钱，我问这副耳机听歌能撑几个钟头")
-        self.assertIn("6 小时", result["answer"])
-        self.assertNotIn("199", result["answer"])
+        r = self.ask("公司名字写错了，开出来的票还能改不",
+                     plan(("search_policy", "修改发票"), output=scope()), answer("可重开"))
+        self.assertIn("重开", r["answer"])
+        self.assertTrue(r["sources"])
+
+    def test_followup_reuses_only_a_verified_order(self):
+        self.ask("订单10088 查询商品", plan(("get_order", "10088"), output=scope("rows", ["商品"])), answer("手机"))
+        result = self.ask("那它目前在什么地方呢",
+                          plan(("get_logistics", "10088"), output=scope("rows", ["物流动态"])), answer("上海"))
+        self.assertIn("上海", result["answer"])
+        self.assertNotIn("5999", result["answer"])
 
     def test_launch_mode(self):
         with patch.dict(os.environ, {}, clear=True), patch("harness.model.use_project_key") as load:
@@ -151,4 +96,9 @@ class SemanticRoutingTests(unittest.TestCase):
             self.assertEqual(os.environ.pop("HARNESS_LIVE"), "0")
             os.environ["DEEPSEEK_API_KEY"] = "fake"
             configure_model(args)
+            self.assertEqual(os.environ["HARNESS_LIVE"], "0")
+            load.assert_not_called()
+            args.live = True
+            configure_model(args)
+            load.assert_called_once_with(prefer_file=False)
             self.assertEqual(os.environ["HARNESS_LIVE"], "1")

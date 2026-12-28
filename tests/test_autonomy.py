@@ -1,3 +1,4 @@
+from tests.replay import setUpModule, tearDownModule
 import json
 import time
 import unittest
@@ -8,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from harness import decisions, learning, operations
 from harness.api import create_app
-from experiments.contrast import holdout
+from experiments.holdout import holdout
 from experiments.lab import walkthrough
 from harness.service import Service
 from harness.store import Store
@@ -121,6 +122,10 @@ class AutonomyTests(unittest.TestCase):
             path.write_text(json.dumps(row),encoding="utf-8")
             with self.assertRaises(ValueError):
                 holdout(path)
+            for known in ("这副东西听歌能顶多久再说下报销用的发票在哪弄", "99999 包裹走到哪一站啦"):
+                path.write_text(json.dumps(dict(row, question=known)), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    holdout(path)
             row["question"] = "测试未见的模糊表达"
             path.write_text(json.dumps(row),encoding="utf-8")
             self.assertEqual(holdout(path)[0],[row])

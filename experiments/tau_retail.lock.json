@@ -1,0 +1,42 @@
+{
+  "repository": "https://github.com/sierra-research/tau2-bench",
+  "revision": "9daa383b5fe51615248e320759c86a9e100ba5fa",
+  "files": {
+    "LICENSE": {
+      "bytes": 1072,
+      "sha256": "e67c5aa0074dfcaefd3c3a1aedb94cb539234aecd15d5a972574e3200e6252fe"
+    },
+    "data/tau2/domains/retail/db.json": {
+      "bytes": 2811616,
+      "sha256": "413a65160adbdb5fde0ffc0015c49b6d70250b10c18128de169b597af7766765"
+    },
+    "data/tau2/domains/retail/policy.md": {
+      "bytes": 6699,
+      "sha256": "2c9652afbce57d6e087768d37cda64d31c53d50b3e3225cfdb791bac66466467"
+    },
+    "data/tau2/domains/retail/tasks.json": {
+      "bytes": 345982,
+      "sha256": "8e03ebce7901bd6218e7a7dc3105faa9324091a68058f7fe61c65262868812e8"
+    },
+    "data/tau2/domains/retail/split_tasks.json": {
+      "bytes": 3263,
+      "sha256": "ed0580ec52575b63fbf76568af42490da6ee7783ecb4aa81af46961291358f20"
+    },
+    "data/tau2/multilingual/zh/pack.yaml": {
+      "bytes": 37223,
+      "sha256": "e9a23a4d50810ee615cb8039fc58a1b4e14c1217683b919d1e4ef9425f76188d"
+    },
+    "data/tau2/multilingual/zh/regional/retail.json": {
+      "bytes": 2435891,
+      "sha256": "48c18ecd58b4159ee6e9220e14f19c1f22c387b76acf888f0849cddae29a9933"
+    },
+    "data/tau2/multilingual/zh/retail_metadata_zh.json": {
+      "bytes": 4365,
+      "sha256": "09b2812ebee8e86351ec2f6119fe77e542084ef29e9d9bfe3112fadbcd776ffc"
+    },
+    "data/tau2/task_subsets/retail_50.json": {
+      "bytes": 2730,
+      "sha256": "dc7490f023d1bf9c345edf9c37a8e658298ac3a5be884e012bfb271b3678f2be"
+    }
+  }
+}

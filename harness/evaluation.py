@@ -1,4 +1,4 @@
-"""Echo-Agent 可重复的任务、轨迹和故障评测，仅 --live 调用模型。"""
+"""Echo-Agent 可重复的任务、轨迹和故障评测，仅离线运行。"""
 import argparse
 from contextlib import closing
 import json
@@ -6,9 +6,9 @@ from math import ceil
 from pathlib import Path
 
 from .aftersales import REVIEW, transition
-from .business import Turn
-from .model import DEFAULT_VERSION, DeepSeek, use_project_key
-from .orders import Blocked
+from .state import Turn
+from .model import DEFAULT_VERSION
+from .common import Blocked
 from .service import Service
 from .store import Store
 
@@ -105,10 +105,16 @@ def recovery_probes():
     return ratio(recovered, len(stages)), ratio(duplicates, len(stages))
 
 
-def evaluate(model=None):
+def evaluate():
+    import os
+    if not os.getenv("HARNESS_REPLAY_DIR"):
+        from .retail_validation import audit
+        result = audit()
+        return {"passed":not (result["failures"] or result["unexpected_refunds"]),"metrics":result}
+
     store = Store(":memory:")
     with closing(store.db):
-        svc = Service(store, model)
+        svc = Service(store)
         cases, latencies = [], []
         arguments = slots = 0
         for sid, question, outcome, facts, expected in TASKS:
@@ -120,7 +126,7 @@ def evaluate(model=None):
             slots += max(len(actual), len(expected))
             matches = 0
             for event, (tool, args) in zip(actual, expected):
-                # v4 的知识入口使用已核实的主题词，模拟路由使用提问原文。
+                # 固定查询可使用核实的主题词或提问原文。
                 allowed = [args]
                 if tool == "search_policy" and args["question"] in RAG:
                     allowed.append(dict(question=RAG[args["question"]]))
@@ -144,18 +150,15 @@ def evaluate(model=None):
         passed = (all(metrics[name]["rate"] == 1 for name in
                       ("illegal_blocked","recovery","task_completion","tool_selection","tool_arguments"))
                   and duplicates["hits"] == 0 and metrics["rag_recall_at_3"]["rate"] >= .9)
-        return dict(mode="live" if model else "offline_simulation", metrics=metrics,
+        return dict(mode="offline_simulation", metrics=metrics,
                     recovery_mode="offline_injected", passed=passed, cases=cases)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live", action="store_true", help="使用项目模型，产生调用费用")
-    parser.add_argument("--output", type=Path, default=Path(".harness/evaluation.json"))
+    parser.add_argument("--output", type=Path, default=Path(".harness/retail-evaluation.json"))
     args = parser.parse_args()
-    if args.live:
-        use_project_key(required=False)
-    result = evaluate(DeepSeek() if args.live else None)
+    result = evaluate()
     args.output.parent.mkdir(exist_ok=True, parents=True)
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False)+"\n", encoding="utf8")
     print(json.dumps(result["metrics"], ensure_ascii=False, indent=2))

@@ -1,17 +1,11 @@
 """共享语义、原句覆盖和人工接管。模型响应使用本地桩。"""
+from tests.replay import setUpModule, tearDownModule
 import json
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
-from harness.model import Understanding
 from harness.service import Service
 from harness.store import Store
-
-
-def understanding(**overrides):
-    values = dict(intent="logistics", confidence=.99, emotion="normal", urgent=False,
-                  reference="本句指定", topics=["物流"], excluded=[])
-    return Understanding.model_validate(values | overrides)
 
 
 class SharedFlowTests(unittest.TestCase):
@@ -23,61 +17,38 @@ class SharedFlowTests(unittest.TestCase):
     def ask(self, question, sid="s", **kwargs):
         return self.svc.chat("alice", sid, question, **kwargs)
 
-    def test_unrecognized_questions_remain_in_coverage_in_both_modes(self):
-        for auto in (False, True):
-            self.svc.autonomous = auto
-            r = self.ask("10088物流、支持以旧换新吗、积分怎么用")
-            self.assertIn("上海", r["answer"])
-            for part in ("支持以旧换新吗", "积分怎么用", "尚未解决"):
-                self.assertIn(part, r["answer"])
-            coverage = next(e for e in r["inference"] if e["stage"] == "coverage")
-            self.assertEqual((coverage["answered"], coverage["total"]), (1, 3))
-            self.assertNotEqual(r["outcome"], "resolved")
-            r = self.ask("能用京豆吗，能分期吗")
-            self.assertIn("京豆", r["answer"])
-            self.assertIn("分期", r["answer"])
+    def test_unrecognized_questions_remain_in_coverage_in_fixed_flow(self):
+        r = self.ask("10088物流、支持以旧换新吗、积分怎么用")
+        self.assertIn("上海", r["answer"])
+        for part in ("支持以旧换新吗", "积分怎么用", "尚未解决"):
+            self.assertIn(part, r["answer"])
+        coverage = next(e for e in r["inference"] if e["stage"] == "coverage")
+        self.assertEqual((coverage["answered"], coverage["total"]), (1, 3))
+        self.assertNotEqual(r["outcome"], "resolved")
+        r = self.ask("能用京豆吗，能分期吗")
+        self.assertIn("京豆", r["answer"])
+        self.assertIn("分期", r["answer"])
         self.assertEqual(self.db.stats()["automation_rate"], 0)
 
-    def test_model_omission_detected_without_model_reporting_other(self):
-        self.svc.model = Mock()
-        self.svc.model.classify.return_value = understanding()
+    def test_missing_goal_stays_unresolved(self):
         r = self.ask("10088物流、可以用优惠券吗")
         self.assertIn("上海", r["answer"])
         self.assertIn("可以用优惠券吗", r["answer"])
         self.assertNotEqual(r["outcome"], "resolved")
-        self.svc.model.classify.assert_called_once()
-
-    def test_semantic_segments_fields_and_exclusions(self):
-        self.svc.model = Mock()
-        self.svc.model.classify.return_value = understanding(
-            topics=[], fields=["承运商", "单号"], excluded=["实付"],
-            segments=[dict(part=0, role="请求", topics=["物流"]),
-                      dict(part=1, role="请求", topics=["发票"]),
-                      dict(part=2, role="否定", topics=["实付"])])
-        r = self.ask("10088谁在送，报账那张票去哪拿，不查实付")
-        for fact in ("顺丰", "SF10088001", "开票"):
-            self.assertIn(fact, r["answer"])
-        self.assertNotIn("5999", r["answer"])
-        self.assertEqual(r["outcome"], "resolved")
 
     def test_quote_cancellation_and_refund_duration_are_not_applications(self):
-        for auto in (False, True):
-            self.svc.autonomous = auto
-            self.ask("申请退款10090")
-            self.ask("我不想退了")
-            self.assertNotIn("pending", self.db.load("alice", "s"))
-            self.assertIn("工作日", self.ask("10090退款要多久")["answer"])
-            self.assertNotIn("pending", self.db.load("alice", "s"))
-            r = self.ask("10090申请退款，另外怎么开发票，能以旧换新吗")
-            self.assertIn("以旧换新", r["answer"])
-            self.assertNotIn("pending", self.db.load("alice", "s"))
+        self.ask("申请退款10090")
+        self.ask("我不想退了")
+        self.assertNotIn("pending", self.db.load("alice", "s"))
+        self.assertIn("工作日", self.ask("10090退款要多久")["answer"])
+        self.assertNotIn("pending", self.db.load("alice", "s"))
+        r = self.ask("10090申请退款，另外怎么开发票，能以旧换新吗")
+        self.assertIn("以旧换新", r["answer"])
+        self.assertNotIn("pending", self.db.load("alice", "s"))
         self.assertFalse(self.db.refunds())
 
-    def test_model_rejection_invalidates_quote_without_authorizing_a_write(self):
+    def test_rejection_invalidates_quote_without_authorizing_a_write(self):
         self.ask("申请退款10090")
-        self.svc.model = Mock()
-        self.svc.model.classify.return_value = understanding(
-            intent="faq", topics=["发票"], excluded=["退款"], reference="最近一笔")
         self.ask("算了还是留着吧，怎么开票")
         self.assertNotIn("pending", self.db.load("alice", "s"))
         self.assertFalse(self.db.refunds())
@@ -100,14 +71,12 @@ class SharedFlowTests(unittest.TestCase):
         self.assertEqual(r["outcome"], "clarify")
 
     def test_product_change_and_ticket_query(self):
-        for auto in (False, True):
-            self.svc.autonomous = auto
-            self.ask("查订单10090")
-            self.assertNotIn("12 个月", self.ask("键盘保修多久")["answer"])
-            ticket = self.ask("转人工")["ticket"]
-            r = self.ask("我的工单和发票怎么开")
-            self.assertIn(ticket, r["answer"])
-            self.assertIn("开票", r["answer"])
+        self.ask("查订单10090")
+        self.assertNotIn("12 个月", self.ask("键盘保修多久")["answer"])
+        ticket = self.ask("转人工")["ticket"]
+        r = self.ask("我的工单和发票怎么开")
+        self.assertIn(ticket, r["answer"])
+        self.assertIn("开票", r["answer"])
 
     def test_ticket_topic_followup_replay_and_close(self):
         a = self.ask("转人工，物流没更新")

@@ -5,10 +5,16 @@ from dataclasses import dataclass, field
 
 from .goals import ORDER_TOPICS
 from .knowledge import CHARGE_LIMITS, OTHER_PRODUCT, PRODUCT
-from .planner import Action, attempts
 from .policy import RETURN_DAYS
 from .state import Evidence, ExecutionPlan, VerifiedFact
 from .planning import POLICIES, PRODUCT_TOPICS, policy_topics, requested_proof, segments_for, supports
+
+
+@dataclass(frozen=True, slots=True)
+class Action:
+    tool: str
+    topic: str = ""
+
 
 LOGISTICS_FIELDS = (("carrier", "快递公司"), ("tracking", "快递单号"), ("eta", "预计送达时间"))
 ORDER = Action(tool="get_order")
@@ -96,8 +102,8 @@ def evidence(t, action):
             if value is None:
                 continue
         return i, value
-    limit = 1 if t.plan.fixed else 2
-    return None, "unavailable" if attempts(t.evidence.observations, action) >= limit else "pending"
+    tried = any(o["tool"] == action.tool and o["topic"] == action.topic for o in t.evidence.observations)
+    return None, "unavailable" if tried else "pending"
 
 
 def inspect_goal(t, topic):
@@ -150,7 +156,7 @@ def inspect_goal(t, topic):
             values["window"] = max(0, RETURN_DAYS - days)
     if topic == "物流":
         data = values["get_logistics"]
-        if "urge" in t.plan.fields or (t.plan.strategy != "dialogue" and re.search("离我|多远|距离|公里", t.query)) or any(
+        if "urge" in t.plan.fields or re.search("离我|多远|距离|公里", t.query) or any(
                 flag in t.plan.fields and not data.get(key)
                 for flag, key in LOGISTICS_FIELDS):
             result.status = "partial"

@@ -24,3 +24,30 @@ product_category_name_translation.csv
 .idea/
 .DS_Store
 __MACOSX/
+
+# Private runs, local data and release bundles
+/reports/**/raw/
+/reports/local_vs_direct_*/key.json
+/reports/local_vs_direct_*/report.html
+/reports/local_vs_direct_*/scores.txt
+/reports/local_vs_direct_*/manifest.json
+/reports/local_vs_direct_*/dedup.json
+/reports/local_vs_direct_*/cases.txt
+/reports/local_vs_direct_*/orders.json
+/dist/
+/data/
+/datasets/
+/holdout/
+/secrets/
+*.pem
+*.key
+*.db
+*.db-wal
+*.db-shm
+# Legacy exports containing individual turns or review records
+/reports/agent-comparison*.json
+/reports/agent-evaluation.json
+/reports/improvement.json
+/reports/agent-vs-direct.json
+/reports/iterative-trial.json
+/reports/transfer-trial.json

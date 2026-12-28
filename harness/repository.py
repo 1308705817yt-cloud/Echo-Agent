@@ -31,6 +31,9 @@ class AfterSalesRepository:
         if category:
             return self.db.execute("""SELECT * FROM tickets WHERE owner=? AND order_id=? AND category=?
                 ORDER BY created DESC LIMIT 1""", (owner, oid, category)).fetchone()
+        if oid:
+            return self.db.execute("""SELECT * FROM tickets WHERE owner=? AND order_id=?
+                AND category!='refund' ORDER BY created DESC,rowid DESC LIMIT 1""", (owner, oid)).fetchone()
         return self.db.execute("SELECT * FROM tickets WHERE owner=? ORDER BY created DESC LIMIT 1",
                                (owner,)).fetchone()
 
@@ -47,6 +50,9 @@ class AfterSalesRepository:
 
     def claim(self, ticket, now, deadline):
         self.db.execute("INSERT OR IGNORE INTO claims VALUES(?,?,?)", (ticket, now, deadline))
+
+    def reply(self, ticket, now, note):
+        self.db.execute("INSERT INTO staff_replies(ticket,created,note) VALUES(?,?,?)", (ticket, now, note))
 
     def claimed(self, ticket):
         return self.db.execute("SELECT 1 FROM claims WHERE ticket=?", (ticket,)).fetchone() is not None

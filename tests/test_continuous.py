@@ -1,8 +1,10 @@
+from tests.replay import setUpModule, tearDownModule
 import json
+import os
 import time
 import unittest
 from types import SimpleNamespace as NS
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
@@ -11,10 +13,10 @@ from harness.continuous import Simulation, calibration, shipments
 from experiments.intervention import experiment
 from harness.decisions import estimates_from_reviews, optimize, DAY
 from harness.investigation import ACTIONS
-from harness.orders import Blocked
-from harness.model import Understanding
+from harness.common import Blocked
 from harness.service import Service
 from harness.store import Store
+from harness.state import Understanding
 from harness.topics import Topic, canonical
 from harness.value import calibrate, score
 
@@ -22,6 +24,53 @@ from harness.value import calibrate, score
 def proposal(*choices):
     return NS(tool_calls=[NS(function=NS(name="investigate", arguments=json.dumps({"choice":x})))
                           for x in choices])
+
+
+class SandboxLifecycle(unittest.TestCase):
+    def setUp(self):
+        self.store = Store(":memory:")
+        self.addCleanup(self.store.db.close)
+        self.service = Service(self.store)
+
+    def tables(self):
+        return self.store.rows("SELECT name FROM sqlite_master WHERE type='table' AND name GLOB 'sim_*'")
+
+    def test_lazy_initialization_and_shutdown(self):
+        path = "/api/operations/continuous"
+        instances = []
+
+        def factory(store, model):
+            instances.append(Simulation(store, model))
+            return instances[-1]
+
+        with patch("harness.continuous.Simulation", side_effect=factory):
+            with TestClient(create_app(self.service, "test")) as api:
+                self.assertFalse(self.tables())
+                self.assertEqual(api.get(path).status_code, 403)
+                api.headers["Authorization"] = "Bearer test"
+                self.assertEqual(api.get("/api/operations").status_code, 200)
+                self.assertFalse(self.tables())
+                self.assertTrue(api.get("/api/runtime").json()["sandbox"])
+                self.assertEqual(api.get(path).json()["tick"], 0)
+                self.assertTrue(self.tables())
+                self.assertTrue(api.post(path+"/start", json={}).json()["running"])
+                self.assertEqual(len(instances), 1)
+            self.assertFalse(instances[0].running)
+            with TestClient(create_app(self.service, "test")) as api:
+                api.headers["Authorization"] = "Bearer test"
+                self.assertFalse(api.get(path).json()["running"])
+
+    def test_disabled_sandbox_keeps_patrol_and_chat(self):
+        with patch.dict(os.environ, HARNESS_SANDBOX="0"):
+            with TestClient(create_app(self.service, "test")) as api:
+                api.headers["Authorization"] = "Bearer test"
+                self.assertFalse(api.get("/api/runtime").json()["sandbox"])
+                self.assertEqual(api.get("/api/operations/continuous").status_code, 404)
+                self.assertEqual(api.post("/api/operations/improvement/preview").status_code, 404)
+                self.assertEqual(api.post("/api/chat", json={"session_id":"s","question":"查订单10090"}).status_code, 200)
+                self.assertEqual(api.get("/api/operations").status_code, 200)
+            self.assertTrue(self.store.rows("SELECT scans FROM patrol_state")[0]["scans"])
+            self.assertFalse(self.tables())
 
 
 class ClosedLoop(unittest.TestCase):
@@ -179,12 +228,12 @@ class SemanticScope(unittest.TestCase):
             self.assertNotIn(excluded,r["answer"])
         self.assertFalse(self.store.tickets())
 
-    def test_validated_model_scope_and_topic(self):
-        model=self.service.model=Mock()
+    def test_local_scope_and_topic(self):
         parts=["家里人提到过投诉价格","10088快递到哪了"]
-        model.classify.return_value=Understanding(intent="logistics",confidence=.95,urgent=False,emotion="normal",
-                                      topics=["物流"], reference="本句指定", excluded=["投诉","实付"])
-        r=self.service.chat("alice","m","，".join(parts))
+        choice = Understanding(intent="logistics", confidence=1, urgent=False, emotion="normal",
+                               topics=["物流"], reference="本句指定", excluded=["投诉", "实付"])
+        with patch("harness.router.offline", return_value=choice):
+            r = self.service.chat("alice", "m", "，".join(parts))
         self.assertNotIn("5999",r["answer"])
         self.assertIn("上海",r["answer"])
         self.assertEqual(self.store.rows("SELECT topic FROM contacts")[0]["topic"],Topic.LOGISTICS.value)

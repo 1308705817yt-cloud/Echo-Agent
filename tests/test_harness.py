@@ -1,3 +1,4 @@
+from tests.replay import setUpModule, tearDownModule
 import json
 import time
 import unittest
@@ -9,9 +10,10 @@ from fakeredis import FakeRedis
 from fastapi.testclient import TestClient
 
 from harness.api import create_app
-from harness.business import Blocked, Turn
+from harness.common import Blocked
 from experiments.evaluate import audit, evaluate
-from harness.model import DEFAULT_VERSION, Understanding
+from harness.model import DEFAULT_VERSION
+from harness.state import Turn, Understanding
 from harness.service import Service
 from harness.store import Store
 
@@ -113,7 +115,7 @@ class HarnessTests(unittest.TestCase):
             self.service.tools.call(t, "request_refund", order_id="10090", cents=19900)
         self.service.tools.call(t, "get_order", order_id="10090")
         for amount in (-1, 0, 100000, True, 19900):
-            t.pending = {"order_id": "10090", "cents": amount, "until": time.time()+100}
+            t.business.pending = {"order_id": "10090", "cents": amount, "until": time.time()+100}
             with self.assertRaises(Blocked):
                 self.service.tools.call(t, "request_refund", order_id="10090", cents=amount)
         self.assertFalse(self.refunds())
@@ -138,19 +140,18 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(LocalEmbedding("demo", 11434, client)("提问"), [0., 1.])
 
     def test_degrade(self):
-        self.service.model = Mock()
-        self.service.model.classify.side_effect = TimeoutError()
+        self.service = Service(self.db, limited=True)
         result = self.ask("订单10088")
         self.assertTrue(result["degraded"])
         self.assertIn("iPhone", result["answer"])
         self.assertEqual(self.db.stats()["degraded"], 1)
 
     def test_no_confidence(self):
-        self.service.model = Mock()
-        self.service.model.classify.return_value = Understanding(
+        uncertain = Understanding(
             topics=["订单"], reference="本句指定", excluded=[],
             confidence=.3, urgent=True, emotion="normal", intent="order")
-        result = self.ask("查订单10088")
+        with patch("harness.router.offline", return_value=uncertain):
+            result = self.ask("查订单10088")
         self.assertEqual(result["priority"], "urgent")
         self.assertTrue(result["ticket"])
 

@@ -1,15 +1,15 @@
+from tests.replay import setUpModule, tearDownModule
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from harness.model import Understanding
-from unittest import TestCase, mock
+from unittest import TestCase
 
 from fastapi.testclient import TestClient
 
 from harness import operations
 from harness.aftersales import transition
 from harness.api import create_app
-from harness.orders import Blocked
+from harness.common import Blocked
 from harness.service import Service
 from harness.simulation import seed_demo
 from harness.store import Store
@@ -34,7 +34,10 @@ class OperationsTests(TestCase):
         operations.claim(self.store, key, t+121*60)
         self.assertIn("已接手", self.ask("工单进度")["answer"])
         d = operations.dashboard(self.store, t+122*60)
-        self.assertEqual((d["on_time"], d["responded"], d["claimed_open"]), (0,1,1))
+        self.assertEqual((d["on_time"], d["responded"], d["claimed_open"]), (0,0,1))
+        self.assertEqual(d["overdue"], 1)
+        operations.reply(self.store,key,"正在核对订单",t+123*60)
+        self.assertEqual(operations.dashboard(self.store,t+124*60)["responded"],1)
         self.assertFalse(d["queue"])
         self.assertFalse(self.store.rows("SELECT * FROM work_alerts WHERE cleared IS NULL"))
 
@@ -102,17 +105,12 @@ class OperationsTests(TestCase):
             self.assertEqual(api.post(path).status_code,200)
             self.assertEqual(api.post(path).status_code,409)
             self.assertEqual(len(api.get("/api/operations").json()["queue"]),4)
-            self.assertEqual(api.post("/api/tickets/"+key+"/close").status_code,200)
+            self.assertEqual(api.post("/api/tickets/"+key+"/close", json={"note":"已核实"}).status_code,200)
             self.assertEqual(api.get("/api/operations").json()["responded"],1)
 
     def test_followup_and_cancel(self):
         self.ask("订单10088 查询商品")
-        self.svc.model=mock.Mock()
-        self.svc.model.classify.return_value=Understanding(
-            topics=["物流"], reference="最近一笔", excluded=[],
-            intent="logistics",confidence=.94,emotion="normal",urgent=False)
-        self.assertIn("上海",self.ask("那它目前在什么地方呢")["answer"])
-        self.svc.model=None
+        self.assertIn("上海", self.ask("那它的物流呢")["answer"])
         self.ask("申请退款10090")
         self.assertIn("清除",self.ask("先别退了")["answer"])
         self.assertEqual(self.ask("确认退款 10090")["outcome"],"confirm")

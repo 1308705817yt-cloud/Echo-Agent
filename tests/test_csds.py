@@ -1,4 +1,5 @@
 """只用合成会话。禁止在测试套件中读取真实留出数据。"""
+from tests.replay import setUpModule, tearDownModule
 from contextlib import closing
 from hashlib import sha256
 import json

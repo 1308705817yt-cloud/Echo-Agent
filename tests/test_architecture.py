@@ -1,4 +1,5 @@
 """契约与依赖方向。用状态和事务不变量约束重构，不依赖客服问句命中率。"""
+from tests.replay import setUpModule, tearDownModule
 import ast
 from dataclasses import FrozenInstanceError, asdict
 from graphlib import TopologicalSorter
@@ -10,15 +11,51 @@ from unittest.mock import patch
 from harness.binding import bind
 from harness.checkpoint import Checkpoint
 from harness.common import Blocked
-from harness.model import Understanding
+from harness.state import Understanding
 from harness.policy import authorize_refund
 from harness.research import build_plan
 from harness.router import route
-from harness.runtime import Run, model_budget
+from harness.runtime import Conflict, Run, model_budget
 from harness.service import Service
 from harness.state import ExecutionPlan, Evidence, FinalResult, ToolResult, Trace, Turn
 from harness.store import Store
 from harness.verification import VerificationInput, verify
+
+
+class ReadCostTests(unittest.TestCase):
+    def setUp(self):
+        self.service = Service(Store(":memory:"))
+        db = self.service.store.db
+        self.addCleanup(db.close)
+        self.sql = []
+        db.set_trace_callback(self.sql.append)
+
+    def test_shipping_does_not_reload_order_and_payment(self):
+        turn = Turn("alice", "s", "物流", {}, "test", order_id="10088")
+        tools = self.service.tools
+        tools.call(turn, "get_order", order_id="10088")
+        self.sql.clear()
+        self.assertIn("上海", tools.call(turn, "get_logistics", order_id="10088")["最新物流"])
+        self.assertEqual(len(self.sql), 1)
+        self.assertIn("owner='alice'", self.sql[0])
+
+    def test_recheck_batches_history_and_still_filters_the_owner(self):
+        from harness.orders import visible_orders
+        ids = ["10088", "10091", *[str(20000+i) for i in range(600)], "10090"]
+        self.assertEqual(visible_orders(self.service.store.db, "alice", ids), {"10088", "10090"})
+        self.assertEqual(len(self.sql), 2)
+        self.assertEqual(visible_orders(self.service.store.db, "bob", ids), {"10091"})
+
+    def test_status_checks_owner_once_and_reads_one_payment(self):
+        from harness.retrieval import fetch
+        entry = dict(tool="get_status", argument="10090")
+        result, *_ = fetch(self.service.tools, "alice", {"10090"}, entry)
+        self.assertFalse(result.error)
+        self.assertEqual(sum("FROM orders" in sql for sql in self.sql), 1)
+        self.assertEqual(sum("FROM refunds" in sql for sql in self.sql), 1)
+        denied, *_ = fetch(self.service.tools, "bob", {"10090"}, entry)
+        self.assertEqual(denied.status, "ACCESS_DENIED")
+        self.assertIsNone(denied.value)
 
 
 class ArchitectureTests(unittest.TestCase):
@@ -38,30 +75,43 @@ class ArchitectureTests(unittest.TestCase):
                        and n.attr in {"execute", "executemany", "executescript"}]
                 self.assertFalse(sql, path.stem)
             if path.stem in {"router", "interpretation", "goals", "research", "policy", "response",
-                             "tickets", "verification", "read_tools", "planner", "learning", "store"}:
+                             "tickets", "verification", "read_tools", "learning", "store"}:
                 self.assertFalse(any(isinstance(n, ast.Attribute) and n.attr in {"business", "execution", "trace"}
                                      for n in ast.walk(tree)), path.stem)
             graph[path.stem] = {node.module or alias.name for node in ast.walk(tree)
                                 if isinstance(node, ast.ImportFrom) and node.level
                                 for alias in node.names}
         tuple(TopologicalSorter(graph).static_order())
-        for module in ("policy", "verification", "response", "planner", "state"):
+        for module in ("policy", "verification", "response", "state"):
             self.assertFalse(graph[module] & {"store", "service", "engine", "api", "business", "read_tools"})
         self.assertFalse(graph["repository"] - {"common"})
         self.assertFalse(graph["router"] & {"service", "store", "business", "engine", "repository"})
         self.assertFalse(graph["policy"] & {"orders", "aftersales", "tickets"})
-        self.assertFalse(graph["agent_loop"] & {"response", "store"})
+        self.assertFalse(graph["fixed_reads"] & {"response", "store"})
+        self.assertFalse(graph["service"] & {"aftersales", "policy", "consent", "planning", "research"})
+        self.assertFalse(graph["api"] & {"continuous", "improvement"})
+        self.assertFalse(graph["workflows"] & {"service", "api", "engine", "model"})
         self.assertFalse(graph["engine"] & {"orders", "aftersales", "tickets", "policy", "response"})
         self.assertFalse(graph["store"] & {"policy", "tickets", "aftersales", "router"})
 
+    def test_service_mode_is_bound_to_its_graph(self):
+        self.assertNotIn("agent", self.service.nodes)
+        self.assertNotIn("task_planner", self.service.nodes)
+        with self.assertRaises(AttributeError):
+            self.service.model = object()
+        with self.assertRaises(ValueError):
+            Service(self.db, model=object())
+        with self.assertRaises(TypeError):
+            Service(self.db, autonomous=True)
+
     def test_binding_and_planning_do_not_consume_session(self):
         memory = dict(order_id="10089", recent_orders=["10089", "10088"],
-                      awaiting_reads=["get_order"], agent_waiting=["物流"], agent_fields={"eta": True},
+                      agent_waiting=["物流"], agent_fields={"eta": True},
                       pending={"order_id": "10089", "cents": 99})
         before = json.dumps(memory)
         query = bind("10090", memory)
-        decision = route(query, None, self.turn.model_context)
-        plan = build_plan(query, decision, self.turn.trace.record, fixed=False)
+        decision = route(query, self.turn.model_context)
+        plan = build_plan(query, decision, self.turn.trace.record)
         self.assertEqual(json.dumps(memory), before)
         self.assertEqual(plan.read_topics, ("物流",))
         self.assertEqual(plan.fields, ("eta",))
@@ -160,6 +210,27 @@ class ArchitectureTests(unittest.TestCase):
         self.assertFalse(available)
         self.assertEqual(asdict(context), before)
 
+    def test_read_status_survives_checkpoint_without_using_display_text(self):
+        from harness.common import ToolStatus
+        from harness.retrieval import QueryIndex, validated
+
+        t = Turn("alice", "s", "10088与10091", {}, "test")
+        t.evidence.calls = [
+            ToolResult("get_logistics", {"order_id":"10088"}, error="记录不可访问", status=ToolStatus.FIELD_MISSING),
+            ToolResult("get_logistics", {"order_id":"10091"}, error="不可读", status=ToolStatus.ACCESS_DENIED),
+        ]
+        data = json.loads(json.dumps(asdict(Checkpoint.capture(t))))
+        Checkpoint(**data).restore(t)
+        self.assertEqual(QueryIndex(t.evidence.calls).denied, {"10091"})
+        entries = [dict(tool="get_order", argument=oid) for oid in ("10088", "10091")]
+        entries.append(dict(tool="search_policy", argument="10091"))
+        self.assertEqual(validated(entries, t, 3), [entries[0], entries[2]])
+        # 旧断点中的模糊失败不会赋予访问权限，也不能把整单判为失权。
+        del data["evidence"]["calls"][0]["status"]
+        Checkpoint(**data).restore(t)
+        self.assertEqual(t.evidence.calls[0].status, ToolStatus.BLOCKED)
+        self.assertEqual(QueryIndex(t.evidence.calls).denied, {"10091"})
+
     def test_checkpoint_excludes_identity_and_audit_and_keeps_budget(self):
         t = self.turn
         t.execution.charged_tokens = 9999
@@ -213,39 +284,49 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual({e["section"] for e in result["inference"] if e["stage"] == "audit_gap"},
                          {"tools", "events"})
 
-    def test_existing_dialogue_checkpoint_ignores_retired_fields(self):
-        t = self.turn
-        t.plan = ExecutionPlan(intent="faq", strategy="dialogue")
-        t.execution.next_node = "lookup"
-        t.execution.inquiries = [dict(need=[], search=["信息"], read=["物流"])]
-        snapshot = Checkpoint.capture(t)
-        snapshot.plan.update(catalog=[], requests=["咨询"])
-        self.assertNotIn("lookups", snapshot.execution)
-        del snapshot.execution["inquiries"]
-        snapshot.execution.update(prior_evidence=[], retained=[],
-                                  lookups=[dict(topic="", query="信息"), dict(topic="物流", query="")])
-        other = Turn("alice", "s", t.question, {}, "v4")
-        snapshot.restore(other)
-        self.assertEqual(other.plan, t.plan)
-        self.assertEqual(other.execution, t.execution)
-        # 过渡版本同时保存过两份查询，恢复时保留带缺口的完整批次。
-        snapshot.execution["inquiries"] = [dict(need=["待查"], search=["信息"], read=["物流"])]
-        snapshot.restore(other)
-        self.assertEqual(other.execution.inquiries, snapshot.execution["inquiries"])
-        snapshot.execution["next_node"] = "assess"
-        with self.assertRaises(ValueError):
-            snapshot.restore(other)
+    def test_retired_strategies_cannot_resume_as_current_queries(self):
+        snapshot = Checkpoint.capture(self.turn)
+        for strategy in ("dialogue", "two_stage", "iterative", "autonomous"):
+            with self.subTest(strategy=strategy), self.assertRaises(ValueError):
+                snapshot.plan["strategy"] = strategy
+                snapshot.restore(self.turn)
 
-    def test_interrupted_audit_does_not_publish_obsolete_draft(self):
-        t = self.turn
-        t.plan = ExecutionPlan(intent="faq", strategy="dialogue")
-        snapshot = Checkpoint.capture(t)
-        del snapshot.execution["model_calls"]
-        snapshot.execution.update(next_node="review_drafts", review_count=2, drafts=[{"text": "旧稿"}])
-        snapshot.restore(t)
-        self.assertEqual(t.execution.next_node, "converse")
-        self.assertEqual(t.execution.model_calls, 2)
-        self.assertNotIn("旧稿", str(Checkpoint.capture(t)))
+    def test_retired_protocol_cannot_resume_into_current_graph(self):
+        snapshot = Checkpoint.capture(self.turn)
+        for node in ("lookup", "review_drafts", "converse", "collect", "assess", "agent"):
+            snapshot.execution.update(next_node=node)
+            with self.assertRaises(ValueError):
+                snapshot.restore(self.turn)
+
+    def test_pre_cleanup_checkpoint_empty_fields_and_stale_instructions(self):
+        self.turn.understanding = Understanding(intent="order", topics=["订单"], excluded=[],
+                                                reference="最近一笔", confidence=1, emotion="normal", urgent=False)
+        snapshot = Checkpoint.capture(self.turn)
+        snapshot.execution.update(replans=0, feedback="")
+        snapshot.plan.update(read_guard="")
+        snapshot.understanding.update(segments=[])
+        snapshot.restore(self.turn)
+        current = Checkpoint.capture(self.turn)
+        self.assertNotIn("feedback", current.execution)
+        self.assertNotIn("read_guard", current.plan)
+        self.assertNotIn("segments", current.understanding)
+        for mapping, field, value in [(snapshot.plan, "read_guard", "refund"),
+                                      (snapshot.execution, "replans", 1),
+                                      (snapshot.execution, "feedback", "retry"),
+                                      (snapshot.understanding, "segments", [{}])]:
+            with patch.dict(mapping, {field: value}), self.assertRaises(ValueError):
+                snapshot.restore(self.turn)
+
+    def test_retired_checkpoint_cannot_replay_tools_or_writes(self):
+        svc = self.service
+        with patch.object(self.db, "save", side_effect=ConnectionError), self.assertRaises(ConnectionError):
+            svc.chat("alice", "s", "查订单10090", request_id="old")
+        for data in ({"done": False, "intent": "refund"}, {"schema": 2}, []):
+            with self.db.transaction() as db:
+                db.execute("UPDATE runs SET snapshot=? WHERE request_id='old'", (json.dumps(data),))
+            with patch.object(svc.tools, "call", side_effect=AssertionError), self.assertRaises(Conflict):
+                svc.chat("alice", "s", "查订单10090", request_id="old")
+        self.assertFalse(self.db.refunds() or self.db.tickets())
 
     def test_legacy_completed_checkpoint_only_finalizes(self):
         svc = self.service

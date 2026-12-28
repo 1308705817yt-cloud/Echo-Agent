@@ -3,5 +3,9 @@
 !harness/
 !harness/*.py
 !harness/index.html
-!knowledge/
-!knowledge/*.md
+!harness/retail.js
+!experiments/
+!experiments/__init__.py
+!experiments/tau_retail.py
+!experiments/tau_retail.lock.json
+!experiments/olist.py

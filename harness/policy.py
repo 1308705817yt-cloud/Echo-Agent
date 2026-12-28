@@ -70,11 +70,6 @@ def compound_request(question, oid):
     return ""
 
 
-def refund_requested(question, oid):
-    return bool((re.search(REQUEST, question) and not UNCERTAIN.search(question))
-                or ("退" in question and specified_amount(question, oid)))
-
-
 def eligible(order):
     return order["状态"] == "未发货" or (
         order["状态"] == "已签收" and order["签收天数"] is not None

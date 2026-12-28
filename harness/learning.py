@@ -2,7 +2,7 @@
 import time
 from collections import Counter, defaultdict
 
-from .orders import Blocked
+from .common import Blocked
 from .topics import Topic, canonical
 
 WEEK = 7 * 86400

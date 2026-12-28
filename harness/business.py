@@ -1,11 +1,10 @@
 """模拟业务边界。模型没有写入权限，写入只接受程序生成的参数。"""
 import time
-from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from datetime import datetime, timezone
 
 from . import aftersales
-from .common import Blocked
+from .common import Blocked, FieldMissing, ToolError, ToolStatus, uid
 from .learning import rerank
 from .orders import get_order, get_logistics
 from .state import PolicyInput, Turn, ToolResult
@@ -17,6 +16,17 @@ from .topics import classify_topic, ticket_product, ticket_topic
 class Tools:
     def __init__(self, store, kb):
         self.store, self.kb = store, kb
+        self.record_reader = None  # 仅独立实验可注入按客户隔离的只读数据源
+
+    @property
+    def record_reader(self):
+        return self._reader
+
+    @record_reader.setter
+    def record_reader(self, reader):
+        self._reader = reader
+        # 外部只读数据源按绑定实例隔离，防止相同别名跨数据源复用。
+        self.query_scope = "local" if reader is None else uid()
 
     def rank(self, t, hits):
         ranked, assisted = rerank(self.store, t.request.owner, classify_topic(t.intent, t.plan.read_topics, t.query), hits)
@@ -29,15 +39,17 @@ class Tools:
     def _record(t, result, stamp, ms):
         t.evidence.calls.append(deepcopy(result))
         t.trace.tool(dict(timestamp=stamp, session_id=t.request.sid, tool=result.tool,
-                          arguments=result.arguments, ms=round(ms, 2),
+                          arguments=result.arguments, status=result.status.value, ms=round(ms, 2),
                           **({"error": result.error} if result.error else {"result": result.value})))
 
     def call(self, t: Turn, tool, **args):
+        if self.store.retail and tool in ("request_refund","calculate_refund"):
+            raise Blocked("零售变更请使用当前订单的办理工具")
         if len(t.evidence.calls) >= t.execution.tool_limit:
             raise Blocked("工具调用已达上限")
         start = time.perf_counter()
         timestamp = datetime.now(timezone.utc).isoformat()
-        result, error = None, ""
+        result, error, status = None, "", ToolStatus.SUCCESS
         try:
             policy = t.policy_input(include_checks=tool == "request_refund")
             authorize(policy, tool, args)
@@ -59,37 +71,14 @@ class Tools:
                     t.business.bind_order(args["order_id"])
             return result
         except Blocked as exc:
-            error = str(exc)
+            error, status = str(exc) or exc.public, exc.status
             raise
         except Exception:
-            error = "工具异常"
-            raise Blocked(error) from None
+            error, status = ToolError.public, ToolError.status
+            raise ToolError(error) from None
         finally:
-            self._record(t, ToolResult(tool, args, result, error), timestamp, (time.perf_counter()-start)*1000)
-
-    def search_many(self, t, questions):
-        """只并发执行知识检索。主线程核对预算、授权并按请求顺序记录返回值。"""
-        if len(t.evidence.calls) + len(questions) > t.execution.tool_limit:
-            raise Blocked("工具调用已达上限")
-        policy = t.policy_input(include_checks=False)
-        for question in questions:
-            authorize(policy, "search_policy", {"question": question})
-
-        lookup = self.kb.candidates if t.plan.strategy == "dialogue" and hasattr(self.kb, "candidates") else self.kb.search
-
-        def search(question):
-            start = time.perf_counter()
-            stamp = datetime.now(timezone.utc).isoformat()
-            args = {"question": question}
-            try:
-                result = ToolResult("search_policy", args, lookup(question))
-            except Exception:
-                result = ToolResult("search_policy", args, error="工具异常")
-            return result, stamp, (time.perf_counter()-start)*1000
-
-        with ThreadPoolExecutor(max_workers=min(4, len(questions))) as pool:
-            for result in pool.map(search, questions):
-                self._record(t, *result)
+            self._record(t, ToolResult(tool, args, result, error, status=status),
+                         timestamp, (time.perf_counter()-start)*1000)
 
     def _execute(self, policy: PolicyInput, turn_id, tool, args):
         owner = policy.request.owner
@@ -105,14 +94,14 @@ class Tools:
                 return get_order(self.store.db, owner, oid)
         if tool == "refund_status":
             return aftersales.lookup(self.store, owner, oid=oid, refund=True)
-        with self.store.lock:
-            order = get_order(self.store.db, owner, oid)
         if tool == "get_logistics":
             with self.store.lock:
                 result = get_logistics(self.store.db, owner, oid)
             if not isinstance(result, dict):
-                raise Blocked("物流不可用")
+                raise FieldMissing("物流不可用")
             return result
+        with self.store.lock:
+            order = get_order(self.store.db, owner, oid)
         if tool == "calculate_refund":
             return refund_quote(order)
         if tool == "request_refund":

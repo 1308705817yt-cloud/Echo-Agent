@@ -1,5 +1,6 @@
-"""本地演示 API。后台令牌只通过终端或环境变量提供。"""
+"""零售工作台 API。桌面便捷入口仅向本机同源页面开放。"""
 import asyncio
+import threading
 import logging
 from contextlib import asynccontextmanager
 import hmac
@@ -8,25 +9,18 @@ import secrets
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Depends, Header, HTTPException
+from fastapi import FastAPI, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field, ConfigDict
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .business import Blocked
-from . import operations, learning, improvement
+from . import retail_api, alerts, operations, learning
+from .patrol_agent import Investigator
 from .aftersales import transition
 from .service import configured_service
-from .common import dump
+from .common import Blocked, dump
+from .dialogue import summary_interval
 from .runtime import Conflict
-from .continuous import INTERVAL, Simulation
-
-
-class Controls(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    budget: int = Field(default=360, ge=0, le=2000)
-    slots: int = Field(default=2, ge=0, le=8)
-    online: bool = False
 
 
 class Message(BaseModel):
@@ -53,6 +47,19 @@ class Assessment(BaseModel):
     hint: Literal["", "photos", "receipt", "carrier", "policy"] = ""
 
 
+class AlertAction(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    action: Literal["confirm", "execute", "review", "dismiss"]
+    version: int = Field(ge=1)
+    owner: str = Field(min_length=1, max_length=40)
+    note: str = Field(min_length=1, max_length=500)
+
+
+class InvestigationBudget(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    limit: int = Field(ge=0, le=120)
+
+
 class Receipt(BaseModel):
     model_config = ConfigDict(extra="forbid")
     version: int = Field(ge=0, strict=True)
@@ -62,67 +69,93 @@ def event(name, value):
     return f"event: {name}\ndata: {dump(value)}\n\n"
 
 
-def create_app(service=None, admin_token=None):
+def create_app(service=None, admin_token=None, *, local_test=False):
     service = service or configured_service()
     store = service.store
-    simulation = Simulation(store, service.model)
-    admin_token = admin_token or os.getenv("HARNESS_ADMIN_TOKEN") or secrets.token_urlsafe(20)
+    sandbox = not store.retail and os.getenv("HARNESS_SANDBOX", "1") == "1"
+    admin_token = admin_token or os.getenv("HARNESS_ADMIN_TOKEN")
+    local_test = local_test and store.retail and not admin_token
+    admin_token = admin_token or secrets.token_urlsafe(20)
+
+    agent = Investigator(service, InvestigationBudget(limit=int(os.getenv("HARNESS_PATROL_DAILY_CALLS", "0"))).limit)
+    scan_lock = threading.Lock()
+    loop = scan_needed = research_needed = None
+
+    def wake(signal=None):
+        if loop is not None:
+            loop.call_soon_threadsafe((signal or scan_needed).set)
+
+    def run_scan():
+        with scan_lock:
+            report = operations.scan(store, kb=service.tools.kb)
+        wake(research_needed)
+        return report
 
     @asynccontextmanager
     async def lifespan(app):
-        stop = asyncio.Event()
+        nonlocal loop, scan_needed, research_needed
+        scan_needed, research_needed = asyncio.Event(), asyncio.Event()
+        loop = asyncio.get_running_loop()
+        stop = False
 
-        async def patrol():
-            while not stop.is_set():
+        async def worker(signal, job):
+            while not stop:
                 try:
-                    await asyncio.to_thread(operations.scan, store)
+                    await asyncio.wait_for(signal.wait(), timeout=60)
+                except asyncio.TimeoutError:
+                    pass
+                if stop:
+                    break
+                signal.clear()
+                try:
+                    more = await asyncio.to_thread(job)
+                    if signal is research_needed and more:
+                        signal.set()
                 except Exception as exc:
                     logging.getLogger(__name__).error("巡检失败 %s", type(exc).__name__)
-                try:
-                    await asyncio.wait_for(stop.wait(), timeout=60)
-                except asyncio.TimeoutError:
-                    pass
+                if signal is scan_needed:
+                    await asyncio.sleep(.15)  # 合并突发事件，不阻塞客服请求。
 
-        async def simulate():
-            while not stop.is_set():
-                if simulation.running:
-                    try:
-                        await asyncio.to_thread(simulation.advance, True)
-                    except Blocked:
-                        pass
-                    except Exception as exc:
-                        simulation.control("pause")
-                        simulation.error = "模拟暂停，请检查服务日志"
-                        logging.getLogger(__name__).error("模拟失败 %s", type(exc).__name__)
-                try:
-                    await asyncio.wait_for(stop.wait(), timeout=INTERVAL if simulation.running else .5)
-                except asyncio.TimeoutError:
-                    pass
-
-        tasks = [asyncio.create_task(worker()) for worker in (patrol, simulate)]
+        scan_needed.set()
+        tasks = [asyncio.create_task(worker(scan_needed, run_scan)),
+                 asyncio.create_task(worker(research_needed, agent.run_one))]
         try:
             yield
         finally:
-            stop.set()
-            if simulation.running:
-                simulation.control("pause")
+            stop = True
+            scan_needed.set()
+            research_needed.set()
             await asyncio.gather(*tasks)
+            loop = None
 
     app = FastAPI(title="Echo-Agent · 售后工作台", lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
 
-    def admin(authorization: str = Header("")):
+    def local_page(request: Request):
+        return bool(local_test and request.client and request.client.host == "127.0.0.1"
+                    and request.url.hostname in {"127.0.0.1", "localhost"}
+                    and request.headers.get("sec-fetch-site") == "same-origin"
+                    and request.headers.get("origin", "") in ("", f"http://{request.url.netloc}"))
+
+    def admin(request: Request, authorization: str = Header("")):
+        if local_page(request) and request.headers.get("x-harness-local") == "1":
+            return
         if not hmac.compare_digest(authorization.encode(), f"Bearer {admin_token}".encode()):
             raise HTTPException(403, "需要后台身份")
 
     staff = [Depends(admin)]
-    customers = {owner: os.getenv("HARNESS_" + owner.upper() + "_TOKEN")
+    customers = {} if store.retail else {owner: os.getenv("HARNESS_" + owner.upper() + "_TOKEN")
                  for owner in ("alice", "bob")}
     tokens = [v for v in customers.values() if v]
     if len(tokens) != len(set(tokens)) or admin_token in tokens:
         raise ValueError("客户和审批口令必须各自独立")
 
+    if store.retail:
+        retail_api.mount(app,store,staff,wake)
+
     def customer(x_customer_token: str = Header("")):
+        if store.retail:
+            return retail_api.session(store,x_customer_token)
         if not tokens:
             return "alice"  # 仅本地演示
         for owner, token in customers.items():
@@ -130,30 +163,51 @@ def create_app(service=None, admin_token=None):
                 return owner
         raise HTTPException(401, "需要客户身份")
 
+    def for_session(owner,sid):
+        if store.retail:
+            if owner["sid"] != sid:
+                raise HTTPException(403,"客户会话不匹配")
+            return owner["owner"]
+        return owner
+
     @app.get("/")
     def index():
-        return FileResponse(Path(__file__).with_name("index.html"))
+        return FileResponse(Path(__file__).with_name("index.html"),
+                            headers={"Content-Security-Policy": "frame-ancestors 'none'"})
+
+    @app.get("/retail.js")
+    def retail_script():
+        return FileResponse(Path(__file__).with_name("retail.js"), media_type="application/javascript")
 
     @app.get("/api/runtime")
-    def runtime():
-        return {"model": "DeepSeek" if service.model is not None else
+    def runtime(request: Request):
+        return {"local_test": local_page(request),
+                "model": "DeepSeek" if service.model is not None else
                 ("仅查询与人工登记" if service.limited else "离线模拟"),
-                "version": service.version, "customer_auth": bool(tokens),
-                "autonomous": service.autonomous and not service.limited,
-                "dialogue": service.dialogue and not service.limited,
-                "ordered_retry": service.ordered_retry and not service.limited,
+                "version": service.version, "customer_auth": store.retail or bool(tokens), "retail":store.retail,
+                "routed": service.routed, "sandbox": sandbox,
+                "workflow": "two_call" if service.routed else "local",
+                "case_state": "v1" if service.routed else None,
+                "answer_format": "natural" if service.routed else "local",
+                "user_history": "session" if service.routed else "local",
+                "query_history": service.routed,
+                "summary_interval": summary_interval() if service.routed else 0,
                 "embedding": "BGE" if getattr(service.tools.kb.embed,"calibrated",False)
                 else ("概念向量" if hasattr(service.tools.kb.embed,"__name__") else "本地向量服务")}
 
     @app.post("/api/chat")
     def chat(message: Message, owner: str = Depends(customer)):
+        owner = for_session(owner,message.session_id)
         try:
-            return service.chat(owner, message.session_id, message.question, request_id=message.request_id)
+            answer = service.chat(owner, message.session_id, message.question, request_id=message.request_id)
+            wake()
+            return answer
         except Conflict as exc:
             raise HTTPException(409, str(exc)) from None
 
     @app.post("/api/stream")
     async def stream(message: Message, owner: str = Depends(customer)):
+        owner = for_session(owner,message.session_id)
         async def generate():
             queue = asyncio.Queue()
             loop = asyncio.get_running_loop()
@@ -166,6 +220,7 @@ def create_app(service=None, admin_token=None):
                     return await asyncio.to_thread(service.chat, owner, message.session_id,
                                                    message.question, notify, request_id=message.request_id)
                 finally:
+                    wake()
                     queue.put_nowait(None)
 
             yield event("step", "收到提问")
@@ -189,6 +244,7 @@ def create_app(service=None, admin_token=None):
 
     @app.get("/api/turns/{turn_id}")
     def trace(turn_id: str, session_id: str, owner: str = Depends(customer)):
+        owner = for_session(owner,session_id)
         row = store.trace(turn_id)
         if not row or row["owner"] != owner or row["sid"] != session_id:
             raise HTTPException(404)
@@ -196,25 +252,15 @@ def create_app(service=None, admin_token=None):
 
     @app.post("/api/turns/{turn_id}/feedback")
     def rate(turn_id: str, body: Feedback, owner: str = Depends(customer)):
+        owner = for_session(owner,body.session_id)
         if not store.rate(owner, body.session_id, turn_id, body.helpful):
             raise HTTPException(404)
+        wake()
         return {"saved": True}
 
-    @app.post("/api/operations/improvement/{action}", dependencies=staff)
-    def replay(action: Literal["preview", "approve", "skip"]):
-        # 每次重放从同一独立场景开始，不接收线上订单、客户或任意知识文本。
-        return improvement.run(action)
-
-    @app.get("/api/operations/continuous", dependencies=staff)
-    def continuous():
-        return simulation.snapshot()
-
-    @app.post("/api/operations/continuous/{command}", dependencies=staff)
-    def control(command: Literal["start", "pause", "step"], body: Controls):
-        try:
-            return simulation.control(command, **body.model_dump())
-        except Blocked as exc:
-            raise HTTPException(409, str(exc)) from None
+    if sandbox:
+        from .sandbox_api import sandbox_router
+        app.include_router(sandbox_router(store, service.model), dependencies=staff)
 
     @app.get("/api/operations", dependencies=staff)
     def operations_queue():
@@ -222,12 +268,54 @@ def create_app(service=None, admin_token=None):
 
     @app.post("/api/operations/scan", dependencies=staff)
     def scan():
-        return operations.scan(store)
+        return run_scan()
+
+    @app.get("/api/operations/alerts", dependencies=staff)
+    def center(offset: int = 0):
+        return dict(alerts.page(store, max(0, offset)), budget=agent.usage())
+
+    @app.post("/api/operations/investigation", dependencies=staff)
+    def configure(body: InvestigationBudget):
+        try:
+            report = agent.configure(body.limit)
+            wake(research_needed)
+            return report
+        except Blocked as exc:
+            raise HTTPException(409, str(exc)) from None
+
+    @app.post("/api/operations/alerts/{key}/retry", dependencies=staff)
+    def retry(key: int, body: Receipt):
+        try:
+            agent.retry(key, body.version)
+            wake(research_needed)
+            return {"queued": True}
+        except Blocked as exc:
+            raise HTTPException(409, str(exc)) from None
+
+    @app.post("/api/operations/alerts/{key}", dependencies=staff)
+    def handle(key: int, body: AlertAction):
+        try:
+            record = alerts.act(store, key, **body.model_dump())
+            wake()
+            return record
+        except Blocked as exc:
+            raise HTTPException(409, str(exc)) from None
+
+    @app.post("/api/tickets/{ticket}/reply", dependencies=staff)
+    def reply(ticket: str, body: Review):
+        try:
+            result = operations.reply(store, ticket, body.note)
+            wake()
+            return result
+        except Blocked as exc:
+            raise HTTPException(409, str(exc)) from None
 
     @app.post("/api/tickets/{ticket}/claim", dependencies=staff)
     def claim(ticket: str):
         try:
-            return operations.claim(store, ticket)
+            result = operations.claim(store, ticket)
+            wake()
+            return result
         except Blocked as exc:
             raise HTTPException(409, str(exc)) from None
 
@@ -256,7 +344,9 @@ def create_app(service=None, admin_token=None):
     @app.post("/api/refunds/{order_id}/{action}", dependencies=staff)
     def receipt(order_id: str, action: Literal["settle", "fail", "retry"], body: Receipt):
         try:
-            return transition(store, order_id, action, body.version)
+            result = transition(store, order_id, action, body.version)
+            wake()
+            return result
         except Blocked as exc:
             raise HTTPException(409, str(exc)) from None
 
@@ -271,7 +361,9 @@ def create_app(service=None, admin_token=None):
     @app.post("/api/tickets/{ticket}/{decision}", dependencies=staff)
     def resolve(ticket: str, decision: Literal["approve", "reject", "close"], body: Review | None = None):
         try:
-            return service.tools.resolve(ticket, decision, body.note if body else "")
+            result = service.tools.resolve(ticket, decision, body.note if body else "")
+            wake()
+            return result
         except Blocked as exc:
             raise HTTPException(409, str(exc)) from None
 

@@ -1,4 +1,5 @@
 """跨进程恢复、权限、故障注入、预算与模拟干预。"""
+from tests.replay import setUpModule, tearDownModule
 import json
 import os
 from pathlib import Path
@@ -11,10 +12,10 @@ from fakeredis import FakeRedis
 
 from harness import aftersales
 from harness.api import create_app
-from harness.business import Turn
+from harness.state import Turn
 from harness.continuous import Simulation
 from harness.model import DeepSeek
-from harness.orders import Blocked
+from harness.common import Blocked
 from harness.runtime import Conflict, Run, usage
 from harness.service import Service
 from harness.store import Store
@@ -120,11 +121,10 @@ class RuntimeTests(unittest.TestCase):
 
     def test_degraded_checkpoint_also_invalidates_quote(self):
         self.ask("申请退款10090", "quote")
-        self.svc.model = Mock()
-        self.svc.model.classify.side_effect = TimeoutError
+        self.svc = Service(self.db, limited=True)
         with self.assertRaises(ConnectionError):
             self.ask("查订单10090", "failed", Mock(side_effect=ConnectionError))
-        self.svc.model = None
+        self.svc = Service(self.db)
         self.assertEqual(self.ask("确认退款10090", "after")["outcome"], "confirm")
         self.assertFalse(self.db.refunds())
 
@@ -142,7 +142,11 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotIn("iPhone", api.post("/api/chat", json=body).json()["answer"])
         self.assertEqual(api.get("/api/turns/"+result["id"]+"?session_id=s").status_code, 404)
         self.assertEqual(api.get("/api/refunds").status_code, 403)
-        self.assertFalse(any("csds" in route.path or "olist" in route.path for route in api.app.routes))
+        paths = api.get("/openapi.json").json()["paths"]
+        self.assertIn("/api/operations", paths)
+        self.assertFalse(any("csds" in path or "olist" in path for path in paths))
+        for source in ("csds", "olist"):
+            self.assertEqual(api.get("/api/operations/" + source).status_code, 404)
 
     def test_tool_and_token_limits(self):
         t = Turn("alice", "s", "查订单10090", {}, "v4", order_id="10090")
@@ -155,7 +159,7 @@ class RuntimeTests(unittest.TestCase):
         with patch.dict(os.environ, HARNESS_MAX_STEPS="1"):
             self.assertEqual(self.ask("申请退款10089", "big")["outcome"], "blocked")
         client = Mock()
-        self.svc.model = DeepSeek(client)
+        self.svc = Service(self.db, DeepSeek(client))
         with patch.dict(os.environ, HARNESS_TOKEN_BUDGET="40"):
             self.assertTrue(self.ask("查订单10090", "budget")["degraded"])
             client.chat.completions.create.assert_not_called()

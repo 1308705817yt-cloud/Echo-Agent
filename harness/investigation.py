@@ -5,7 +5,7 @@ from collections import defaultdict
 from .state import ExecutionState, ModelContext, Trace
 from .runtime import token_limit
 
-from .orders import Blocked
+from .common import Blocked
 from .value import calibrate, candidate, rank, score
 
 DIMENSIONS = {"carrier":"承运商", "hub":"仓库", "region":"地区", "product":"商品", "channel":"渠道"}

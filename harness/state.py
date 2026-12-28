@@ -6,6 +6,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .common import ToolStatus
+
 
 @dataclass(frozen=True, slots=True)
 class RequestContext:
@@ -21,23 +23,15 @@ ReadTopic = Literal["方案比较", "订单", "实付", "物流", "退款进度"
                     "配对", "保修", "防水", "降噪", "材质", "容量", "其他"]
 
 
-class SemanticRecord(BaseModel):
+class Understanding(BaseModel):
+    """离线分类结果。数组字段在构造和断点恢复时统一为不可变元组。"""
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
-    @field_validator("topics", "fields", "segments", "excluded", mode="before", check_fields=False)
+    @field_validator("topics", "fields", "excluded", mode="before")
     @classmethod
     def freeze_arrays(cls, value):
         return tuple(value) if isinstance(value, list) else value
 
-
-class Segment(SemanticRecord):
-    part: int = Field(ge=0, le=11)
-    role: Literal["请求", "背景", "否定", "条件"]
-    topics: tuple[ReadTopic, ...] = Field(max_length=6)
-
-
-class Understanding(SemanticRecord):
-    """分类只接收受限枚举，不接收订单号、金额、改写指令或自由回答。"""
     confidence: float = Field(ge=0, le=1)
     emotion: Literal["angry", "anxious", "normal"]
     urgent: bool
@@ -45,12 +39,8 @@ class Understanding(SemanticRecord):
                     "chat", "unknown", "exchange", "refund_status", "ticket_status", "options", "too_many"]
     topics: tuple[ReadTopic, ...] = Field(max_length=6)
     fields: tuple[Literal["单号", "承运商", "预计送达"], ...] = Field(default_factory=tuple, max_length=3)
-    segments: tuple[Segment, ...] = Field(default_factory=tuple, max_length=12)
     reference: Literal["本句指定", "最近一笔", "前一笔", "最早一笔", "不涉及", "不明"]
     excluded: tuple[Literal["退款", "人工", "投诉", ReadTopic], ...] = Field(max_length=9)
-
-
-ReadGuard = Literal["", "reference", "refund", "contact", "ticket", "uncertain", "segments"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,10 +51,9 @@ class ExecutionPlan:
     read_topics: tuple[str, ...] | None = None
     gaps: tuple[str, ...] = ()
     fields: tuple[str, ...] = ()
-    strategy: Literal["fixed", "autonomous", "dialogue", ""] = ""
+    strategy: Literal["fixed", "routed", ""] = ""
     refund_part: str = ""
     decline_handoff: bool = False
-    read_guard: ReadGuard = ""
 
     def __post_init__(self):
         # 断点中的数组和旧版字段开关在边界归一化，计划内不保留可变容器。
@@ -74,10 +63,6 @@ class ExecutionPlan:
                 value = [k for k, enabled in value.items() if enabled]
             if value is not None and not isinstance(value, tuple):
                 object.__setattr__(self, name, tuple(value))
-
-    @property
-    def fixed(self):
-        return self.strategy == "fixed"
 
 
 @dataclass(slots=True)
@@ -92,12 +77,33 @@ class ExecutionState:
     degraded: bool = False
     learn: bool = True
     assisted: bool = False
-    replans: int = 0
-    feedback: str = ""
     bound_question: str = ""
     model_calls: int = 0
-    inquiries: list[dict] = field(default_factory=list)
-    pinned: list[str] = field(default_factory=list)
+    # 任务、补查更正和待归档摘要跟随图断点，不从日志恢复。
+    branch: str = ""
+    retail: bool = False
+    allow_proposal: bool = False
+    retail_request: dict = field(default_factory=dict)
+    retail_quote: dict = field(default_factory=dict)
+    translate_policy: bool = False
+    scope: dict = field(default_factory=dict)
+    targets: list[str] = field(default_factory=list)
+    selection: dict = field(default_factory=dict)
+    check_refund: bool = False
+    tasks: list[dict] = field(default_factory=list)
+    excluded_ids: list[str] = field(default_factory=list)
+    unavailable_tools: list[str] = field(default_factory=list)
+    rounds: int = 0
+    expanded_title: bool = False
+    supplement: dict = field(default_factory=dict)
+    partial: str = ""
+    next_summary: dict = field(default_factory=dict)
+    corrections: list[dict] = field(default_factory=list)
+    checks: list[dict] = field(default_factory=list)
+
+    @property
+    def lookup_tasks(self):
+        return [*self.tasks, self.supplement] if self.supplement else self.tasks
 
 
 @dataclass(slots=True)
@@ -118,7 +124,8 @@ class BusinessState:
         self.authorized_order = oid
         self.memory["order_id"] = oid
         previous = self.memory.get("recent_orders", [])
-        self.memory["recent_orders"] = [oid, *(x for x in previous if x != oid)][:4]
+        # 仅保留查验过的编号，后续跨轮指代仍须按当前身份重新查库。
+        self.memory["recent_orders"] = [oid, *(x for x in previous if x != oid)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +134,17 @@ class ToolResult:
     arguments: dict
     value: object = None
     error: str = ""
+    queried_at: str = ""
+    status: ToolStatus = ToolStatus.SUCCESS
+
+    def __post_init__(self):
+        # 旧断点只有错误文案，无法据此确认整单失权。后续读取仍逐次检查归属。
+        status = ToolStatus(self.status)
+        if self.error and status == ToolStatus.SUCCESS:
+            status = ToolStatus.BLOCKED
+        if not self.error and status != ToolStatus.SUCCESS:
+            raise ValueError("失败的工具结果缺少错误说明")
+        object.__setattr__(self, "status", status)
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,7 +161,6 @@ class VerifiedFact:
 class Evidence:
     facts: list[VerifiedFact] = field(default_factory=list)
     read_order: str = ""
-    legacy_read_reply: str = ""
     calls: list[ToolResult] = field(default_factory=list)
     observations: list[dict] = field(default_factory=list)
     coverage: list[dict] = field(default_factory=list)
@@ -191,9 +208,9 @@ class ResponseInput:
     reason: str
     emotion: str
     priority: str
+    partial: str
     read_order: str
     facts: tuple[VerifiedFact, ...]
-    legacy_read_reply: str
     order: dict | None
     logistics: dict | None
 
@@ -236,14 +253,6 @@ class ModelContext:
         return cls(lambda: execution.token_limit - execution.charged_tokens, charge, trace.record)
 
 
-@dataclass(frozen=True, slots=True)
-class ClassificationInput:
-    question: str
-    history: tuple[dict, ...]
-    pending_quote: bool
-    context: ModelContext
-
-
 @dataclass(slots=True, init=False)
 class Turn:
     request: RequestContext
@@ -274,8 +283,7 @@ class Turn:
             plan=self.plan, question=self.question, query=self.query, degraded=self.execution.degraded,
             authorized_order=b.authorized_order, review_cents=b.review_cents, ticket=b.ticket,
             appended=b.appended, reason=b.reason, emotion=b.emotion, priority=b.priority,
-            read_order=evidence.read_order, facts=tuple(deepcopy(evidence.facts)),
-            legacy_read_reply=evidence.legacy_read_reply,
+            partial=self.execution.partial, read_order=evidence.read_order, facts=tuple(deepcopy(evidence.facts)),
             order=deepcopy(evidence.latest("get_order")) if refund else None,
             logistics=deepcopy(evidence.latest("get_logistics")) if refund else None)
 
@@ -305,23 +313,6 @@ class Turn:
     @property
     def done(self):
         return self.result is not None
-
-    @property
-    def pending(self):
-        return self.business.pending
-
-    @pending.setter
-    def pending(self, value):
-        self.business.pending = value
-
-    # 旧调用方直接构造 Turn 时保留报价参数，实际状态仅存在 BusinessState。
-    @property
-    def review_cents(self):
-        return self.business.review_cents
-
-    @review_cents.setter
-    def review_cents(self, value):
-        self.business.review_cents = value
 
     def degrade(self):
         self.execution.degraded = True

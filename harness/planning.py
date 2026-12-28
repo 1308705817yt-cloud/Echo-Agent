@@ -30,9 +30,6 @@ LOGISTICS = re.compile(r"包裹|快递到|催件|没动静|物流(?!编?号|单�
 PRICE = re.compile(r"实付|价格|多少钱|多少块|多钱|(?:花|付|扣).{0,6}多少")
 ORDER = re.compile(PRICE.pattern+r"|买的?.{0,2}(?:啥|什么)|(?:什么|啥)(?:商品|东西)")
 STATUS = re.compile(r"退款进度|退款了吗|退款状态|审核结果|退到哪|退了吗|退款到哪|退款记录|钱.{0,4}到哪|申请到哪|申请有结论")
-TITLES = {"get_order": "商品与实付", "get_logistics": "物流", "refund_status": "退款进度",
-          "search_policy": "政策或商品资料"}
-
 # 断句只在有独立语义的连接处进行，不把“还有多久”中的“还有”当作分隔符。
 BOUNDARY = re.compile(
     r"[，,；;？?。！!、\n]+|顺便|另外|以及|再帮我|还想问|(?:还有|和|并且)(?=会员|积分|优惠券|支持|能否|可以|能不能|有没有|是否)|还想(?:知道|了解|问)|再(?:问|说)(?:一下|下)|"
@@ -44,18 +41,8 @@ FRAME = re.compile(
     r"(?:那|刚才|刚刚|不好意思|抱歉|我|上一?[次轮单句]|订单号?)*(?:问|说|填|搞|弄|打|输|看)错了?[啊呀]?")
 
 
-def semantic_topics(question, choice):
-    """将通过校验的分句映射到只读任务，不允许模型扩充业务参数。"""
-    parts = segments_for(question)
-    indices = {s.part for s in choice.segments}
-    if len(indices) != len(choice.segments) or any(i >= len(parts) for i in indices):
-        raise ValueError("无效的分句编号")
+def semantic_topics(choice):
     topics = list(choice.topics)
-    for segment in choice.segments:
-        if segment.role == "请求":
-            topics.extend(segment.topics)
-            if not segment.topics and choice.intent in ("order", "logistics", "faq", "exchange", "refund_status"):
-                topics.append("其他")
     if choice.fields:
         topics.append("物流")
     return tuple(dict.fromkeys(x for x in topics if x not in choice.excluded))
@@ -95,19 +82,6 @@ def required_tool(q):
     if ORDER.search(q):
         return "get_order"
     return ""
-
-
-def suggested(q):
-    # 仅提到编号不能证明用户想问商品或实付。无法识别的子问必须另找依据。
-    return required_tool(q) or ("get_order" if re.search(r"查(?:询)?(?:一下|下)?订单|订单状态|订单详情", q)
-                                else "search_policy")
-
-
-def label(q, tool):
-    topics = policy_topics(q)
-    if tool == "search_policy":
-        return "、".join(topics) or (SPEC.search(q)[0] if SPEC.search(q) else TITLES[tool])
-    return TITLES[tool]
 
 
 def clauses(text):
@@ -157,42 +131,3 @@ def segments_for(question):
 
 def requested_proof(q):
     return set(re.findall("照片|凭证|截图|视频|收据", q))
-
-
-def plan_readonly(question):
-    def kinds(parts):
-        result = set()
-        for q in parts:
-            tool = required_tool(q)
-            if tool:
-                qualifiers = tuple(re.findall(r"纸质|专票|普票|专用发票|普通发票|红字|无线充|快充|防水|降噪", q))
-                result.update((tool, topic, qualifiers) for topic in (policy_topics(q) or [""]))
-        return result
-    parts = bind_context(clauses(question))
-    if len(parts) <= 1:
-        return []
-    if len(parts) > 6:
-        return parts
-    # “问了什么”相同不代表必须重复读同一订单。物流和金额保留不同证据。
-    result, seen = [], set()
-    for part in parts:
-        tool = required_tool(part)
-        if (not tool and any(required_tool(other)=="get_order" for other in parts)
-                and re.fullmatch(r"(?:帮我|麻烦|请|查|看|核对|瞧|捋|一下|下|订单号?|\s)*\d{5}", part)):
-            continue
-        if tool in ("get_order", "get_logistics", "refund_status"):
-            if tool in seen:
-                continue
-            seen.add(tool)
-        result.append(part)
-    if len(result) <= 1:
-        return []
-    # 含编号的未知子问不能与政策问题合并，否则另一项检索成功会掩盖未知项。
-    if any(not required_tool(q) and re.search(r"\d{5}", q) for q in result):
-        return result
-    if len(kinds(result)) < 2:
-        # 同一知识主题的分句通常在补充限定条件，组合检索以免漏掉限制。
-        if len(set(map(suggested, result))) == 1 and not any(
-                SPEC.search(p) and not policy_topics(p) for p in result):
-            return []
-    return result

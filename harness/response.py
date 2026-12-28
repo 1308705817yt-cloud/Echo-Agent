@@ -35,8 +35,7 @@ def fact(plan, query, item):
             line += f"已签收 {values['signed']} 天。" if "signed" in values else "暂无有效签收天数。"
         return line
     if topic == "实付":
-        product = f"{order['商品']}，{order['状态']}，" if plan.fixed else ""
-        return product + f"实付 {order['价格']:g} 元。"
+        return f"{order['商品']}，{order['状态']}，实付 {order['价格']:g} 元。"
     if topic == "物流":
         data = values["get_logistics"]
         line = "最新物流为" + data["最新物流"] + "。"
@@ -47,7 +46,7 @@ def fact(plan, query, item):
                 line += f"暂无{key}，无法确认。"
         if "urge" in plan.fields:
             line += "暂未提交催件，请联系人工跟进。"
-        if plan.strategy != "dialogue" and re.search("离我|多远|距离|公里", query):
+        if re.search("离我|多远|距离|公里", query):
             line += "物流记录没有实时距离，无法估算剩余公里数。"
         return line
     if topic in ("退款进度", "工单进度"):
@@ -120,16 +119,6 @@ def detail(decision, business):
         return data["text"]
     if kind in MESSAGES:
         return MESSAGES[kind]
-    if kind == "deferred":
-        if business.plan.read_guard == "refund":
-            return "本轮没有发起退款。若要办理，请单独发送「申请退款 订单号」。"
-        if business.plan.read_guard == "ticket":
-            return "尚未核实工单进度，请提供要查询的工单编号。"
-        if business.plan.read_guard == "contact":
-            return "尚未登记工单。请说明要跟进的订单编号，或单独发送「转人工」。"
-        if business.plan.read_guard == "reference":
-            return MESSAGES["clarify"]
-        return "已按通用政策核对可识别的问题。请分开说明其余诉求，本轮未办理业务。"
     if kind == "reads":
         return ""
     if kind == "stop":
@@ -171,22 +160,16 @@ def detail(decision, business):
 
 
 def respond(t: ResponseInput, decision: Decision) -> str:
-    lines = []
+    lines = [t.partial] if t.partial else []
+    if decision.kind == "checked":
+        return "\n".join([*lines, decision.data["text"]])
     if t.degraded:
         lines.append("当前仅支持查询和人工登记，已暂停业务变更。")
     if (t.plan.intent in ("order", "logistics", "faq", "exchange", "refund_status", "no_refund")
             and decision.kind not in ("no_refund", "generated") and DENIAL.search(t.question)):
         lines.append("本轮没有发起退款。")
     if t.facts:
-        facts = t.facts
-        if decision.kind == "generated":
-            # 受保护的完整记录只在本地呈现，其他事实已由模型组织。
-            facts = tuple(f for f in facts if f.values and (f.topic in ("退款进度", "工单进度") or
-                          (f.topic == "物流" and "tracking" in t.plan.fields)))
-        if facts:
-            lines.append(render_reads(t.plan, t.query, t.read_order, facts))
-    elif t.legacy_read_reply:
-        lines.append(t.legacy_read_reply)
+        lines.append(render_reads(t.plan, t.query, t.read_order, t.facts))
     if t.plan.intent == "refund":
         order = t.order
         logistics = t.logistics

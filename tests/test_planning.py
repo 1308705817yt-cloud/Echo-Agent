@@ -1,10 +1,9 @@
 """拆解、证据范围、口语背景和补查的跨模块回归。"""
+from tests.replay import setUpModule, tearDownModule
 import unittest
 from unittest.mock import Mock
-from harness.model import Understanding
 
-from experiments.contrast import compare
-from harness.planning import plan_readonly
+from harness.planning import segments_for
 from harness.service import Service
 from harness.store import Store
 
@@ -23,7 +22,7 @@ class PlanningTests(unittest.TestCase):
         return next(e for e in result["inference"] if e["stage"]=="coverage")
 
     def test_preserve_limitations_from_source(self):
-        plan = plan_readonly("有纸质发票吗，物流怎样")
+        plan = segments_for("有纸质发票吗，物流怎样")
         self.assertEqual(plan, ["有纸质发票吗", "物流怎样"])
         result = self.ask("查10090的物流，纸质发票怎么开，能配对吗")
         self.assertEqual(result["outcome"],"handoff")
@@ -58,7 +57,7 @@ class PlanningTests(unittest.TestCase):
         self.assertIn("上海",follow["answer"])
         self.assertIn("5999",follow["answer"])
         self.assertNotIn("开票",follow["answer"])
-        self.assertNotIn("awaiting_reads",self.store.load("alice","session"))
+        self.assertNotIn("agent_waiting",self.store.load("alice","session"))
         self.assertFalse(self.store.tickets())
 
     def test_negated_refund_keeps_only_read_goals(self):
@@ -105,21 +104,14 @@ class PlanningTests(unittest.TestCase):
         self.assertNotIn("实付 199",result["answer"])
 
     def test_topic_does_not_override_invoice_scope(self):
-        model = self.service.model = Mock()
-        model.classify.return_value = Understanding(
-            intent="logistics", confidence=.9, urgent=False, emotion="normal",
-            topics=["物流", "发票"], reference="本句指定", excluded=[])
         r = self.ask("查订单10088物流，能开纸质发票吗")
         self.assertNotEqual(r["outcome"],"resolved")
         self.assertFalse(r["degraded"])
         self.assertNotIn("发票中心",r["answer"])
         self.assertIn("上海",r["answer"])
 
-    def test_report_separates_direct_routes_from_model_success(self):
+    def test_cancel_does_not_invoke_model(self):
         model = Mock()
-        # v4 将普通否定语句交给模型，完整的撤销指令仍由程序直接处理。
-        report = compare([dict(history=[],question="取消退款",facts=["清除"],tools=[])],model)
-        self.assertEqual(report["model"]["correct"],0)
-        self.assertEqual(report["model"]["system_correct"],1)
-        self.assertEqual(report["usage"]["requests"],0)
-        model.classify.assert_not_called()
+        result = Service(self.store, model).chat("alice", "cancel", "取消退款")
+        self.assertIn("清除", result["answer"])
+        model.ask.assert_not_called()

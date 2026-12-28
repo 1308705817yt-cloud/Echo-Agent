@@ -3,6 +3,8 @@ from dataclasses import dataclass
 import time
 
 from .common import dump
+from .dialogue import remember_queries
+from .policy import protected_intent
 from .privacy import redact
 from .topics import classify_topic
 
@@ -37,14 +39,21 @@ def archive_record(t, ms):
     memory = b.memory.copy()
     if b.authorized_order or t.intent in ("cancel", "no_refund", "security"):
         memory.pop("awaiting", None)
-        memory.pop("compare_next", None)
         if not (t.result.outcome == "clarify" and t.plan.read_topics):
-            for key in ("awaiting_reads", "awaiting_topics", "agent_waiting", "agent_fields"):
+            for key in ("agent_waiting", "agent_fields"):
                 memory.pop(key, None)
-    memory.pop("product_context", None)
-    entry = dict(user=redact(t.question), assistant=redact(t.result.answer),
-                 tools=[c.tool for c in t.evidence.calls])
-    memory["history"] = [*memory.get("history", [])[-3:], entry]
+    # 只清理历史会话中不再读写的键。
+    for key in ("product_context", "compare_next", "awaiting_reads", "awaiting_topics"):
+        memory.pop(key, None)
+    # 会话窗口只存用户消息，工具证据按权限单独保存。
+    history = memory.get("history", [])
+    if len(history) >= 4:
+        memory["earlier_users"] = [*memory.get("earlier_users", []),
+                                   *(x["user"] for x in history[:-3])]
+    raw = t.request.question
+    entry = dict(user="[已隐藏]" if protected_intent(raw) else redact(raw))
+    memory["history"] = [{"user": row["user"]} for row in history[-3:]] + [entry]
+    remember_queries(t, memory)
     return TurnRecord(
         id=t.id, owner=t.request.owner, sid=t.request.sid, updated=time.time(), session=dump(memory),
         intent=t.intent, emotion=b.emotion, priority=b.priority, outcome=t.result.outcome,
@@ -63,6 +72,11 @@ def finalize(store, run, t, ms):
                   sources=list(t.result.sources), intent=t.intent, outcome=t.result.outcome,
                   ticket=record.ticket, priority=record.priority, emotion=record.emotion,
                   inference=t.trace.events, degraded=record.degraded, latency_ms=ms, route=t.execution.route)
+    if store.retail:
+        # 聊天只能创建提案。确认与实际执行回执归独立的办理接口。
+        result["transaction_status"] = "awaiting_confirmation" if t.execution.retail_quote else "not_submitted"
+    if t.execution.retail_quote:
+        result["proposal"] = t.execution.retail_quote
     with store.transaction() as db:
         store.save(db, record)
         run.checkpoint(db, t, result)

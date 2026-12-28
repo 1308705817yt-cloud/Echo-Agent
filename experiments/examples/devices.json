@@ -1,0 +1,7 @@
+{
+  "file": "devices.csv",
+  "kind": "records",
+  "owner": "group",
+  "title": "asset",
+  "fields": {"型号": "model", "保养周期": "period"}
+}

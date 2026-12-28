@@ -1,32 +1,20 @@
-"""只在首次建库时填充演示订单。后续查询和审批使用数据库当前值。"""
+"""公共订单投影与归属校验，旧样本仅在归档回归中显式加载。"""
 import json
+from pathlib import Path
 
-from .common import Blocked, dump
+from .common import AccessDenied, dump
+from .common import Blocked as Blocked  # 保留已有调用方的异常导入路径
 
 STATUSES = {"processing": "退款处理中", "settled": "模拟退款已到账", "failed": "退款失败，等待人工重试"}
-SEED = [
-    ("10088", "alice", "iPhone 17", 599_900, "运输中", None),
-    ("10089", "alice", "iPad", 399_900, "已签收", 3),
-    ("10090", "alice", "蓝牙耳机", 19_900, "未发货", None),
-    ("10091", "bob", "旅行包", 9_900, "未发货", None),
-    ("10092", "alice", "键盘", 50_000, "已签收", 7),
-    ("10093", "alice", "茶杯", 3_900, "已签收", 10),
-]
-SHIPMENTS = {
-    "10088": {"快递公司": "顺丰速运", "快递单号": "SF10088001",
-              "最新物流": "已到达上海分拨中心", "物流状态": "运输中"},
-    "10089": {"快递公司": "京东物流", "快递单号": "JD10089001",
-              "最新物流": "包裹已签收", "物流状态": "已签收"},
-}
-
-
-def migrate(db):
+def migrate(db, fixture=None):
     db.execute("""CREATE TABLE IF NOT EXISTS orders(
         id TEXT PRIMARY KEY, owner TEXT NOT NULL, product TEXT NOT NULL,
         cents INTEGER NOT NULL CHECK(cents>0), status TEXT NOT NULL, days INTEGER,
         shipment TEXT NOT NULL)""")
-    db.executemany("INSERT OR IGNORE INTO orders VALUES(?,?,?,?,?,?,?)",
-                   [(*row, dump(SHIPMENTS.get(row[0], {}))) for row in SEED])
+    if fixture:
+        rows = json.loads((Path(fixture)/"orders.json").read_text(encoding="utf-8"))
+        db.executemany("INSERT OR IGNORE INTO orders VALUES(?,?,?,?,?,?,?)",
+                       [(*row[:-1], dump(row[-1])) for row in rows])
     columns = {row["name"] for row in db.execute("PRAGMA table_info(refunds)")}
     if "status" not in columns:
         db.execute("ALTER TABLE refunds ADD COLUMN status TEXT NOT NULL DEFAULT 'processing'")
@@ -42,16 +30,33 @@ def migrate(db):
         turn_id TEXT PRIMARY KEY, detail TEXT NOT NULL)""")
 
 
+def visible_orders(db, owner, ids):
+    """一次复核一批历史订单，分批限制 SQLite 绑定参数数量。"""
+    ids = list(ids)
+    found = set()
+    for start in range(0, len(ids), 500):
+        batch = ids[start:start+500]
+        marks = ",".join("?" for _ in batch)
+        rows = db.execute(f"SELECT id FROM orders WHERE owner=? AND id IN ({marks})", (owner, *batch))
+        found.update(row["id"] for row in rows)
+    return found
+
+
+def require_order(db, owner, order_id):
+    if not visible_orders(db, owner, [order_id]):
+        raise AccessDenied("订单不可访问")
+
+
 def get_order(db, owner, order_id):
-    row = db.execute("SELECT * FROM orders WHERE id=? AND owner=?", (order_id, owner)).fetchone()
+    row = db.execute("""SELECT o.product, o.cents, o.status, o.days, r.status AS payment
+        FROM orders o LEFT JOIN refunds r ON r.order_id=o.id AND r.owner=o.owner
+        WHERE o.id=? AND o.owner=?""", (order_id, owner)).fetchone()
     if not row:
-        raise Blocked("订单不可访问")
+        raise AccessDenied("订单不可访问")
     data = {"商品": row["product"], "价格": row["cents"] / 100,
             "实付分": row["cents"], "状态": row["status"], "签收天数": row["days"]}
-    payment = db.execute("SELECT status FROM refunds WHERE order_id=? AND owner=?",
-                         (order_id, owner)).fetchone()
-    if payment:
-        data["退款状态"] = STATUSES[payment["status"]]
+    if row["payment"] is not None:
+        data["退款状态"] = STATUSES[row["payment"]]
     return data
 
 
@@ -59,5 +64,5 @@ def get_logistics(db, owner, order_id):
     row = db.execute("SELECT shipment,status FROM orders WHERE id=? AND owner=?",
                      (order_id, owner)).fetchone()
     if not row:
-        raise Blocked("订单不可访问")
+        raise AccessDenied("订单不可访问")
     return json.loads(row["shipment"]) or {"最新物流": row["status"]}

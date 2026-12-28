@@ -5,7 +5,7 @@ import time
 from dataclasses import asdict
 from hashlib import sha256
 
-from .checkpoint import Checkpoint, restore_legacy
+from .checkpoint import Checkpoint, restore_completed
 from .state import Trace
 from .common import Blocked, dump, uid
 
@@ -38,15 +38,19 @@ def token_limit():
     return limit("HARNESS_TOKEN_BUDGET", 32768)
 
 
+def request_size(messages, options):
+    return len(dump([messages, options]).encode()) + 96
+
+
 def model_budget(messages, options, execution=None, *, remaining=None):
     """发送前按 UTF-8 字节保守预留，返回后按提供商上报结算。"""
     if remaining is None:
         remaining = execution.token_limit - execution.charged_tokens if execution else token_limit()
-    estimate = len(dump([messages, options]).encode()) + 96
+    estimate = request_size(messages, options)
     remaining -= estimate
     if remaining < 128:
         raise Blocked("本轮模型预算不足")
-    options["max_tokens"] = min(remaining, 1024, options.get("max_tokens", 1024))
+    options["max_tokens"] = min(remaining, 2048, options.get("max_tokens", 1024))
     return estimate + options["max_tokens"]
 
 
@@ -71,7 +75,7 @@ class Run:
         self.key = turn.request.owner, turn.request.sid, request_id
         self.digest = sha256(dump([mode, turn.request.version, turn.request.question]).encode()).hexdigest()
         self.lease = uid()
-        turn.execution.max_steps = limit("HARNESS_MAX_STEPS", 10)
+        turn.execution.max_steps = limit("HARNESS_MAX_STEPS", 24 if mode.endswith(":tasks") else 10)
         turn.execution.tool_limit = limit("HARNESS_MAX_TOOLS", 16)
         turn.execution.token_limit = token_limit()
         self.current = "start"
@@ -94,13 +98,18 @@ class Run:
                     raise Conflict("断点已过期或会话已推进，请重新确认业务状态")
                 t.id = row["turn_id"]
                 if row["snapshot"]:
-                    state = json.loads(row["snapshot"])
-                    if "schema" in state:
-                        Checkpoint(**state).restore(t)
-                        audit = db.execute("SELECT * FROM run_traces WHERE turn_id=?", (t.id,)).fetchone()
-                        t.trace = restore_trace(audit)
-                    else:
-                        restore_legacy(t, state)
+                    try:
+                        state = json.loads(row["snapshot"])
+                        if not isinstance(state, dict):
+                            raise ValueError("无效断点")
+                        if "schema" in state:
+                            Checkpoint(**state).restore(t)
+                            audit = db.execute("SELECT * FROM run_traces WHERE turn_id=?", (t.id,)).fetchone()
+                            t.trace = restore_trace(audit)
+                        else:
+                            restore_completed(t, state)
+                    except (ValueError, TypeError, KeyError) as exc:
+                        raise Conflict("断点已失效，请先核对业务状态") from exc
                 self.attempt = row["attempts"] + 1
                 t.trace.record(dict(stage="resume", attempt=self.attempt, completed=list(t.execution.route)))
                 db.execute("""UPDATE runs SET status='running',lease=?,updated=?,attempts=?

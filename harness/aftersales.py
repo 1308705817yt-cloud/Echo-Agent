@@ -1,7 +1,7 @@
 """退款状态只能由确认、审批和受保护的模拟支付回执推进。"""
 import time
 
-from .orders import get_order, STATUSES
+from .orders import get_order, require_order, STATUSES
 from .policy import amount_allowed
 from .privacy import redact
 from .common import Blocked
@@ -64,8 +64,12 @@ def decide(store, ticket, decision, note=""):
                             ticket, approved=True)
             if not result["created"]:
                 raise Blocked("该订单已有退款记录")
-        repo.claim(ticket, time.time(), ticket_task(row).deadline)
-        summary.update(result=decision, follow_up=False, note=redact(note.strip())[:160])
+        now = time.time()
+        repo.claim(ticket, now, ticket_task(row).deadline)
+        text = redact(note.strip())[:160]
+        if text:
+            repo.reply(ticket, now, text)
+        summary.update(result=decision, follow_up=False, note=text or summary.get("note", ""))
         finish(repo, ticket, decision, summary)
         return summary
 
@@ -90,24 +94,41 @@ def transition(store, oid, action, version):
 def lookup(store, owner, *, oid="", ticket="", refund=False):
     """只按已认证的客户检索，工单和退款均不会因为查询而新增。"""
     with store.lock:
-        db = store.db
         if oid:
-            get_order(db, owner, oid)
-        repo = AfterSalesRepository(db)
-        case = repo.customer_case(owner, ticket=ticket, oid=oid, category="refund" if refund else "")
-        result = {}
-        if case:
-            body = repo.summary(case)
-            result = {"ticket": case["id"], "decision": DECISIONS[case["status"]],
-                      "note": body.get("note", ""), "order_id": case["order_id"]}
-            if case["status"] == "open" and repo.claimed(case["id"]):
-                result["decision"] = "人工客服已接手，正在核实"
-        if not refund and (not case or case["status"] != "approve"):
-            return result
-        order_id = oid if refund else case["order_id"]
-        row = repo.refund(order_id, owner=owner)
-        if row:
-            result.update(order_id=order_id, payment=STATUSES[row["status"]], cents=row["cents"])
-            if not case or case["id"] != row["source"]:
-                result = {k: result[k] for k in ("order_id", "payment", "cents")}
+            require_order(store.db, owner, oid)
+        repo = AfterSalesRepository(store.db)
+        result, case = _case_status(repo, owner, oid, ticket, refund)
+        if refund or (case and case["status"] == "approve"):
+            _add_payment(repo, owner, oid if refund else case["order_id"], case, result)
         return result
+
+
+def order_status(store, owner, oid):
+    """在同一把锁内验一次归属，分别读取审核、付款和普通工单进度。"""
+    with store.lock:
+        require_order(store.db, owner, oid)
+        repo = AfterSalesRepository(store.db)
+        refund, case = _case_status(repo, owner, oid, "", True)
+        _add_payment(repo, owner, oid, case, refund)
+        ticket, _ = _case_status(repo, owner, oid, "", False)
+        return refund, ticket
+
+
+def _case_status(repo, owner, oid, ticket, refund):
+    case = repo.customer_case(owner, ticket=ticket, oid=oid, category="refund" if refund else "")
+    result = {}
+    if case:
+        body = repo.summary(case)
+        result = {"ticket": case["id"], "decision": DECISIONS[case["status"]],
+                  "note": body.get("note", ""), "order_id": case["order_id"]}
+        if case["status"] == "open" and repo.claimed(case["id"]):
+            result["decision"] = "人工客服已接手，正在核实"
+    return result, case
+
+
+def _add_payment(repo, owner, order_id, case, result):
+    row = repo.refund(order_id, owner=owner)
+    if row:
+        if not case or case["id"] != row["source"]:
+            result.clear()
+        result.update(order_id=order_id, payment=STATUSES[row["status"]], cents=row["cents"])

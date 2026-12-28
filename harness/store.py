@@ -1,6 +1,7 @@
 """会话、用户、工单和审计。只在写入阶段持有 SQLite 事务。"""
 import json
 import math
+import os
 import sqlite3
 import threading
 import time
@@ -12,7 +13,9 @@ from .common import dump
 
 
 class Store:
-    def __init__(self, path=".harness/service.sqlite", cache=None):
+    def __init__(self, path=".harness/retail.sqlite", cache=None, *, empty=False):
+        fixture = os.getenv("HARNESS_REPLAY_DIR") if not empty else None
+        self.retail = not (fixture or empty)
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
@@ -42,7 +45,12 @@ class Store:
         from . import learning
         from .operations import setup
         with self.transaction() as db:
-            migrate(db)
+            if fixture and db.execute("SELECT 1 FROM sqlite_master WHERE name='retail_source'").fetchone():
+                raise ValueError("归档回归不能向零售业务库写入样本")
+            migrate(db, fixture)
+            if self.retail:
+                from .retail_data import install
+                install(db)
             setup(db)
             learning.setup(db)
             from .runtime import setup as setup_runtime

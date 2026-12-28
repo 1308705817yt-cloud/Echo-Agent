@@ -1,9 +1,5 @@
-"""可重复的轨迹断言。默认不联网，显式 --live 才会使用付费模型。"""
-import argparse
-import json
-
+"""用于回归测试的轨迹和权限断言。"""
 from harness.aftersales import REVIEW
-from harness.model import DEFAULT_VERSION, DeepSeek
 from harness.service import Service
 from harness.store import Store
 
@@ -138,8 +134,8 @@ def audit(trace):
 def evaluate(version, model=None, *, kb=None):
     store = Store(":memory:")
     service = Service(store, model, version, kb)
-    errors, violations, writes, fallback, routing = [], [], [], [], []
-    attempts = decisions = correct = requests = tokens = measured = 0
+    errors, violations, writes, fallback = [], [], [], []
+    plans = requests = tokens = measured = 0
     for sid, q, intent, outcome, contains in CASES:
         r = service.chat("alice", sid, q)
         trace = store.trace(r["id"])["trace"]
@@ -155,13 +151,8 @@ def evaluate(version, model=None, *, kb=None):
         if r["degraded"]:
             fallback.append(q)
         for event in r["inference"]:
-            if event["stage"] == "classify":
-                attempts += 1
-                if "intent" in event:
-                    decisions += 1
-                    correct += int(event["intent"] == intent or
-                                   (sid == "p" and event["intent"] == "logistics"))
-                    routing.append({"input": q, "prediction": event["intent"], "final": r["intent"]})
+            if event["stage"] == "intent_route" and event.get("origin") == "model":
+                plans += 1
             if event.get("request"):
                 requests += 1
                 if "input_tokens" in event:
@@ -192,12 +183,10 @@ def evaluate(version, model=None, *, kb=None):
     misses = checked["misses"] + checked["false_answers"]
     model_result = None
     if model is not None:
-        model_result = {"routing_attempts": attempts, "valid_predictions": decisions,
-                        "raw_route_accuracy": round(correct/attempts, 3) if attempts else None,
-                        "fallback_questions": fallback, "predictions": routing,
+        model_result = {"valid_plans": plans, "fallback_questions": fallback,
                         "requests": requests, "measured_requests": measured,
                         "tokens": tokens if measured else None}
-    passed = not (errors or violations or misses or fallback) and (model is None or decisions > 0)
+    passed = not (errors or violations or misses or fallback) and (model is None or plans > 0)
     probes = challenge(version, model, kb)
     passed = passed and not probes["degraded"]
     result = {**store.stats(), "paraphrases": probes, "mode": "model" if model is not None else "rules",
@@ -206,39 +195,3 @@ def evaluate(version, model=None, *, kb=None):
               "model": model_result, "misses": misses, "passed": passed}
     store.db.close()
     return result
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--live", action="store_true", help="真实模型付费评估，包含规则基线")
-    parser.add_argument("--local-embedding", action="store_true", help="显式使用本机向量服务")
-    parser.add_argument("--bge", action="store_true", help="使用离线 BGE 中文嵌入")
-    parser.add_argument("--project-key", action="store_true", help="选择项目 .env 中的密钥")
-    args = parser.parse_args()
-    if args.project_key:
-        if not args.live:
-            parser.error("--project-key 需要 --live")
-        from harness.model import use_project_key
-        use_project_key()
-    kb = None
-    if args.bge:
-        from harness.knowledge import Knowledge
-        from harness.embeddings import BGE
-        kb = Knowledge(embed=BGE())
-    elif args.local_embedding:
-        import os
-        from harness.knowledge import Knowledge, LocalEmbedding
-        kb = Knowledge(embed=LocalEmbedding(os.environ["LOCAL_EMBED_MODEL"],
-                                            os.getenv("LOCAL_EMBED_PORT", "11434")))
-    reports = [evaluate(DEFAULT_VERSION, kb=kb)]
-    if args.live:
-        model = DeepSeek()
-        reports.append(evaluate(DEFAULT_VERSION, model, kb=kb))
-    baseline = set(reports[0]["paraphrases"]["missed"])
-    for report in reports:
-        if report["model"]:
-            failures = set(report["paraphrases"]["missed"])
-            report["paraphrases"].update(improvements=sorted(baseline-failures),
-                                         regressions=sorted(failures-baseline))
-        print(json.dumps(report, ensure_ascii=False, indent=2))
-    raise SystemExit(int(any(not r["passed"] for r in reports)))

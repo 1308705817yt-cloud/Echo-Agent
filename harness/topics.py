@@ -50,7 +50,7 @@ ALIASES = {t.name.lower(): t for t in Topic}
 ALIASES.update({
     "维修": Topic.WARRANTY, "开票": Topic.INVOICE, "重开": Topic.REISSUE, "报销": Topic.INVOICE,
     "快递": Topic.LOGISTICS, "延误": Topic.LOGISTICS, "价格": Topic.PAYMENT,
-    "质保": Topic.WARRANTY, "维修": Topic.WARRANTY, "包邮": Topic.SHIPPING,
+    "质保": Topic.WARRANTY, "包邮": Topic.SHIPPING,
     "配送": Topic.DELIVERY, "地址": Topic.ADDRESS, "补发": Topic.MISSING,
     "破损": Topic.DAMAGE, "错发": Topic.EXCHANGE, "尺码": Topic.EXCHANGE,
     "颜色": Topic.EXCHANGE, "ticket_status": Topic.TICKET, "order_summary": Topic.ORDER,

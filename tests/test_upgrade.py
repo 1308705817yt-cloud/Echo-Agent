@@ -1,3 +1,4 @@
+from tests.replay import setUpModule, tearDownModule
 import asyncio
 import os
 import time
@@ -10,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from harness import aftersales, operations, simulation
 from harness.api import create_app
-from harness.orders import Blocked
+from harness.common import Blocked
 from harness.service import Service
 from harness.store import Store
 
@@ -151,7 +152,10 @@ class UpgradeTests(TestCase):
                 for tool in [m.lookup_order,m.query_logistics,m.query_refund_status,m.calculate_refund]:
                     self.assertEqual(tool("10091"),{"错误":"订单不可访问"})
                 self.assertTrue(m.calculate_refund("10090")["eligible"])
-                self.assertIn("上海",m.query_logistics("10088")["最新物流"])
+                with mock.patch.object(m, "get_order", side_effect=AssertionError):
+                    self.assertIn("上海", m.query_logistics("10088")["最新物流"])
+                    self.assertEqual(m.query_refund_status("10088"), {})
+                    self.assertEqual(m.query_refund_status(""), {"错误": "订单不可访问"})
                 self.assertTrue(m.search_policy("怎么开发票"))
                 self.assertEqual(m.query_ticket(""),{})
                 self.assertNotIn("queue",m.inspect_after_sales())

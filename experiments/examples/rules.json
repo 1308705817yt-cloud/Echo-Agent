@@ -1,0 +1,9 @@
+{
+  "file": "rules.jsonl",
+  "kind": "documents",
+  "public": true,
+  "title": "name",
+  "text": "body",
+  "valid_from": "start",
+  "valid_until": "end"
+}

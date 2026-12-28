@@ -3,14 +3,42 @@ from dataclasses import replace
 import re
 
 from .binding import BoundQuery
-from .consent import DENIAL
+from .consent import DENIAL, REQUEST, compact
 from .fallback import readonly
 from .interpretation import RouteDecision, interpret
 from .offline import NEGATED_HUMAN, offline
-from .policy import cancellation, protected_intent, transaction_command
-from .privacy import redact
+from .policy import cancellation, compound_request, protected_intent, transaction_command
 from .semantics import has, project
-from .state import ClassificationInput, ModelContext, Segment, Understanding
+from .state import ModelContext
+
+
+def business_request(query, base):
+    """明确操作交给原业务节点。只读查询的输出永远不能成为写入指令。"""
+    q, oid = query.question, query.order_id
+    if len(query.ids) > 1:
+        if base.intent == "clarify" and not re.search("确认退款|撤销退款|取消退款", q):
+            # 多个候选编号无法授权单笔交易，但可以逐笔只读核实。
+            # 提到申请也不阻断咨询，且不能由模型转成写入工单。
+            return replace(base, intent="", order_id="",
+                           decline_handoff=base.decline_handoff or bool(re.search(REQUEST, q)))
+        return base
+    if base.intent:
+        return base
+    part = compound_request(q, oid)
+    if part or re.fullmatch(REQUEST, compact(q).rstrip("。！!")):
+        return replace(base, intent="refund", refund_part=part, invalidate_quote=True)
+    # 仅受理明确的服务命令，普通政策咨询不会进入人工或写入流程。
+    text = compact(q).strip("。，！!？?")
+    for intent, pattern in (
+        ("human", r"(?:请|帮我|请帮我|我要|我想)?(?:转接?|找|联系|接入)(?:人工(?:客服)?|真人|客服)|人工(?:客服)?"),
+        ("complaint", r"(?:我要|我想|申请)?(?:投诉|举报)(?:订单)?(?:[0-9]{5})?"),
+        ("profile", r"(?:我的|查询|查看|设置)?(?:偏好|我的资料|简洁回复|详细回复)"),
+        ("ticket_status", r"(?:查|查询|查看|查一下)?(?:我的)?工单(?:进度|状态)?"),
+        ("refund_status", r"(?:查询?|查看|查一下)?(?:订单)?(?:[0-9]{5})?(?:我的)?退款(?:进度|状态|结果)(?:[0-9]{5})?"),
+    ):
+        if re.fullmatch(pattern, text):
+            return replace(base, intent=intent)
+    return base
 
 
 def fallback(query, base, command, context, error):
@@ -22,28 +50,6 @@ def fallback(query, base, command, context, error):
     return replace(base, intent=intent, order_id=oid, topics=topics, degraded=True, invalidate_quote=True)
 
 
-def merge_segments(choice, context):
-    """模型有时为同一分句的不同诉求各返回一行。角色冲突仍交由严格校验拒绝。"""
-    if not isinstance(choice, Understanding) or not choice.segments:
-        return choice
-    merged = {}
-    for segment in choice.segments:
-        prior = merged.get(segment.part)
-        if prior is None:
-            merged[segment.part] = segment
-            continue
-        if prior.role != segment.role:
-            return choice
-        topics = tuple(dict.fromkeys(prior.topics + segment.topics))
-        if len(topics) > 6:
-            return choice
-        merged[segment.part] = Segment(part=segment.part, role=segment.role, topics=topics)
-    if len(merged) == len(choice.segments):
-        return choice
-    context.record(dict(stage="merge_segments", original=len(choice.segments), merged=len(merged)))
-    return choice.model_copy(update={"segments": tuple(merged.values())})
-
-
 def classify_local(query, base, context):
     focus, excluded, roles = project(query.question)
     if roles:
@@ -52,12 +58,12 @@ def classify_local(query, base, context):
                        decline_handoff=base.decline_handoff or decline)
         context.record(dict(stage="scope", source="local", roles=roles))
     choice = offline(query.clean, focus, bool(query.ids), bool(query.order_id), base.decline_handoff)
-    return interpret(query, base, choice, local=True)
+    return interpret(query, base, choice)
 
 
-def route(query: BoundQuery, model, context: ModelContext, *, limited=False, dialogue=False) -> RouteDecision:
+def route(query: BoundQuery, context: ModelContext, *, limited=False, routed=False) -> RouteDecision:
     base = RouteDecision("", query.order_id, bool(NEGATED_HUMAN.search(query.clean)),
-                         degraded=limited and model is None)
+                         degraded=limited)
     clear, cancel = cancellation(query.question)
     clear = clear or bool(DENIAL.search(query.question))
     if clear:
@@ -74,35 +80,17 @@ def route(query: BoundQuery, model, context: ModelContext, *, limited=False, dia
     if cancel or (clear and query.pending_quote and not command
                   and not re.search("物流|快递|发票|实付|价格|进度|退货|到账|换货|人工|投诉|查|问|怎么|[?？]", query.question)):
         return replace(base, intent="cancel")
-    if query.compare:
-        return replace(base, intent="options")
-    if query.awaiting:
+    if query.resume:
         return replace(base, intent="order")
-    if dialogue:
+    if routed:
         return replace(base, intent=command) if command else base
-    if model is None:
-        if limited:
-            return fallback(query, base, command, context, "no_model")
-        if command:
-            return replace(base, intent=command)
-        result = classify_local(query, base, context)
-    else:
-        try:
-            history = tuple(dict(user=user, assistant=answer) for user, answer in query.history)
-            choice = model.classify(ClassificationInput(redact(query.question), history, query.pending_quote, context))
-            if (not isinstance(choice.intent, str) or type(choice.confidence) not in (float, int)
-                    or not 0 <= choice.confidence <= 1):
-                raise ValueError("模型分类无效")
-            context.record(dict(stage="command_check" if command else "classify",
-                                intent=choice.intent, confidence=choice.confidence))
-            if command:
-                return replace(base, intent=command)
-            result = interpret(query, base, merge_segments(choice, context))
-        except Exception as exc:
-            return fallback(query, base, command, context, type(exc).__name__)
+    if limited:
+        return fallback(query, base, command, context, "no_model")
+    if command:
+        return replace(base, intent=command)
+    result = classify_local(query, base, context)
     choice = result.understanding
     if choice and result.intent not in ("unclear", "clarify", "unknown", "too_many"):
         context.record(dict(stage="semantics", topics=list(result.topics or ()), reference=choice.reference,
-                            excluded=list(choice.excluded), fields=list(choice.fields),
-                            segments=[s.model_dump(mode="json") for s in choice.segments]))
+                            excluded=list(choice.excluded), fields=list(choice.fields)))
     return result

@@ -1,5 +1,5 @@
 """版本化断点。身份、原始提问、运行句柄和审计日志均不属于恢复载荷。"""
-from dataclasses import asdict, dataclass, fields, replace
+from dataclasses import asdict, dataclass, fields
 
 from .privacy import redact
 from .state import (BusinessState, Evidence, ExecutionPlan, ExecutionState, FinalResult,
@@ -30,33 +30,31 @@ class Checkpoint:
     def restore(self, t):
         if self.schema != 2:
             raise ValueError("不支持的断点版本")
-        t.understanding = Understanding.model_validate(self.understanding) if self.understanding else None
         # 旧版 schema 2 在所有模式下都会序列化已移除的规划字段。
         plan = self.plan.copy()
         plan.pop("catalog", None)
         plan.pop("requests", None)
         execution = self.execution.copy()
-        # 旧对话断点只沿用已查证据、预算和授权，未发布草稿交由模型重新作答。
-        if "review_count" in execution:
-            execution["model_calls"] = execution.pop("review_count")
-        jobs = execution.pop("lookups", [])
-        if execution["next_node"] == "lookup" and jobs and not execution.get("inquiries"):
-            execution["inquiries"] = [dict(need=[], search=[j["query"] for j in jobs if j["query"]],
-                                           read=[j["topic"] for j in jobs if j["topic"]])]
-        for field in ("prior_evidence", "retained", "drafts", "whole", "goal_history"):
-            execution.pop(field, None)
-        if execution["next_node"] == "review_drafts":
-            execution.update(next_node="converse", feedback="请根据当前证据重新作答。")
-        if plan.get("strategy") == "iterative" or execution.get("next_node") in ("collect", "assess"):
+        if execution.get("tasks") and not self.result and "corrections" not in execution:
+            raise ValueError("此断点的答复协议已变更")
+        # 当前固定流程和任务流程曾写入空的旧字段，非空旧指令不能降为固定流程续跑。
+        semantic = dict(self.understanding or {})
+        if (plan.pop("read_guard", "") or semantic.pop("segments", ())
+                or execution.pop("replans", 0) or execution.pop("feedback", "")
+                or plan.get("strategy", "") not in ("", "fixed", "routed")
+                or execution["next_node"] in ("agent", "collect", "assess", "review_drafts", "converse", "lookup")):
             raise ValueError("此断点使用已移除的只读协议，无法继续执行")
+        for field in ("response_mode", "draft", "repaired", "revisions", "pinned", "loop_history", "prior_evidence", "retained", "drafts", "whole", "goal_history"):
+            execution.pop(field, None)
+        t.understanding = Understanding.model_validate(semantic) if self.understanding is not None else None
         t.plan = ExecutionPlan(**plan)
-        prior_reply = execution.pop("read_reply", "")
         t.execution = ExecutionState(**execution)
         t.business = BusinessState(**self.business)
         evidence = self.evidence.copy()
         evidence["calls"] = [ToolResult(**c) for c in evidence["calls"]]
         evidence["facts"] = [VerifiedFact(**f) for f in evidence.get("facts", [])]
-        evidence.setdefault("legacy_read_reply", prior_reply)
+        if evidence.pop("legacy_read_reply", ""):
+            raise ValueError("断点包含已停用的历史答复")
         t.evidence = Evidence(**evidence)
         if self.result:
             t.result = FinalResult(**{**self.result, "sources": tuple(self.result["sources"])})
@@ -64,55 +62,27 @@ class Checkpoint:
             raise ValueError("断点与执行阶段不一致")
 
 
-def restore_legacy(t, data):
-    """一次性读取旧版平铺断点。新版执行不会从日志反推语义或授权。"""
+def restore_completed(t, data):
+    """未版本化的记录仅可继续归档已完成的答复，不推断下一步操作。"""
+    if data.get("done") is not True:
+        raise ValueError("旧版断点缺少可靠的执行阶段")
+
     def select(cls):
         return {f.name: data[f.name] for f in fields(cls) if f.name in data}
 
     t.plan = ExecutionPlan(**select(ExecutionPlan))
     t.business = BusinessState(**select(BusinessState))
-    e = t.execution
-    e.route = data.get("route", [])
-    e.degraded, e.learn = data.get("degraded", False), data.get("learn", True)
-    if t.intent in ("security", "restricted"):
-        e.bound_question = "[敏感内容已省略]"
-    else:
-        e.bound_question = data.get("bound_question", "")
-    old_calls, old_events = data.get("trace", []), data.get("inference", [])
-    t.trace = Trace(old_calls, old_events)
-    for event in old_events:
-        e.charged_tokens += event.get("charged_tokens", 0)
-        e.reported_tokens += event.get("input_tokens", 0) + event.get("output_tokens", 0)
-        e.assisted |= event["stage"] == "experience"
-        if event["stage"] == "coverage":
-            t.evidence.coverage = event["items"]
+    t.execution.route = data.get("route", [])
+    t.execution.degraded = data.get("degraded", False)
+    t.execution.learn = data.get("learn", True)
+    t.execution.bound_question = ("[敏感内容已省略]" if t.intent in ("security", "restricted")
+                                  else data.get("bound_question", ""))
+    t.trace = Trace(data.get("trace", []), data.get("inference", []))
     t.evidence.calls = [ToolResult(c["tool"], c["arguments"], c.get("result"), c.get("error", ""))
-                        for c in old_calls]
+                        for c in t.trace.tools]
+    t.execution.reported_tokens = sum(e.get("input_tokens", 0) + e.get("output_tokens", 0)
+                                      for e in t.trace.events)
+    t.execution.assisted = any(e.get("stage") == "experience" for e in t.trace.events)
     t.evidence.sources = data.get("sources", [])
-    agent = data.get("agent", {})
-    if agent:
-        t.plan = replace(t.plan, strategy="fixed" if agent.get("fixed") else "autonomous",
-                         read_topics=tuple(agent["goals"]), gaps=tuple(agent.get("gaps", [])),
-                         fields=tuple(k for k in ("eta", "carrier", "tracking") if agent.get(k)))
-        t.evidence.observations = agent.get("observations", [])
-        e.feedback, e.replans = agent.get("feedback", ""), agent.get("replans", 0)
-    if data.get("done"):
-        t.result = FinalResult(data["answer"], data["outcome"], tuple(t.evidence.sources))
-        e.next_node = "finalize"
-    elif t.business.reason:
-        t.evidence.legacy_read_reply = data.get("answer", "")
-        e.next_node = "tickets"
-    elif agent:
-        e.next_node = "reads" if t.plan.fixed else "agent"
-    elif t.intent == "refund" and not t.plan.refund_part:
-        e.next_node = "compliance" if "orders" in e.route else "orders"
-    elif t.intent == "order_summary":
-        e.next_node = "summary"
-    elif t.intent in ("cancel", "profile", "chat", "restricted", "clarify", "unclear", "too_many"):
-        e.next_node = "general"
-    elif t.intent == "faq" and not data.get("parts"):
-        e.next_node = "knowledge"
-    else:
-        # 旧版没有结构化证据的复合读写不能猜测或自动补做写操作。
-        t.plan = replace(t.plan, intent="unclear")
-        e.next_node = "general"
+    t.result = FinalResult(data["answer"], data["outcome"], tuple(t.evidence.sources))
+    t.execution.next_node = "finalize"

@@ -94,10 +94,13 @@ def optimize(findings, *, budget=BUDGET, slots=SLOTS, estimates=None):
 def estimates_from_reviews(db, now):
     # 仅参考未被新方案替代的完整窗口。前后关联没有随机对照，权重减半。
     samples = {name: [] for name in LABELS}
-    rows = db.execute("""SELECT review FROM decisions d WHERE due<=? AND due>?
+    rows = db.execute("""SELECT review,report FROM decisions d WHERE due<=? AND due>?
         AND review IS NOT NULL AND NOT EXISTS (SELECT 1 FROM decisions n
         WHERE n.id>d.id AND n.started<d.due) ORDER BY due""", (now, now-90*DAY))
     for row in rows:
+        report = json.loads(row["report"])
+        if "findings" in report and report.get("applied") is not True:
+            continue
         for item in json.loads(row["review"]):
             if item.get("observation") and item.get("metric") in samples:
                 samples[item["metric"]].append(item["observation"])
@@ -119,7 +122,7 @@ def patrol(db, now):
             delta = round(post["rate"]-f["recent"]["rate"], 4) if post["n"] >= 5 else None
             action = next((a for a in report["plans"][0]["actions"] if a["metric"]==f["metric"]), None)
             item = dict(label=f["label"], metric=f["metric"], post=post, delta=delta)
-            if delta is not None and action and report.get("applied", True):
+            if delta is not None and action and report.get("applied") is True:
                 # 用干预前同等样本数做标准化。超过历史基线的部分才算超额损失。
                 before = f["excess"]
                 remaining = max(0, (post["rate"]-f["past"]["rate"])*f["recent"]["n"])
@@ -130,27 +133,36 @@ def patrol(db, now):
         db.execute("UPDATE decisions SET review=? WHERE id=?", (dump(review), last["id"]))
     findings = investigate(db, now)
     if not findings:
-        return
+        return []
     # 新增异常时重新做全局比较。旧方案保留原定复盘窗口，不重复下发。
     active = db.execute("SELECT report FROM decisions WHERE review IS NULL ORDER BY id DESC LIMIT 1").fetchone()
     if active:
         previous = json.loads(active["report"])
         known = {f["metric"] for f in previous["findings"]}
         if all(f["metric"] in known for f in findings):
-            return
+            return findings
     estimates = estimates_from_reviews(db, now)
     plans = optimize(findings, estimates=estimates)
     db.execute("INSERT INTO decisions(started,due,report) VALUES(?,?,?)",
                (now, now+DAY, dump(dict(findings=findings, plans=plans, estimates=estimates, budget=BUDGET,
-                                       slots=SLOTS))))
+                                       slots=SLOTS, applied=False))))
+    return findings
 
 
 def timeline(db, now):
     rows = db.execute("SELECT * FROM decisions ORDER BY id DESC LIMIT 8")
-    return [dict(id=r["id"], started=r["started"], due=r["due"],
-                 active=i == 0 and r["started"] <= now < r["due"] and not r["review"],
-                 review=json.loads(r["review"] or "[]"), **json.loads(r["report"]))
-            for i,r in enumerate(rows)]
+    history = []
+    for i, r in enumerate(rows):
+        report = json.loads(r["report"])
+        review = json.loads(r["review"] or "[]")
+        if report.get("applied") is not True:
+            for item in review:
+                item.pop("observation", None)
+                item.pop("actual", None)
+        history.append(dict(id=r["id"], started=r["started"], due=r["due"],
+                            active=i == 0 and r["started"] <= now < r["due"] and not r["review"],
+                            review=review, **report))
+    return history
 
 
 def active_actions(history):

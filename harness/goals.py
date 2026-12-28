@@ -1,4 +1,4 @@
-"""抽取只读目标。模型的 v4 主题和原句的独立核对结果共同约束规划器。"""
+"""离线模拟和明确业务命令的只读目标提取。"""
 from dataclasses import replace
 import re
 
@@ -70,39 +70,32 @@ def requested(query, fields, has_order):
 def uncovered_parts(question, plan, semantic, order_id, goals):
     """从原句逐段对照目标。未知分句留在本地，不交给模型生成工具参数。"""
     parts = segments_for(question)
-    segments = {s["part"]: s for s in semantic.get("segments", [])}
     missing = []
     excluded = set(semantic.get("excluded", []))
     active = [p for p in parts if local_role(p) not in ("negated", "background") and p not in plan.excluded]
-    for i, part in enumerate(parts):
+    for part in parts:
         if local_role(part) in ("negated", "background") or part in plan.excluded:
             continue
         if re.fullmatch(r"(?:请|帮我|麻烦|查|看|核对|一下|订单号?|\s)*\d{5}", part):
             continue
-        if (plan.refund_part or plan.read_guard == "refund") and re.search(REQUEST, part):
+        if plan.refund_part and re.search(REQUEST, part):
             continue
         if plan.intent == "ticket_status" and "工单" in part:
             continue
-        segment = segments.get(i, {})
-        if segment.get("role") in ("背景", "否定", "条件"):
-            continue
-        mapped = set(segment.get("topics", []))
         known = set(requested(part, {}, bool(order_id)))
-        if (known or mapped) and (known | mapped) <= excluded:
+        if known and known <= excluded:
             continue
         if "方案比较" in goals:
             known.discard("退款资格")
-            if re.fullmatch(r"(?:订单)?\s*\d{0,5}\s*退[货款](?:重买|重新买|重新下单)(?:怎么选|划算吗|怎么比较)?", part):
-                mapped.discard("其他")
             if ETA.search(part):
                 known.discard("物流")
                 if not known:
                     continue
-        if "其他" in mapped or (known and not (known - excluded) <= set(goals)):
+        if known and not (known - excluded) <= set(goals):
             missing.append(part)
-        elif not known and not mapped:
-            # 单句可由语义模型识别口语同义表达，多句不能用上一项的命中覆盖本项。
-            if len(active) == 1 and "其他" not in goals and not segments and goals:
+        elif not known:
+            # 多句不能用上一项的命中覆盖本项。
+            if len(active) == 1 and "其他" not in goals and goals:
                 continue
             if (local_role(part) == "condition" and not re.search("怎么|如何|吗|多少|多久", part)
                     or re.fullmatch("我?不退了|先别退了|我不想退了", part)
@@ -112,9 +105,9 @@ def uncovered_parts(question, plan, semantic, order_id, goals):
     return list(dict.fromkeys(redact(part) for part in missing))
 
 
-def initialize(plan, bound, decision, record, *, fixed):
+def initialize(plan, bound, decision, record):
     """返回本轮只读计划。恢复主题和字段来自绑定时的快照。"""
-    if not plan.read_guard and not plan.refund_part and plan.intent not in READ_INTENTS:
+    if not plan.refund_part and plan.intent not in READ_INTENTS:
         return plan
     question, order_id = bound.question, decision.order_id
     if decision.degraded:
@@ -138,18 +131,7 @@ def initialize(plan, bound, decision, record, *, fixed):
     if resume:
         initial = list(resume)
     fields = {key: label in semantic.get("fields", []) for label, key in FIELD_NAMES.items()}
-    if semantic.get("segments"):
-        parts = segments_for(question)
-        ignored = {s["part"] for s in semantic["segments"] if s["role"] != "请求"}
-        query = "，".join(p for i, p in enumerate(parts) if i not in ignored)
-    else:
-        query = plan.focus or question
-    # 只问当前位置或泛查物流时，模型有时会把三个可选字段全部勾选。
-    # 限定在明确的位置查询，保留“谁在送”等自然语言补充字段。
-    if (all(fields.values()) and re.search("物流|快递|包裹", query)
-            and not re.search("预计|时间|送达|收到|多久|几时|几点|何时|明天|今天|后天|"
-                              "公司|承运|谁|哪家|单号|编号|几号|什么时候|啥时候|哪天", query)):
-        fields = dict.fromkeys(fields, False)
+    query = plan.focus or question
     extra = [] if resume else requested(query, fields, bool(order_id))
     if plan.read_topics is None and not initial and not extra and plan.intent in DEFAULT_TOPICS:
         initial = [DEFAULT_TOPICS[plan.intent]]
@@ -178,14 +160,13 @@ def initialize(plan, bound, decision, record, *, fixed):
     added = [g for g in extra if g not in initial and g in goals]
     if added:
         record(dict(stage="repair", source="question", added=added))
-    if fixed and "订单" in goals and "实付" in goals and not fields.get("signed"):
+    if "订单" in goals and "实付" in goals and not fields.get("signed"):
         goals.remove("订单")  # 固定流程在实付项一并列出商品与状态
     if gaps:
         record(dict(stage="uncovered", topics=gaps))
-    strategy = "fixed" if fixed or plan.refund_part else "autonomous"
     if resume:
         fields.update(bound.fields)
     record(dict(stage="goals", topics=list(goals), fields=sorted(k for k, v in fields.items() if v),
                 gaps=list(gaps)))
-    return replace(plan, strategy=strategy, gaps=tuple(gaps), read_topics=tuple(goals),
+    return replace(plan, strategy="fixed", gaps=tuple(gaps), read_topics=tuple(goals),
                    fields=tuple(key for key, enabled in fields.items() if enabled))

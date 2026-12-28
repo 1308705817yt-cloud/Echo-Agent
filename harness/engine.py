@@ -41,11 +41,10 @@ def compile_flow(store, nodes, on_blocked, respond, before_checkpoint):
                 if isinstance(transition, Decision):
                     answer = respond(t.response_input(), deepcopy(transition))
                     t.result = FinalResult(answer, transition.outcome, tuple(t.evidence.sources))
-                    t.execution.next_node = "finalize"
-                elif transition in nodes:
-                    t.execution.next_node = transition
-                else:
+                    transition = "finalize"
+                if transition != "finalize" and transition not in nodes:
                     raise ValueError(f"无效的节点转换 {name} -> {transition}")
+                t.execution.next_node = transition
                 with store.transaction() as db:
                     before_checkpoint(db, t)
                     run.checkpoint(db, t)

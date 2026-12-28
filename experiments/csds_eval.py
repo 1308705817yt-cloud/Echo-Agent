@@ -13,7 +13,7 @@ def agent_topics(texts):
     found = set()
     for text in texts:
         context = ModelContext.bind(ExecutionState(learn=False), Trace())
-        decision = route(bind(text, {}), None, context)
+        decision = route(bind(text, {}), context)
         found.update(classify_topic(decision.intent, decision.topics, decision.focus or text).split("+"))
     return found
 
