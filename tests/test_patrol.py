@@ -4,6 +4,7 @@ import json
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
@@ -366,14 +367,13 @@ class Patrol(TestCase):
                 self.quality()
                 self.agent(query("samples"), answer("samples")).run_one()
                 self.act(self.item("quality"), "confirm")
-                dest = sqlite3.connect(path)
-                self.store.db.backup(dest)
-                dest.close()
+                with closing(sqlite3.connect(path)) as dest:
+                    self.store.db.backup(dest)
             reopened = Store(path)
-            self.addCleanup(reopened.db.close)
-            operations.scan(reopened,self.now+10,kb=self.kb)
-            page = alerts.page(reopened)
-            self.assertEqual(page["total"], 1)
-            self.assertEqual(page["items"][0]["owner"], "值班甲")
-            self.assertEqual(page["items"][0]["analysis"]["references"], ["samples"])
-            self.assertEqual(Investigator(Service(reopened)).usage()["used"], 2)
+            with closing(reopened.db):
+                operations.scan(reopened,self.now+10,kb=self.kb)
+                page = alerts.page(reopened)
+                self.assertEqual(page["total"], 1)
+                self.assertEqual(page["items"][0]["owner"], "值班甲")
+                self.assertEqual(page["items"][0]["analysis"]["references"], ["samples"])
+                self.assertEqual(Investigator(Service(reopened)).usage()["used"], 2)
