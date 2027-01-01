@@ -72,9 +72,8 @@ def event(name, value):
 def create_app(service=None, admin_token=None, *, local_test=False):
     service = service or configured_service()
     store = service.store
-    sandbox = not store.retail and os.getenv("HARNESS_SANDBOX", "1") == "1"
     admin_token = admin_token or os.getenv("HARNESS_ADMIN_TOKEN")
-    local_test = local_test and store.retail and not admin_token
+    local_test = local_test and not admin_token
     admin_token = admin_token or secrets.token_urlsafe(20)
 
     agent = Investigator(service, InvestigationBudget(limit=int(os.getenv("HARNESS_PATROL_DAILY_CALLS", "0"))).limit)
@@ -144,31 +143,17 @@ def create_app(service=None, admin_token=None, *, local_test=False):
             raise HTTPException(403, "需要后台身份")
 
     staff = [Depends(admin)]
-    customers = {} if store.retail else {owner: os.getenv("HARNESS_" + owner.upper() + "_TOKEN")
-                 for owner in ("alice", "bob")}
-    tokens = [v for v in customers.values() if v]
-    if len(tokens) != len(set(tokens)) or admin_token in tokens:
-        raise ValueError("客户和审批口令必须各自独立")
-
-    if store.retail:
-        retail_api.mount(app,store,staff,wake)
+    if not store.retail:
+        raise ValueError("工作台需要零售数据库")
+    retail_api.mount(app, store, staff, wake)
 
     def customer(x_customer_token: str = Header("")):
-        if store.retail:
-            return retail_api.session(store,x_customer_token)
-        if not tokens:
-            return "alice"  # 仅本地演示
-        for owner, token in customers.items():
-            if token and hmac.compare_digest(token.encode(), x_customer_token.encode()):
-                return owner
-        raise HTTPException(401, "需要客户身份")
+        return retail_api.session(store, x_customer_token)
 
-    def for_session(owner,sid):
-        if store.retail:
-            if owner["sid"] != sid:
-                raise HTTPException(403,"客户会话不匹配")
-            return owner["owner"]
-        return owner
+    def for_session(owner, sid):
+        if owner["sid"] != sid:
+            raise HTTPException(403, "客户会话不匹配")
+        return owner["owner"]
 
     @app.get("/")
     def index():
@@ -184,8 +169,8 @@ def create_app(service=None, admin_token=None, *, local_test=False):
         return {"local_test": local_page(request),
                 "model": "DeepSeek" if service.model is not None else
                 ("仅查询与人工登记" if service.limited else "离线模拟"),
-                "version": service.version, "customer_auth": store.retail or bool(tokens), "retail":store.retail,
-                "routed": service.routed, "sandbox": sandbox,
+                "version": service.version, "customer_auth": True, "retail":True,
+                "routed": service.routed, "sandbox": False,
                 "workflow": "two_call" if service.routed else "local",
                 "case_state": "v1" if service.routed else None,
                 "answer_format": "natural" if service.routed else "local",
@@ -257,10 +242,6 @@ def create_app(service=None, admin_token=None, *, local_test=False):
             raise HTTPException(404)
         wake()
         return {"saved": True}
-
-    if sandbox:
-        from .sandbox_api import sandbox_router
-        app.include_router(sandbox_router(store, service.model), dependencies=staff)
 
     @app.get("/api/operations", dependencies=staff)
     def operations_queue():

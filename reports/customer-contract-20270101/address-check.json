@@ -1,0 +1,32 @@
+{
+  "case": "B08",
+  "scope": "独立内存库补充核验，未计入任何聊天场景或模型调用",
+  "model_calls": 0,
+  "initial_status": "待处理",
+  "operations": [
+    {
+      "action": "address",
+      "attempt": 1,
+      "preview_http": 200,
+      "confirm_http": 200,
+      "target_only": true,
+      "order_state": "待处理"
+    },
+    {
+      "action": "shipping",
+      "attempt": 1,
+      "preview_http": 200,
+      "confirm_http": 200,
+      "target_only": true,
+      "order_state": "待处理"
+    },
+    {
+      "action": "shipping",
+      "attempt": 2,
+      "preview_http": 200,
+      "confirm_http": 200,
+      "target_only": true,
+      "order_state": "待处理"
+    }
+  ]
+}

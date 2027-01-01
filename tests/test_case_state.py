@@ -1,5 +1,4 @@
 """两阶段模型的真实 SDK 请求结构、工具补查和数据边界。全部使用本地样本。"""
-from tests.replay import setUpModule, tearDownModule
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,12 +7,12 @@ from unittest.mock import Mock, patch
 import unittest
 
 from harness import order_query as oq
-from harness.case_state import CHECK, SUPPORT, reorganize
+from harness.case_state import SUPPORT, reorganize
 from harness.knowledge import Knowledge
 from harness.retrieval import order_ids, query_key
 from harness.state import ToolResult
 from tests import test_routed as fx
-from tests.test_routed import answer, lookup, plan, scope, step
+from tests.model_stub import answer, lookup, plan, scope, step
 
 
 class CaseTests(unittest.TestCase):
@@ -35,7 +34,7 @@ class CaseTests(unittest.TestCase):
 
     def test_corrected_id_no_longer_offered(self):
         msg = step("plan", scope=scope(), no_writes=True, route="order", excluded_ids=["10089"],
-                   check_refund=False, tasks=[])
+                   tasks=[])
         self.ask("别看10089，只查10090", msg, answer("已核实。"))
         candidates, = [v for k, v in self.packet().items() if "候选编号" in k]
         self.assertEqual(candidates, ["10090"])
@@ -44,7 +43,7 @@ class CaseTests(unittest.TestCase):
     def test_scope_and_rules_are_attached_to_correct_order(self):
         spec = scope("totals", aggregates=["实付合计"], limits=["只给合计"])
         r = self.ask("10090和10092的实付，只给合计", plan(("get_order", "10090"), output=spec,
-                     need="汇总10090和10092的实付", refund=True), answer("699.00元"))
+                     need="汇总10090和10092的实付"), answer("699.00元"))
         self.assertEqual(self.api.call_count, 2)
         data = self.packet()
         self.assertFalse({"任务", "程序核验结果", "业务记录", "店铺资料"} & data.keys())
@@ -52,7 +51,8 @@ class CaseTests(unittest.TestCase):
         draft, = data["本轮所求"]["任务草案"]
         self.assertEqual(draft["任务文字提到的单号"], ["10090", "10092"])
         for oid, part in data["分单事实与历史快照"].items():
-            self.assertEqual(part[CHECK][0]["订单号"], oid)
+            self.assertNotIn("服务端资格判断（整单试算，未办理）", part)
+            self.assertEqual(part["本轮"][0]["订单号"], oid)
         self.assertEqual(data["已计算的部分"]["汇总"]["实付合计"], "699.00元")
         self.assertEqual(data[SUPPORT]["计算明细"], [])
         self.assertEqual([e["version"] for e in r["inference"] if e["stage"] == "case_state"], ["v1"])
@@ -67,7 +67,7 @@ class CaseTests(unittest.TestCase):
         self.assertEqual(self.api.call_count, 3)
         first, final = self.packet(1), self.packet(2)
         self.assertTrue(first["可补查"])
-        self.assertFalse(final["可补查"])
+        self.assertTrue(final["可补查"])
         self.assertEqual(fx.records(first, "历史"), fx.records(final, "历史"))
         self.assertIn("get_order", final["已执行"])
         self.assertIn("get_logistics", final["已执行"])
@@ -103,6 +103,11 @@ class CaseTests(unittest.TestCase):
 
         reader = Mock(return_value={"商品": "置物架"})
         reader.visible_ids.return_value = {"00558"}
+        from harness.store import Store
+        from experiments.external import ResearchService
+        store = Store(":memory:", empty=True)
+        self.addCleanup(store.db.close)
+        self.service = ResearchService(store, self.service.model, kb=self.service.tools.kb)
         self.service.tools.record_reader = reader
         self.service.tools.kb = EmptyKnowledge()
         self.ask("查询00558", plan(("get_status", "00558"), ("get_order", "00558"),
@@ -132,6 +137,11 @@ class CaseTests(unittest.TestCase):
     def test_failed_tool_is_not_an_access_decision(self):
         reader = Mock(side_effect=[RuntimeError("private"), {"商品": "置物架"}])
         reader.visible_ids.return_value = {"00001"}
+        from harness.store import Store
+        from experiments.external import ResearchService
+        store = Store(":memory:", empty=True)
+        self.addCleanup(store.db.close)
+        self.service = ResearchService(store, self.service.model, kb=self.service.tools.kb)
         self.service.tools.record_reader = reader
         r = self.ask("查询00001商品和物流", plan(("get_logistics", "00001")),
                      lookup(("get_order", "00001")), answer("已核实部分"))
@@ -142,6 +152,11 @@ class CaseTests(unittest.TestCase):
     def test_failed_detail_does_not_negate_verified_order(self):
         reader = Mock(side_effect=[{"商品":"桌子"}, RuntimeError()])
         reader.visible_ids.return_value = {"00032"}
+        from harness.store import Store
+        from experiments.external import ResearchService
+        store = Store(":memory:", empty=True)
+        self.addCleanup(store.db.close)
+        self.service = ResearchService(store, self.service.model, kb=self.service.tools.kb)
         self.service.tools.record_reader = reader
         self.ask("00032商品和物流", plan(("get_order", "00032"), ("get_logistics", "00032")),
                  answer("桌子，物流待核实"))

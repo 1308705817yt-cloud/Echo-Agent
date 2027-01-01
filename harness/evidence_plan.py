@@ -60,7 +60,7 @@ def prepare(t, task, requests, *, supplement=False, needs_status=True, planned=(
             if len(choices) == 1:
                 refs = choices
     for q in selected:
-        if q["tool"] != "search_policy":
+        if q["tool"] != "search_policy" or q.get("business"):
             if q not in task["queries"]:
                 task["queries"].append(q)
             continue
@@ -83,7 +83,7 @@ def prepare(t, task, requests, *, supplement=False, needs_status=True, planned=(
         # 首轮只有公开检索，模型补查时才确认要查哪张订单。复用原检索方向。
         for other in t.execution.tasks:
             for q in other["queries"].copy():
-                if q["tool"] != "search_policy":
+                if q["tool"] != "search_policy" or q.get("business"):
                     continue
                 for oid in orders:
                     if oid in q["argument"].split():
@@ -131,7 +131,8 @@ def resolve(t, index):
 def related_title(t):
     """取多次查询的共同主题，利用标题检索相邻条款。至多一次。"""
     counts = Counter()
-    reads = [c for c in t.evidence.calls if c.tool == "search_policy" and not c.error]
+    reads = [c for c in t.evidence.calls if c.tool == "search_policy" and not c.error
+             and not c.arguments.get("business")]
     for call in reads:
         titles = dict.fromkeys(h["source"].partition(" · ")[2] for h in call.value)
         counts.update(title for title in titles if title)

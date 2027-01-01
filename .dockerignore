@@ -2,6 +2,8 @@
 !requirements.lock
 !harness/
 !harness/*.py
+!harness/retail/
+!harness/retail/*.py
 !harness/index.html
 !harness/retail.js
 !experiments/

@@ -1,7 +1,8 @@
 """从本轮获准工具记录建立上下文。内部任务状态不作为用户事实送入答复。"""
 import re
 
-from .case_state import ASSUME, CHECK
+from . import retail_policy
+from .case_state import ASSUME
 from .dialogue import context
 from .evidence_plan import candidates
 from .privacy import redact
@@ -32,9 +33,15 @@ def premises(raw, spans):
                               and "[已隐藏]" not in s))
 
 
-def packet(tools, t):
+def packet(tools, t, *, record_sources=True):
     data = lookup_context(tools, t)
     data.update(QueryIndex(t.evidence.calls).evidence())
+    if t.execution.scoped_policy and retail_policy.available(tools):
+        retail_policy.annotate(data, t.evidence.calls)
+        scopes = data.get("本轮业务核对")
+        if scopes and record_sources:
+            sources = {d["条款编号"]: d["来源"] for d in data["店铺资料"]}
+            t.trace.record(dict(stage="policy_sources", sources=sources, scopes=scopes))
     scope = t.execution.scope
     if scope:
         data["回答范围"] = scope
@@ -46,8 +53,6 @@ def packet(tools, t):
     records = [*data["业务记录"], *data.get("历史查询结果", [])]
     if any(x["tool"] == "get_status" or "退款状态" in x.get("记录", {}) for x in records):
         data["业务状态来源"] = "店内售后系统，仅能核实店内处理进度。没有接入第三方账户、流水或外部机构的系统。"
-    if t.execution.checks:
-        data[CHECK] = [dict(x) for x in t.execution.checks]
     unread = list(dict.fromkeys(oid for task in t.execution.lookup_tasks for oid in task["unread"]))
     if unread:
         data["尚未查询的单号"] = unread
@@ -59,6 +64,8 @@ def packet(tools, t):
     data["任务"] = []
     for task in t.execution.tasks:
         item = {k: task[k] for k in ("id", "goal", "required_answer", "unread")}
+        if task.get("customer_choices"):
+            item["customer_choices"] = task["customer_choices"]
         item["answer_kind"] = task.get("answer_kind", "待复核")
         if task.get("feedback"):
             item["查询处理说明"] = task["feedback"]

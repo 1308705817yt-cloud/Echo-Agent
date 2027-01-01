@@ -4,9 +4,11 @@
 
 Echo-Agent lets a model gather evidence and draft retail actions. The server checks eligibility and requires the customer to confirm each change.
 
-用户可以在一轮对话里查订单、问政策、申请办理。模型按需调用工具，缺少证据时可以补查一次。交易由服务端重新试算，只有用户确认后才会写入本地模拟库。
+用户可以在一轮对话里查订单、问政策、申请办理。模型按需调用工具，缺少证据时可以多轮补查。在线客服不设固定模型请求次数上限，保留每轮 Token、工具和步骤预算。交易由服务端重新试算，只有用户确认后才会写入本地模拟库。
 
-[29 秒离线演示](docs/images/demo.mp4) · [执行流程与交易时序](docs/flows.md) · [评测结果与局限](reports/README.md) · [API 与实现](架构与实现.md)
+当前工作台使用 τ² 中文零售数据和独立的 Olist 历史巡检数据。零售业务写入本机的 `.harness/retail.sqlite`。
+
+[29 秒离线演示](docs/images/demo.mp4) · [执行流程与交易时序](docs/flows.md) · [评测方法](experiments/README.md) · [API 与实现](架构与实现.md)
 
 ![离线工作台展示模拟订单查询、取消回执及 Olist 历史异常](docs/images/workbench.png)
 
@@ -85,6 +87,7 @@ flowchart LR
 | 核心问题 | 实现 |
 |---|---|
 | 如何避免一轮多任务遗漏？ | [规划器](harness/tasks.py)按对象分批调度工具，[Case State](harness/case_state.py)分开本轮事实、历史快照与证据缺口 |
+| 七种业务如何保持一致？ | [业务注册表](harness/retail/registry.py)关联各自的请求模型、政策章节和试算处理器，按当前权限和订单状态生成[模型参数](harness/retail_requests.py)与[工作台表单](harness/retail/forms.py) |
 | 确认期间订单发生变化怎么办？ | [交易服务](harness/retail_actions.py)检查归属、会话、期限、版本和预览，原子写入并保存唯一回执 |
 | 请求中途断开怎么办？ | [运行时](harness/runtime.py)绑定请求编号和输入，持久化节点断点。相同请求完成后重放原结果 |
 | 如何调查履约异常？ | [历史巡检](harness/olist_monitor.py)按签收周对比此前四周，独立的[调查代理](harness/patrol_agent.py)按预算只读取证 |
@@ -97,9 +100,11 @@ python -m unittest discover -s tests -v
 python -m harness.evaluation
 ```
 
+需要验证工作台表单时，在装有 Node.js 18 或更新版本的环境运行 `python -m tests.retail_ui`。它在模拟页面元素上执行工作台脚本，向内存测试库提交七种业务的请求，核对预览、放弃、确认和重放。运行工作台本身只需 Python 和浏览器。
+
 - **模拟零售**　500 名客户、1,000 笔订单、591 个规格。支持取消、更换付款方式、修改收货地址或默认地址、修改商品规格、申请退货和换货。没有真实支付、物流、身份认证或邮件投递。
 - **历史巡检**　Olist 共 99,441 笔历史订单，其中 96,470 笔具备签收回放所需日期。历史观察不能用于推断实际干预收益。
-- **效果评测**　离线逐单核验不调用模型，也不计算官方 τ²-Bench 成绩。一次旧版配对试验中 Agent 全对 30/40，直答 36/40。[报告](reports/README.md)列出了调用成本、失败位置与适用限制。
+- **效果评测**　离线逐单核验不调用模型，也不计算官方 τ²-Bench 成绩。
 - **交易结果**　模型正文可能出错。请核对独立的交易状态、确认回执和订单记录。单机 SQLite 测试未覆盖多实例生产负载。
 
 ## 许可

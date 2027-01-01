@@ -4,8 +4,7 @@ import time
 
 from .common import dump
 from .dialogue import remember_queries
-from .policy import protected_intent
-from .privacy import redact
+from .privacy import protected_intent, redact
 from .topics import classify_topic
 
 
@@ -37,14 +36,6 @@ class TurnRecord:
 def archive_record(t, ms):
     b, e = t.business, t.execution
     memory = b.memory.copy()
-    if b.authorized_order or t.intent in ("cancel", "no_refund", "security"):
-        memory.pop("awaiting", None)
-        if not (t.result.outcome == "clarify" and t.plan.read_topics):
-            for key in ("agent_waiting", "agent_fields"):
-                memory.pop(key, None)
-    # 只清理历史会话中不再读写的键。
-    for key in ("product_context", "compare_next", "awaiting_reads", "awaiting_topics"):
-        memory.pop(key, None)
     # 会话窗口只存用户消息，工具证据按权限单独保存。
     history = memory.get("history", [])
     if len(history) >= 4:
@@ -59,7 +50,7 @@ def archive_record(t, ms):
         intent=t.intent, emotion=b.emotion, priority=b.priority, outcome=t.result.outcome,
         ticket=b.ticket, latency_ms=ms, tool_count=len(t.evidence.calls), version=t.request.version,
         degraded=e.degraded, tools=dump(t.trace.tools), events=dump(t.trace.events) if t.trace.events else "",
-        topic=classify_topic(t.intent, t.plan.read_topics, t.query), order_id=b.authorized_order,
+        topic=classify_topic(t.intent, (), t.question), order_id=b.authorized_order,
         source=t.result.sources[0] if len(t.result.sources) == 1 else "",
         assisted=e.assisted, tokens=e.reported_tokens)
 

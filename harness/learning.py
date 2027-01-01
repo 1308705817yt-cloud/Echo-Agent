@@ -33,7 +33,7 @@ def assess(store, ticket, unnecessary, hint):
         raise Blocked("无效经验标签")
     with store.transaction() as db:
         if not db.execute("""SELECT 1 FROM tickets WHERE id=?
-                AND status IN ('approve','reject','close')""", (ticket,)).fetchone():
+                AND status IN ('reject','close')""", (ticket,)).fetchone():
             raise Blocked("请先完成人工处理")
         db.execute("INSERT OR REPLACE INTO assessments VALUES(?,?,?)",
                    (ticket, int(unnecessary), hint))
@@ -50,7 +50,7 @@ def similar(store, owner, key):
         LEFT JOIN tickets k ON c.ticket=k.id
         LEFT JOIN assessments a ON a.ticket=k.id
         LEFT JOIN feedback f ON c.turn_id=f.turn_id
-        WHERE t.created>=? AND ((t.owner=? AND f.helpful IS NOT NULL) OR k.status IN ('reject','approve','close'))
+        WHERE t.created>=? AND ((t.owner=? AND f.helpful IS NOT NULL) OR k.status IN ('reject','close'))
         ORDER BY t.created DESC LIMIT 1000""", owner, time.time()-90*86400, owner)
     matches, seen = [], set()
     for r in rows:
@@ -72,31 +72,13 @@ def advise(store, owner, key):
         advice = "多次转接被标为无效，建议核对知识覆盖和分流条件"
     elif hints:
         advice = HINTS[hints.most_common(1)[0][0]]
-    elif decisions["reject"] > decisions["approve"]:
+    elif decisions["reject"]:
         advice = "类似申请曾被拒绝，建议核对资格和凭证"
     elif decisions["close"]:
         advice = "类似问题已有人工办结案例，建议复核处理记录"
     else:
         return ""
     return advice
-
-
-def rerank(store, owner, key, hits):
-    """只在相近且已通过知识证据检查的候选中调整顺序。"""
-    if not hits:
-        return hits, False
-    votes = Counter()
-    for r in similar(store, owner, key):
-        if r["source"] and r["helpful"] is not None and r["topic"] == key:
-            votes[r["source"]] += 1 if r["helpful"] else -1
-    if not any(votes[h["source"]] for h in hits):
-        return hits, False
-    def score(hit):
-        return hit["score"] + .035*max(-2, min(2, votes[hit["source"]]))
-    ranked = sorted(hits, key=score, reverse=True)
-    if votes[ranked[0]["source"]] <= -2:
-        return None, True  # 排序建议拒答，是否终止由执行器决定
-    return ranked, True
 
 
 def ratio(n, total):

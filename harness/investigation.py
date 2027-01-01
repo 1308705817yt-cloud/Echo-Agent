@@ -6,28 +6,6 @@ from .state import ExecutionState, ModelContext, Trace
 from .runtime import token_limit
 
 from .common import Blocked
-from .value import calibrate, candidate, rank, score
-
-DIMENSIONS = {"carrier":"承运商", "hub":"仓库", "region":"地区", "product":"商品", "channel":"渠道"}
-HORIZON = 3
-# 费用为整个窗口一次性预留费用。capacity 是每批最多能处理的订单数。
-ACTIONS = {
-    "notify": dict(label="主动告知配送进度", prior=.22, cost=60, slots=1, capacity=80),
-    "expedite": dict(label="专席催运", prior=.40, cost=140, slots=1, capacity=36),
-    "reroute": dict(label="改派备用承运商", prior=.55, cost=240, slots=2, capacity=30),
-}
-
-
-def metrics(rows):
-    n = len(rows)
-    bad = sum(r["issue"] for r in rows)
-    return dict(n=n, events=bad, rate=round(bad/max(1,n),5),
-                delays=sum(r["delay"] for r in rows), refunds=sum(r["refund"] for r in rows),
-                complaints=sum(r["complaint"] for r in rows))
-
-
-def alert(current, base):
-    return detect(metrics(current), metrics(base))
 
 
 def detect(now, past):
@@ -40,7 +18,7 @@ def detect(now, past):
     return dict(current=now, baseline=past, threshold=round(threshold,4))
 
 
-def breakdown(current, base, dimension, within=None, summarize=metrics):
+def breakdown(current, base, dimension, within, summarize):
     def grouped(rows):
         result = defaultdict(list)
         for row in rows:
@@ -58,37 +36,6 @@ def breakdown(current, base, dimension, within=None, summarize=metrics):
                          excess=round(excess,2), lift=round(x["rate"]-y["rate"],4),
                          delay_lift=round(x["delays"]/x["n"]-y["delays"]/y["n"],4)))
     return sorted(rows, key=lambda row: -row["excess"])
-
-
-def learned(history, tick):
-    result = {}
-    for name, action in ACTIONS.items():
-        samples = [h for h in history if h["action"]==name and h["end"]<=tick]
-        fresh = [h for h in samples if tick-h["end"] <= 180]
-        est = calibrate(action["prior"], fresh, stale=bool(samples and not fresh))
-        est["cooldown"] = bool(fresh and "连续" in est["state"] and tick-fresh[-1]["end"] < 24)
-        result[name] = est
-    return result
-
-
-def plans(signal, target, estimates, budget, slots):
-    # 只用发现当批估计未来三个批次，同一订单至多计一项投诉或退款损失。
-    gross = signal["current"]["events"]*HORIZON
-    options = [candidate(gross, [], budget, slots)]
-    if target:
-        x = target["current"]
-        for key, spec in ACTIONS.items():
-            profile = estimates[key]
-            reach = min(spec["capacity"],x["n"])*HORIZON
-            prevented = reach*x["rate"]*profile["effect"]
-            action = dict(metric=key, **spec, prevented=round(prevented,4), effect=profile["effect"],
-                          blocked="近期连续未获益，冷却中" if profile["cooldown"] else "")
-            options.append(candidate(gross, [action], budget, slots))
-    return rank(options)
-
-
-SIMULATION_TASK = ("异常为每单去重的投诉或退款。preview 为该分组在预算、人手和历史效果约束下的预计最优方案。"
-                   "对照不同目标的预计净收益，警惕小样本与自然回落。")
 
 
 def next_probe(model, signal, trace, choices, constraints, context, dimensions, task):
@@ -117,50 +64,9 @@ def next_probe(model, signal, trace, choices, constraints, context, dimensions, 
     return probes[0]
 
 
-def investigate(current, base, signal, estimates, budget, slots, model=None, allowance=0,
-                estimate_target=None, still_running=None):
-    profiles = {}
-    baseline = score(signal["current"]["events"]*HORIZON)["total"]
-
-    def profile(row):
-        if not row or not estimate_target:
-            return estimates
-        axes = tuple(sorted(row["target"]))
-        if axes not in profiles:
-            profiles[axes] = estimate_target(row["target"])
-        return profiles[axes]
-
-    def forecast(row):
-        ranked = plans(signal, row, profile(row), budget, slots)
-        return ranked, round(baseline-ranked[0]["total"],2)
-
-    def preview(row):
-        ranked, net = forecast(row)
-        chosen = ranked[0]["actions"]
-        action = chosen[0] if chosen else {}
-        return dict(action=action.get("label","观察"), cost=ranked[0]["cost"],
-                    expected_net=net, effect=action.get("effect"),
-                    windows=profile(row).get(action.get("metric"),{}).get("windows",0))
-
-    evidence = investigate_groups(current,base,signal,model,allowance,dimensions=DIMENSIONS,
-                                  summarize=metrics,task=SIMULATION_TASK,preview=preview,
-                                  resources=dict(budget=budget,slots=slots),still_running=still_running)
-    target = evidence["target"]
-    ranked, expected_net = forecast(target)
-    winner = ranked[0]
-    # 同时展示效果减半时的损失，便于区分稳健方案与依赖乐观估计的方案。
-    for option in ranked:
-        avoided = sum(a["prevented"] for a in option["actions"])
-        downside = score(max(0, signal["current"]["events"]*HORIZON - avoided/2), option["cost"])
-        option["stress_net"] = round(baseline - downside["total"], 2)
-    risk = "观察" if not winner["actions"] else "敏感" if winner["stress_net"] <= 0 else "稳健"
-    return dict(**evidence, budget=budget, slots=slots, risk=risk,
-                estimates=profile(target), plans=ranked, expected_net=expected_net)
-
-
 def investigate_groups(current, base, signal, model, allowance, *, dimensions, summarize, task,
                        preview=None, resources=None, still_running=None, limit=None):
-    """历史数据和模拟共用只读调查流程。只有模拟器可提供动作预估。"""
+    """对历史分组进行只读调查。"""
     trace, candidates, used = [], {}, set()
     audit = Trace()
     context = ModelContext.bind(ExecutionState(token_limit=token_limit()), audit)

@@ -1,5 +1,5 @@
 """巡检闭环、账本与自主调查边界。所有模型均为本地替身。"""
-from tests.replay import setUpModule, tearDownModule
+from tests.retail_helpers import handoff, cancel
 import json
 import sqlite3
 import time
@@ -48,6 +48,7 @@ class Model:
 
 class Patrol(TestCase):
     def setUp(self):
+        self.enterContext(patch("harness.olist_monitor.snapshot", return_value={"signals": {}}))
         self.store = Store(":memory:")
         self.addCleanup(self.store.db.close)
         self.svc = Service(self.store)
@@ -89,7 +90,7 @@ class Patrol(TestCase):
         self.scan()
 
     def test_urgent_alert_survives_business_failure_and_work_never_calls_model(self):
-        self.svc.chat("alice", "s", "我的账户被盗")
+        handoff(self.store, urgent=True)
         self.now = time.time()
         with patch.object(decisions, "patrol", side_effect=RuntimeError("内部数据")):
             self.assertEqual(self.scan()["errors"], {"business": "RuntimeError"})
@@ -101,7 +102,7 @@ class Patrol(TestCase):
         self.assertEqual(alerts.page(self.store)["total"], 1)
 
     def test_duplicate_severity_change_claim_reply_and_resolution(self):
-        key = self.svc.chat("alice", "s", "转人工")["ticket"]
+        key = handoff(self.store)
         created = self.store.tickets()[0]["created"]
         self.scan(created+96*60)
         first = self.item("work")
@@ -116,7 +117,7 @@ class Patrol(TestCase):
         self.assertEqual(self.item("work")["subject"], "reply/"+key)
         self.assertEqual(operations.dashboard(self.store, created+122*60)["responded"], 0)
         operations.reply(self.store, key, "我们正在核对", created+123*60)
-        self.assertEqual(lookup(self.store,"alice",ticket=key)["note"], "我们正在核对")
+        self.assertEqual(lookup(self.store,self.store.tickets()[0]["owner"],ticket=key)["note"], "我们正在核对")
         self.scan(created+124*60)
         self.assertEqual(alerts.page(self.store)["waiting"], 0)
         self.scan(created+400*60)
@@ -125,16 +126,15 @@ class Patrol(TestCase):
         self.assertEqual(self.item("work")["subject"], "resolve/"+key)
 
     def test_refund_cannot_report_execution_before_receipt(self):
-        for message in ("退款10090", "确认退款10090"):
-            self.svc.chat("alice", "s", message)
-        transition(self.store, "10090", "fail", 0)
+        oid = cancel(self.store)
+        transition(self.store, oid, "fail", 0)
         self.now = time.time()
         self.scan()
         self.act(self.item("work"), "confirm")
         with self.assertRaises(Blocked):
             self.act(self.item("work"), "execute")
         self.assertEqual(self.store.refunds()[0]["version"], 1)
-        transition(self.store, "10090", "retry", 1)
+        transition(self.store, oid, "retry", 1)
         self.now = time.time()
         self.scan()
         self.act(self.item("work"), "execute")
@@ -144,9 +144,9 @@ class Patrol(TestCase):
         self.assertEqual(r["evaluation"]["receipt"]["version"], 2)
         self.act(r, "review")
         self.assertEqual(self.item("work")["status"], "reviewed")
-        transition(self.store, "10090", "fail", 2)
+        transition(self.store, oid, "fail", 2)
         self.scan(time.time())
-        self.assertEqual(self.item("work")["subject"], "payment/10090/3")
+        self.assertEqual(self.item("work")["subject"], f"payment/{oid}/3")
 
     def test_natural_recovery_cannot_create_savings_including_legacy_reports(self):
         self.complaint()
@@ -310,7 +310,12 @@ class Patrol(TestCase):
             api.headers["Authorization"] = "Bearer secret"
             self.assertEqual(api.post("/api/operations/investigation", json={"limit":3}).status_code, 409)
             api.post("/api/operations/scan")
-            result = api.post("/api/chat", json={"session_id":"s","question":"账户被盗"}).json()
+            key = handoff(self.store, urgent=True)
+            from tests.retail_helpers import customer
+            _, sid, oid, token = customer(self.store)
+            response = api.post("/api/chat", headers={"X-Customer-Token": token},
+                                json={"session_id": sid, "question": oid})
+            self.assertEqual(response.status_code, 200)
             until = time.monotonic()+3
             while time.monotonic()<until:
                 data = api.get(base).json()
@@ -323,7 +328,7 @@ class Patrol(TestCase):
             payload = dict(action="confirm",version=r["version"],owner="甲",note="核查")
             self.assertEqual(api.post(url,json=payload).status_code,200)
             self.assertEqual(api.post(url,json=payload).status_code,409)
-            ticket = "/api/tickets/"+result["ticket"]
+            ticket = "/api/tickets/"+key
             self.assertEqual(api.post(ticket+"/claim").status_code,200)
             self.assertEqual(api.post(ticket+"/reply",json={"note":"请核对"}).status_code,200)
             self.assertEqual(api.get("/api/operations").json()["responded"], 1)

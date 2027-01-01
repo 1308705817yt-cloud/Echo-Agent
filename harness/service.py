@@ -4,21 +4,17 @@ import os
 import re
 import time
 
-from . import retail_flow, claims, fixed_reads, quality, tasks
+from . import retail_flow, claims, quality, response_review, tasks
 from .archive import finalize
-from .binding import bind
 from .business import Tools
 from .common import uid
 from .dialogue import check_access
 from .engine import Node, compile_flow
 from .knowledge import Knowledge, LocalEmbedding
 from .model import DeepSeek, DEFAULT_VERSION
-from .response import respond
-from .router import business_request, route
-from .runtime import Run
+from .runtime import Conflict, Run
 from .state import Decision, Turn
 from .store import Store
-from .workflows import BusinessFlow, blocked
 
 
 class Service:
@@ -32,18 +28,10 @@ class Service:
         self.store = store or Store()
         self._model, self.version = model, version
         self.tools = Tools(self.store, kb or Knowledge())
-        self.business = BusinessFlow(self.tools)
-        self.nodes = {
-            "router": Node("识别需求", self.router),
-            "reads": Node("按序核验", lambda t: fixed_reads.advance(t, self.tools)),
-            "orders": Node("核对订单", self.business.orders),
-            "compliance": Node("检查退款条件", self.business.compliance, writes=True),
-            "tickets": Node("提交人工工单", self.tickets, writes=True),
-            "general": Node("整理回复", self.business.general, writes=True),
-        }
+        self.nodes = {"router": Node("识别需求", self.router)}
+        self.nodes["tickets"] = Node("提交人工工单", self.tickets, writes=True)
         if self.store.retail:
-            self.nodes = {name:self.nodes[name] for name in ("router","tickets")}
-            self.nodes["retail_proposal"] = Node("核对办理明细",partial(retail_flow.proposal,self.store),writes=True)
+            self.nodes["retail_proposal"] = Node("核对办理明细", partial(retail_flow.proposal, self.tools), writes=True)
         if self.routed:
             def guarded(handler):
                 def run(t):
@@ -59,13 +47,9 @@ class Service:
                 "rules": Node("核验规则与资格", tasks.rules),
                 "validate": Node("程序化质检", guarded(quality.validate)),
                 "answer": Node("对照原话纠漏并回答", guarded(partial(claims.answer, self.model, self.tools))),
+                "final_review": Node("核对答复范围与事实归属", partial(response_review.run, self.model, self.tools, claims.can_supplement, claims.supplement)),
             })
-        elif not self.store.retail:
-            self.nodes.update({
-                "knowledge": Node("检索知识库", lambda t: fixed_reads.knowledge(t, self.tools)),
-                "summary": Node("订单摘要", lambda t: fixed_reads.summary(t, self.tools)),
-            })
-        self.graph = compile_flow(self.store, self.nodes, blocked, respond, self.sync_session)
+        self.graph = compile_flow(self.store, self.nodes, self.sync_session)
 
     @property
     def model(self):
@@ -79,41 +63,23 @@ class Service:
     def sync_session(self, db, t):
         if self.routed and t.result and (t.execution.branch == "operation" or t.business.ticket):
             quality.check_receipts(db, t)
-        if "pending" not in t.business.memory:
-            self.store.invalidate_quote(db, t.request.owner, t.request.sid)
 
     def router(self, t):
-        if self.store.retail:
-            return retail_flow.route(self,t)
-        query = bind(t.request.question, t.business.memory)
-        decision = route(query, t.model_context, limited=self.limited, routed=self.routed)
-        if self.routed:
-            decision = business_request(query, decision)
-            if not decision.intent:
-                check_access(self.tools, t, start=True)
-                if t.business.memory.get("query_history"):
-                    t.trace.record(dict(stage="query_memory", count=len(t.business.memory["query_history"])))
-                return tasks.route(self.model, self.tools, t, query, decision)
-            # 完整业务命令、敏感保护、交易确认的最终授权只来自本地校验。
-            t.execution.branch = "operation"
-            t.trace.record(dict(stage="intent_route", branch="operation", origin="server", intent=decision.intent))
-        return self.business.start(t, query, decision)
+        return retail_flow.route(self, t)
 
     def tickets(self, t):
-        """只读服务可在此拒绝建单，覆盖明确命令和答复后转人工两条路径。"""
-        decision = self.business.tickets(t)
-        if self.store.retail and t.business.ticket:
-            return Decision("checked","handoff",{"text":"YOU ARE BEING TRANSFERRED TO A HUMAN AGENT. PLEASE HOLD ON."})
-        return decision
+        if t.plan.decline_handoff:
+            return Decision("checked", "clarify", {"text": "按您的要求未转人工。"})
+        self.tools.create_ticket(t)
+        return Decision("checked", "handoff", {"text": "YOU ARE BEING TRANSFERRED TO A HUMAN AGENT. PLEASE HOLD ON."})
 
     def chat(self, owner, sid, question, progress=None, *, request_id=None):
         if self.store.retail:
-            if not self.store.rows("SELECT 1 FROM retail_sessions WHERE owner=? AND sid=? AND expires>?",
-                                   owner,sid,time.time()):
+            if not self.tools.active_session(owner, sid):
                 raise ValueError("请先核验客户身份")
             question = retail_flow.alias_question(self.store,owner,question)
-        elif owner not in ("alice", "bob") or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", sid):
-            raise ValueError("无效会话")
+        elif self.tools.record_reader is None or not self.routed:
+            raise ValueError("只读实验必须绑定数据源和模型")
         if not question.strip() or len(question) > 500:
             raise ValueError("请提交 1 到 500 个字符")
         start = time.perf_counter()
@@ -126,6 +92,9 @@ class Service:
             cached = run.begin(t)
             if cached is not None:
                 return cached
+            if t.execution.next_node not in self.nodes and t.execution.next_node != "finalize":
+                run.failed(t, Conflict())
+                raise Conflict("断点执行阶段不可用")
             try:
                 if t.execution.next_node == "router":
                     t.business.memory = self.store.load(owner, sid)

@@ -1,11 +1,10 @@
 """公开资料按句选取，业务数据与模型草稿不能作为原句。"""
-from tests.replay import setUpModule, tearDownModule
 import unittest
 from unittest.mock import patch
 
 from harness.grounding import index_sentences
 from tests import test_routed as fx
-from tests.test_routed import lookup, plan, step
+from tests.model_stub import lookup, plan, step
 
 
 def reply(*quotes, action="quote", text=""):
@@ -78,8 +77,7 @@ class QuoteTests(unittest.TestCase):
         self.assertEqual(packet["历史查询结果"][0]["正文"], packet["店铺资料"][0]["正文"])
 
     def test_translation_uses_original_documents_without_requiring_quote_ids(self):
-        p = step("plan",scope=fx.scope(),route="knowledge",no_writes=True,check_refund=False,
-                 translate_policy=True,excluded_ids=[],tasks=[
+        p = step("plan",scope=fx.scope(),route="knowledge",no_writes=True,translate_policy=True,excluded_ids=[],tasks=[
                      dict(goal="时限",required_answer="时限",assumptions=[],needs_status=False,
                           queries=fx.batch([("search_policy","duration")]))])
         docs = [dict(source="Guide",text="Valid for two days.")]
@@ -119,7 +117,7 @@ class QuoteTests(unittest.TestCase):
                       queries=fx.batch([("search_policy","材料")])) for k,q in [
                           ("政策陈述","申请要什么材料"),("政策应用","只有收据是否足够")]]
         p = step("plan", scope=fx.scope(), no_writes=True, route="complex", excluded_ids=[],
-                 check_refund=False,tasks=tasks)
+                 tasks=tasks)
         terms = "申请时需同时提供收据和保修卡。"
         with patch.object(self.service.tools.kb,"candidates",return_value=[dict(source="维修",text=terms)]):
             r = self.ask("申请要什么材料，只有收据行不行？",p,
@@ -197,6 +195,7 @@ class QuoteTests(unittest.TestCase):
         self.assertEqual(spec["quotes"]["items"]["enum"],["S1","S2"])
         self.assertEqual(r["answer"],"第二句。")
         self.api.side_effect=[plan(kind="政策陈述"),fx.answer("缺少资料",action="clarify")]
+        fx.protocol_session(self.service.store,"alice","empty")
         self.service.chat("alice","empty","一般规定")
         spec = self.api.call_args_list[-1].kwargs["tools"][0]["function"]["parameters"]["properties"]
         self.assertEqual(spec["quotes"]["maxItems"],0)

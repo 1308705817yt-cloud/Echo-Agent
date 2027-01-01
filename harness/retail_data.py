@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = ROOT/tau.ROOT
 REVISION = tau.LOCK["revision"]
 SOURCE = tau.ZH/"regional/retail.json"
+REASONS = {"no longer needed": "不再需要", "ordered by mistake": "下错单"}
 STATUS = {"pending":"待处理", "processed":"已处理", "delivered":"已送达", "cancelled":"已取消",
           "pending (items modifed)":"待处理（已修改商品）", "return requested":"已申请退货",
           "exchange requested":"已申请换货"}
@@ -42,6 +43,13 @@ def cents(value):
 
 def methods(user):
     return {f"P{i}": user["payment_methods"][key] for i,key in enumerate(sorted(user["payment_methods"]),1)}
+
+
+def refund_time(original_channel):
+    """仅用于取消订单和更换支付方式时，按变更前的实际渠道原路退款。"""
+    if original_channel not in PAY.values():
+        raise ValueError("未知原支付渠道")
+    return "礼品卡即时入账" if original_channel == PAY["gift_card"] else "预计 5 至 7 个工作日原路退回"
 
 
 def method_info(user):
@@ -141,13 +149,22 @@ def sku(db, value):
     return row, json.loads(row["body"])
 
 
-def variants(db, query, limit=12):
+def product_skus(db, product):
+    """只供本人订单的替换表单读取单个商品的候选，不对外返回原始记录。"""
+    rows = db.execute("SELECT code,product,body FROM retail_skus WHERE product=? ORDER BY code LIMIT 100", (product,))
+    return [(row, json.loads(row["body"])) for row in rows]
+
+
+def variants(db, query, limit=12, *, exact=False):
     q = query.strip()
     if not q:
         return []
-    rows = db.execute("""SELECT * FROM retail_skus WHERE product IN
-            (SELECT product FROM retail_skus WHERE code=? OR item=? OR product=? OR name=?)
-            OR instr(?,name)>0 OR instr(name,?)>0 ORDER BY code LIMIT ?""", (q,q,q,q,q,q,limit))
+    if exact:
+        rows = db.execute("SELECT * FROM retail_skus WHERE code=?", (q,))
+    else:
+        rows = db.execute("""SELECT * FROM retail_skus WHERE product IN
+                (SELECT product FROM retail_skus WHERE code=? OR item=? OR product=? OR name=?)
+                OR instr(?,name)>0 OR instr(name,?)>0 ORDER BY code LIMIT ?""", (q,q,q,q,q,q,limit))
     result = []
     for row in rows:
         v = json.loads(row["body"])
@@ -193,7 +210,9 @@ def read(db, owner, tool, arg):
     if tool == "list_orders":
         return {"本人订单":my_orders(db,owner)}
     if tool == "get_product":
-        return {"相关规格（最多12项）":variants(db,arg)}
+        # 多个编号可能属于同一商品。按编号只取目标项，避免重复发送同一组候选或漏掉排在后面的目标。
+        exact = re.fullmatch(r"S[0-9]{4}", arg.strip()) is not None
+        return {"相关规格（最多12项）": variants(db, arg, exact=exact)}
     if tool == "get_order":
         return details(db,owner,arg)
     alias, order,_ = order_for(db,owner,arg)

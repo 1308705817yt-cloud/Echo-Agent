@@ -1,41 +1,69 @@
-"""任务拆解、分批取证和资格试算。"""
-from dataclasses import replace
-
-from . import order_query
-from .binding import apply_binding
+"""任务拆解、分批取证和查询结果计算。"""
+from . import order_query, retail_policy
+from .dialogue import check_access
 from .grounding import lookup_context, premises
 from .evidence_plan import candidates, prepare, related_title, requested_orders, resolve
-from .policy import LIMIT, RETURN_DAYS, eligible
 from .privacy import redact
 from .retrieval import RETAIL_READS, MAX_BATCH, QueryIndex, authorized_ids, execute_batch, remaining_reads, validated
 from .state import Decision, ExecutionPlan
-from .task_protocol import FACT, PLAN, ask, failure
+from .task_protocol import FACT, PLAN, PlanError, ask, failure
 
 
-def route(model, tools, t, query, base):
-    apply_binding(t.business, t.request.question, query, base)
-    t.plan = ExecutionPlan("faq", strategy="routed", read_topics=(), decline_handoff=base.decline_handoff)
+def request_plan(model, tools, t, data):
+    """只修复一次结构错误，保持首次规划的权限边界。"""
+    prompt, first_route, first_service, excluded = PLAN, None, None, []
+    for attempt in range(2):
+        try:
+            plan = ask(model, t, "plan", prompt, data)
+        except PlanError as error:
+            retry = not attempt and error.excluded is not None and check_access(tools, t)
+            t.trace.record(dict(stage="plan_validation", field=error.path, reason=error.reason, retry=retry))
+            if not retry:
+                raise
+            first_route, excluded = error.route, error.excluded
+            first_service, _ = tools.service_scope(t, first_route, error.no_writes)
+            prompt += (f"\n上次计划结构不合法，位置 {error.path}，原因 {error.reason}。"
+                       "依据原问题重新生成完整计划，严格遵守字段名、类型和枚举，可省略不适用的可选字段。")
+            continue
+        service, reason = tools.service_scope(t, plan["route"], plan.get("no_writes"))
+        if attempt:
+            # 只保留两个计划共同允许的服务，修复不能借换路由或补字段增加权限。
+            if service and (plan["route"] != first_route or service != first_service):
+                service, reason = None, "repair_restricted"
+            plan["excluded_ids"] = list(dict.fromkeys([*excluded, *plan["excluded_ids"]]))
+            t.trace.record(dict(stage="plan_repaired", read_only=not service))
+        return plan, service, reason
+
+
+def route(model, tools, t):
+    t.plan = ExecutionPlan("faq")
     state = t.execution
+    state.scoped_policy = state.retail and retail_policy.available(tools)
     if tools.record_reader is not None:
         state.unavailable_tools.append("get_status")
     if getattr(tools.kb, "available", True) is False:
         state.unavailable_tools.append("search_policy")
-    if query.question != t.request.question:
-        state.bound_question = query.question
     try:
         data = lookup_context(tools, t)
-        proposal = ask(model, t, "plan", PLAN, data)
+        proposal, service, reason = request_plan(model, tools, t, data)
     except Exception as exc:
         t.degrade()
         failure(t, "router", exc)
         return Decision("generated", "blocked", {"text": "暂时无法识别需求，请稍后重试或联系人工客服。"})
     state.branch = proposal["route"]
-    state.allow_proposal = state.retail and state.branch == "operation" and not proposal["no_writes"]
+    state.allow_proposal = service == "propose"
+    t.plan = ExecutionPlan("faq", decline_handoff=service != "handoff")
     state.translate_policy = proposal["translate_policy"]
-    t.trace.record(dict(stage="intent_route", branch=state.branch, origin="model"))
-    if proposal["no_writes"] or state.branch == "operation":
-        # 模型提出的办理意图不具备任何写权限。仍让答复阶段核对真实诉求。
-        t.plan = replace(t.plan, decline_handoff=True)
+    t.trace.record(dict(stage="intent_route", branch=state.branch, origin="model",
+                        no_writes=proposal.get("no_writes"), allow_proposal=state.allow_proposal,
+                        translate_policy=state.translate_policy))
+    t.trace.record(dict(stage="service_scope", action=service, reason=reason))
+    if state.retail and not service and state.branch in ("operation", "support"):
+        # 不可用的办理路径不能让模型生成看似可执行的确认单或工单回执。
+        t.trace.record(dict(stage="service_blocked", branch=state.branch))
+        text = ("本轮未生成确认单，订单未变更。请在「我的订单与办理」中核对，聊天回复不会执行交易。"
+                if state.branch == "operation" else "本轮未创建人工工单。如需人工接手，请重新提出登记请求。")
+        return Decision("checked", "clarify", {"text": text})
     scope = proposal["scope"]
     if not order_query.valid(scope) or any(redact(f["value"]) != f["value"] for f in scope["filters"]):
         # 无法执行的投影不能替用户决定回答范围。保留原话和独立校验过的只读查询。
@@ -45,8 +73,6 @@ def route(model, tools, t, query, base):
     for key in ("fields","aggregates"):
         scope[key] = list(dict.fromkeys(scope[key]))
     state.scope = scope
-    needs_rules = bool(order_query.required(scope).intersection(order_query.RULES))
-    state.check_refund = (proposal["check_refund"] or needs_rules) and tools.record_reader is None and not state.retail
     allowed = authorized_ids(t)
     state.excluded_ids = sorted(set(proposal["excluded_ids"]) & allowed)
     allowed.difference_update(state.excluded_ids)
@@ -56,6 +82,11 @@ def route(model, tools, t, query, base):
         state.tasks.append(dict(id=i, goal=redact(spec["goal"], limit=120), answer_kind=spec["answer_kind"],
                                 required_answer=redact(spec["required_answer"]).strip() or data["问题"],
                                 assumptions=conditions, queries=[]))
+        if state.allow_proposal and spec.get("customer_choices"):
+            # 只是作答线索，不参与构建交易参数或判断授权。补查和断点恢复沿用同一份原文。
+            selected = premises(data["问题"], spec["customer_choices"])
+            if selected:
+                state.tasks[-1]["customer_choices"] = selected
         prepare(t, state.tasks[-1], spec["queries"], needs_status=spec["needs_status"], planned=planned)
     if not state.tasks:
         state.tasks.append(dict(id=1, goal="核对原始诉求", answer_kind=FACT, required_answer=data["问题"],
@@ -82,14 +113,14 @@ def planner(t):
     ids = candidates(t)
     reads = [q for task in state.tasks for q in task["queries"] if q["tool"] not in ("search_policy",*RETAIL_READS)]
     # 独立对照用户列举的对象，不把规划器漏列的单号报告为不存在。
-    if reads or state.branch == "order" or state.check_refund or state.scope["mode"] in order_query.DIRECT:
+    if reads or state.branch == "order" or state.scope["mode"] in order_query.DIRECT:
         kinds = {q["tool"] for q in reads}
-        default = next(iter(kinds)) if len(kinds) == 1 and not state.check_refund else "get_order"
-        if not reads and not state.check_refund and order_query.required(state.scope):
+        default = next(iter(kinds)) if len(kinds) == 1 else "get_order"
+        if not reads and order_query.required(state.scope):
             default = next((name for name in order_query.tools_for(state.scope)
                             if name not in state.unavailable_tools), "get_order")
         for oid in ids:
-            if any(q["argument"]==oid and (not state.check_refund or q["tool"]=="get_order") for q in reads):
+            if any(q["argument"]==oid for q in reads):
                 continue
             target = next((x for x in state.tasks if oid in x["goal"]), state.tasks[0])
             target["queries"].append(dict(tool=default, argument=oid))
@@ -104,8 +135,6 @@ def planner(t):
             kinds.add("search_policy")
         task["kinds"] = [label for key,label in (("get_order","订单"),("get_logistics","物流"),
                           ("list_orders","本人订单"),("get_profile","客户资料"),("get_product","商品规格"),("get_status","业务状态"),("search_policy","政策")) if key in kinds] or ["推理"]
-    if state.check_refund and "search_policy" not in state.unavailable_tools:
-        state.tasks[0]["queries"].append(dict(tool="search_policy", argument="退款条件"))
     fields = ("id", "goal", "answer_kind", "required_answer", "kinds", "assumptions")
     t.trace.record(dict(stage="task_plan", items=[{k: x[k] for k in fields if k in x} for x in state.tasks]))
     return "tracker"
@@ -135,8 +164,6 @@ def priority_batches(t):
     if any(task.get("dependencies") for task in t.execution.lookup_tasks):
         coverage.extend(q for q in secondary if q["tool"] == "get_order")
         secondary = [q for q in secondary if q["tool"] != "get_order"]
-    if t.execution.check_refund:
-        policies.sort(key=lambda q: q["argument"] != "退款条件")
     return coverage, policies, secondary
 
 
@@ -174,7 +201,7 @@ def collect(t):
         unexecuted = len(task["dependencies"])
         for q in task["queries"]:
             tool, arg = q["tool"], q["argument"]
-            call = index.get(tool, arg)
+            call = index.get(tool, arg, q.get("business"))
             if call is not None:
                 label = call.error or ("已返回" if call.value else "无结果")
             elif tool != "search_policy" and arg in index.denied:
@@ -207,26 +234,9 @@ def collect(t):
 
 
 def rules(t):
-    """只读试算。与退款执行共用资格规则，不生成报价和申请。"""
+    """根据本轮获准字段执行筛选和计算。交易资格由零售试算单独检查。"""
     state = t.execution
-    state.checks.clear()
     state.selection.clear()
-    if state.check_refund:
-        for call in t.evidence.calls:
-            if call.tool != "get_order" or call.error:
-                continue
-            row = call.value
-            days = row["签收天数"]
-            needs_approval = order_query.number(row["实付元"]) * 100 > LIMIT
-            qualifies = eligible(row)
-            info = {"订单号": call.arguments["order_id"], "符合整单状态和时限": qualifies,
-                    "整单可直接申请": qualifies and not needs_approval and "退款状态" not in row,
-                    "整单金额超过审核门槛": needs_approval}
-            if row["状态"] == "已签收" and type(days) is int and days >= 0:
-                info["剩余申请天数"] = max(RETURN_DAYS - days, 0)
-                info["是否仍在期限内"] = days <= RETURN_DAYS
-            state.checks.append(info)
-    t.trace.record(dict(stage="eligibility", checked=len(state.checks)))
     if state.scope["mode"] in order_query.DIRECT or (state.targets and order_query.required(state.scope)):
         state.selection = order_query.execute(t)
         t.trace.record(dict(stage="order_result", matched=len(state.selection["matched"]),

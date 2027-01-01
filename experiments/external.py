@@ -16,7 +16,8 @@ from harness.sources import MappedSource
 from harness.state import Decision
 from harness.store import Store
 from . import external_orders as orders, olist, tau_retail as tau
-from .full_context import run
+from harness.runtime import usage
+from time import perf_counter
 
 LOGS = Path(".harness/external-logs")
 
@@ -33,13 +34,37 @@ class ResearchService(Service):
     """只允许模型的只读咨询路径，不执行模拟退款、审批或建单。"""
     def router(self, t):
         node = super().router(t)
-        if t.execution.branch == "operation" or node == "reads":
+        if t.execution.branch == "operation":
             t.execution.branch = ""
             return Decision("checked", "blocked", {"text": "外部订单库只提供查询，无法办理业务。"})
         return node
 
     def tickets(self, t):
         return Decision("checked", "blocked", {"text": "资料不足，本次评测不创建工单。"})
+
+
+def run(service, question):
+    start = perf_counter()
+    result = service.chat("alice", "external", question)
+    events = result["inference"]
+    answer = result["answer"]
+    elapsed = perf_counter() - start
+    failed = result["degraded"] or result["outcome"] in ("failed", "blocked")
+    plans = [e for e in events if e["stage"] == "query_plan"]
+    final = next((e for e in reversed(events) if e["stage"] == "aggregate"), {})
+    trace = service.store.trace(result["id"])["trace"]
+    diagnostics = dict(
+        route=result["route"], outcome=result["outcome"],
+        queries=[q for p in plans for q in p["queries"]], ignored=sum(p["ignored"] for p in plans),
+        quality=[e for e in events if e["stage"] in ("program_check", "answer_check")],
+        sources=final.get("sources", []),
+        records=[f'{c["tool"]}:{c["arguments"]["order_id"]}' for c in trace
+                 if c["tool"] in ("get_order", "get_logistics", "get_status") and not c.get("error")],
+        errors=[c["tool"] for c in trace if c.get("error")],
+        stops=[e["reason"] for e in events if e["stage"] == "stop"],
+    )
+    return dict(answer=answer, failed=failed, usage=usage(events),
+                seconds=round(elapsed, 3), **diagnostics)
 
 
 def consult(reader, question, model):
@@ -57,7 +82,7 @@ def consult(reader, question, model):
             raise ValueError("需要任务规划模型")
         service.tools.record_reader = reader
         # 外部记录没有本店的币种、退款规则与签收时钟。
-        result = run(service, "", "external", question, "agent")
+        result = run(service, question)
         if store.refunds() or store.tickets():
             raise RuntimeError("只读评测中发现写入")
         return result

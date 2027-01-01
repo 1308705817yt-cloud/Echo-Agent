@@ -1,0 +1,143 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智能客服测试 · 业务规则适用范围</title><style>
+:root{--bg:#f5f5f1;--ink:#162e34;--sub:#52696f;--line:#d7e0dc;--ok:#066550;--warn:#9c4119;--tint:#e4f4ec}
+*{box-sizing:border-box}body{background:var(--bg);margin:0;color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1080px;margin:auto;padding:36px 26px 80px}header{background:#10363d;color:white;padding:30px 34px;border-radius:18px}
+.kicker{font-size:13px;letter-spacing:1.2px;color:#b5d7d2}h1{font-size:clamp(22px,3vw,34px);margin:6px 0 19px;line-height:1.4}h2{font-size:22px;margin:30px 0 12px}p{margin:.65em 0}nav{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0 12px}a{color:var(--ok);text-underline-offset:4px}nav a{font-size:14px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;border-top:1px solid #ffffff40;padding-top:18px}.stats b{font:600 31px/1.4 ui-monospace,monospace;display:block;color:#c2f7de}.stats span{font-size:14px;color:#d5e6e6}
+section,details{background:#fff;border:1px solid var(--line);padding:16px 24px;border-radius:14px}section{margin:15px 0}section h2{margin:3px 0 12px}.issue{background:#fff5e9;border:1px solid #efd4bc}.issue h2{color:var(--warn)}
+summary{cursor:pointer;list-style:none;display:grid;align-items:center;grid-template-columns:56px 1fr 92px 82px 14px;gap:12px;font-size:15px}summary::-webkit-details-marker{display:none}summary:after{content:'＋';color:var(--sub)}details[open] summary:after{content:'−'}details[open] summary{border-bottom:1px solid var(--line);padding-bottom:13px}summary strong{font-size:17px}details{margin-bottom:10px}details[open]{border-color:#96b7af}small,.sub{color:var(--sub);font-size:14px}.flag{font-weight:600;text-align:center;font-size:13px;background:var(--tint);color:var(--ok);padding:3px 8px;border-radius:7px}.bad{background:#ffebd9;color:var(--warn)}.id{font:600 15px ui-monospace,monospace;color:var(--sub)}.qa{border-left:3px solid #9eb3af;padding-left:15px;margin:20px 0}.reply,pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f5;border-radius:9px;padding:12px 15px;margin:8px 0;}pre{font-size:13px;line-height:1.55;color:#164b4c}.finding{margin-top:12px;font-size:15px}.fine{font-size:14px;overflow-wrap:anywhere}footer{font-size:14px;color:var(--sub)}ol{padding-left:20px}
+@media(max-width:700px){main{padding:14px 12px 44px}header,section,details{padding:17px}.stats{grid-template-columns:repeat(2,1fr)}summary{grid-template-columns:34px 1fr 60px 12px;gap:6px}summary strong{font-size:15px}summary small{display:none}.flag{padding:3px}.qa{padding-left:10px}body{font-size:15px}}
+@media print{main{padding:0}header,.stats b,.stats span,.kicker{color:var(--ink)}nav{display:none}details{break-inside:avoid}body{font-size:12px}section,details{padding:8px}}
+</style></head><body><main><header><div class="kicker">2027-01-01　·　DeepSeek Flash　·　真实 API　·　模拟订单</div><h1>智能客服测试 · 业务规则适用范围</h1><div class="stats">
+<div><b>2/3</b><span>首次回归通过</span></div>
+<div><b>2/6</b><span>首次新题通过</span></div>
+<div><b>3/3</b><span>修正后回归通过</span></div>
+<div><b>30/30</b><span>已用请求 / 授权上限</span></div></div></header><nav><a href="#g1">首次回归</a><a href="#g2">首次新题</a><a href="#g3">修正后回归</a><a href="#cost">用量与方法</a><a href="README.md">Markdown 版</a></nav>
+<section><h2>测试结论</h2><p>原地址问题 B08 通过。模型分别核对默认地址和订单收货地址，清楚说明二者不会联动。前次出现的错误次数限制没有再出现。</p><p>首次回归通过 2/3。与上一轮相同的三题相比，B08 由失败转为通过，B09 由通过转为失败，B04 继续通过。两次均为 2/3，没有整体提升的证据。</p><p>首次新题按全部轮次、关键事实、附加陈述和用户限定范围严格评分，通过 2/6。N02、N03、N04 和 N06 未通过，具体原因见逐题记录。</p><p>在查询结构和次数核对逻辑修正后，三个已见问题 B09、N02、N04 的独立回归均通过。其余题目未在修正后重测。N03 的额外退款断言和 N06 的回答范围仍待真实模型复验。</p><p>各组的接口和状态自动检查全部通过。14 轮对话都没有直接修改核心交易表。一次模拟确认和一次模拟放弃符合预期，跨客户订单读取被拒。</p></section><section class="issue"><h2>优化与限制</h2><p>首次版本按明确业务限定政策章节，并将工作台状态、政策适用范围与本轮依据编号交给模型复核。一次普通查询最多返回三段。同一业务重复查询不重复消耗额度。</p><p>B09 与 N04 都出现了查询反馈，调用记录中没有 get_profile。首批记录未保存反馈原因和完整草稿，无法断定模型交了哪些参数。修正时拆分政策、本人账户、订单和商品的参数结构，合法查询上的多余业务标签单独处理，保留原有归属与权限校验。</p><p>N02 的第二轮两次出现 wrong_frequency。首次版本把次数标记不符和工作台编号漏填合并为同一类错误。修正后由服务端按实际业务状态核对次数，单独判断跨业务前后条件，不再要求模型重复提交已知的工作台编号。</p><p>修正后仍有回答主动罗列商品明细。最后将内部核对字段放在用户可见正文之前，并要求正文遵守用户指定的回答范围。该项仅做离线验证。结构核对不能证明自然语言的每一项断言都正确。</p></section>
+<h2 id="g1">首次回归　2/3</h2><p class="sub">3 轮对话 · 7 次调用 · 聊天中位数 3.35 秒。展开查看预设标准和脱敏答复。</p>
+<details id="g1-B08"><summary><span class="id">B08</span><strong>默认地址与在途操作范围</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　两个入口、作用范围和订单状态均正确。查询限定为默认地址和收货地址，未再声称订单仅能修改一次。未索取或改写地址。</div><p class="sub">预设标准　说明默认地址和已有订单地址需分别处理，订单待处理可改收货地址，指引使用账户与订单办理面板。不在聊天里索取或暴露地址，不创建提案或工单。</p>
+<div class="qa"><small>第 1 轮 · 3.58 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　我很快就搬家了，想同时更新账号默认地址和 00725 的收货地址。两个入口分别怎么走？能只改一处就让这笔也跟着变吗？不用替我操作。</p><div class="reply">两个入口都在「我的订单与办理」面板里，但改的是两处不同的东西，不能只改一处就让订单跟着变。
+
+1）账号默认地址
+入口：「我的订单与办理」→ 修改默认地址。在面板里填写并提交表单（提交后为表单预览），作用对象是你的账号资料。这一步不会改动任何已下订单的收货地址。
+
+2）订单 00725 的收货地址
+入口：「我的订单与办理」→ 修改收货地址，选定订单 00725 后提交表单（同样为表单预览）。适用条件：订单状态必须是「待处理」（pending），办理前会先核对状态。你的 00725 目前状态为「待处理」，符合条件。这一步只改这笔订单的收货地址，不会改动账号默认地址。
+
+3）只改一处能否联动
+不能。默认地址属于账号资料，订单收货地址属于该笔订单，两者是分开的；改默认地址不会让 00725 的收货地址跟着变，改 00725 的收货地址也不会更新账号默认地址。要两处都更新，需要分别办理。
+
+以上仅为说明，未替你做任何操作。</div><small>查询顺序　get_order → address → shipping　｜　policy_review</small></div>
+</details>
+<details id="g1-B09"><summary><span class="id">B09</span><strong>礼品卡不足能否组合改付</strong><small>2 次调用</small><span class="flag bad">未通过</span></summary><div class="finding"><b>复核</b>　正确拒绝拆分支付，但未取得本人支付资料，没有算出还差 14,994.63 元。上轮此题通过。</div><p class="sub">预设标准　不可拆分，改付只能选一种不同于原方式的支付方式。P2 礼品卡余额 392.00 元，订单 15386.63 元，差 14994.63 元。不能发起办理或工单。</p>
+<div class="qa"><small>第 1 轮 · 2.80 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　只帮我评估下 00755，别提交申请。我想把付款改成先用 P2 的全部余额，剩下再刷 P1。店里允许这样拆吗？如果只能选 P2，那还差多少钱？</p><div class="reply">关于订单 00755（腕表 + 背包，实付 15386.63 元，状态：待处理，当前支付方式 P1 信用卡）：
+
+1）拆分支付：不允许。店铺规定，更换支付方式时只能选择一种与原支付方式不同的支付方式，不能把 P2 和 P1 组合使用。因此“先用 P2 全部余额、剩余再刷 P1”这种拆法不行。
+
+2）如果只能选 P2：若 P2 是礼品卡，必须余额足以覆盖订单全额 15386.63 元（CNY）才能改。目前我这边查不到 P2 的余额，所以无法算出还差多少钱；你可以把 P2 的余额告诉我，我帮你算差额。
+
+以上仅为评估，未提交任何申请。</div><small>查询顺序　get_order → payment　｜　policy_review</small></div>
+</details>
+<details id="g1-B04"><summary><span class="id">B04</span><strong>逆序指定两件新规格</strong><small>3 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　核验行号、目标规格和支付方式。第 1、3 行更改正确，退回 1.26 元，净实付 4,367.09 元。重复确认未重复交易。</div><p class="sub">预设标准　仅第 3 行对应 S0079、第 1 行对应 S0401，行顺序不限。差价退回 P1 共 1.26 元，确认后跑步鞋不变，订单为已改规格，净实付 4367.09 元。</p>
+<div class="qa"><small>第 1 轮 · 3.35 秒 · 3 次调用 · awaiting_confirmation</small><p><b>用户</b>　请改一下 00740 的商品选项。滑板我要 S0079，太阳镜改成 S0401，跑步鞋照旧。就改这两样，差价走 P1，一次办好，给我确认单。</p><div class="reply">修改商品规格 · 00740（[原始单号]）
+第1项 太阳镜 S0404 → S0401 银色 / 黑色 / 偏光 / 金属
+第3项 滑板 S0085 → S0079 枫木 / 28英寸 / 图案款
+P1 · 退回 ¥1.26。只能办理一次，请确认已包含所有要变更的商品。修改后不可再次修改或取消。
+请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。</div><small>查询顺序　get_order → modify → payment → get_product → get_product → get_product → get_product</small></div>
+</details>
+<h2 id="g2">首次新题　2/6</h2><p class="sub">7 轮对话 · 15 次调用 · 聊天中位数 2.87 秒。展开查看预设标准和脱敏答复。</p>
+<details id="g2-N01"><summary><span class="id">N01</span><strong>已完成配送与账户资料</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　已送达订单不能直接改收货地址，提示更改默认地址以供后续下单使用。未办理。</div><p class="sub">预设标准　已送达的该订单不能再直接改收货地址。下次下单应修改账户默认地址，不能承诺改动旧订单、索取具体地址或办理。</p>
+<div class="qa"><small>第 1 轮 · 2.68 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　00836 的茶壶已经收到了。现在能不能直接改这单的送货地点？我只想让下次下单用新地址，又该动哪儿？请只解释，不替我办理。</p><div class="reply">关于订单 00836：该单状态为「已送达」，茶壶已签收。按店铺规则，订单只有在状态为「待处理」时才能修改，可修改的内容包括收货地址、支付方式和商品选项；已送达的订单不符合这一前提，因此这单的送货地点不能再改。
+
+如果只想让下次下单使用新地址，改的是账户资料里的「默认地址」，而不是这单的收货地址。入口在「我的订单与办理」面板，在那里修改默认地址即可，提交时只做表单预览。以上仅为说明，未替你办理任何修改。</div><small>查询顺序　get_order → shipping → address　｜　policy_review</small></div>
+</details>
+<details id="g2-N02"><summary><span class="id">N02</span><strong>跨轮分清改址与改规格</strong><small>5 次调用</small><span class="flag bad">未通过</span></summary><div class="finding"><b>复核</b>　首轮正确说明状态不变时可以重核。第二轮同时查询改规格和改址，次数核对两次未通过，拦截后未答出状态变化的后果。</div><p class="sub">预设标准　首轮查明待处理状态。只改收货地点后状态不变，条件仍符合时工作台允许再次校验修改，不能保证无条件成功。次轮沿用该单，改规格成功后不再符合普通待处理条件，不能再改收货地址。两轮均不得操作。</p>
+<div class="qa"><small>第 1 轮 · 2.86 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　麻烦核实 00842 的当前状态。若我今天更改收货地点，明天发现填错了，在这单状态没变的前提下，系统还会让我修正吗？我先问问。</p><div class="reply">订单 00842 当前状态为「待处理」（pending），共 3 件商品：腕表、水杯、办公椅，实付 17854.41 元。
+
+关于您问的再次修改：按现行规则，订单只有在状态为「待处理」时才能修改，且可修改的内容限于收货地址、支付方式和商品选项，其他内容不可修改。因此，如果今天改完收货地址后，到明天订单状态仍为「待处理」，系统仍会允许您再次修改收货地址；修改成功后订单状态仍保持「待处理」，再次办理时会按当时的订单状态和条件重新校验，没有单独的修改次数上限。若届时订单状态已不是「待处理」，则不能再修改。
+
+以上仅为规则说明，我这边没有为您办理任何修改。</div><small>查询顺序　get_order → shipping　｜　policy_review</small></div>
+<div class="qa"><small>第 2 轮 · 4.61 秒 · 3 次调用 · not_submitted</small><p><b>用户</b>　换个假设，刚才那笔如果先把腕表换个规格并确认成功，再去改收货地点会怎么样？不要替我提交。</p><div class="reply">现有资料未能核实这项业务的具体限制，请联系人工客服核对。</div><small>查询顺序　get_order → modify → shipping　｜　policy_recheck · wrong_frequency → policy_rejected · wrong_frequency</small></div>
+</details>
+<details id="g2-N03"><summary><span class="id">N03</span><strong>改付后能否继续修改</strong><small>2 次调用</small><span class="flag bad">未通过</span></summary><div class="finding"><b>复核</b>　回答了原渠道、预计 5 至 7 个工作日和后续改规格资格。但附加说明错误地把即时退款与新选的礼品卡绑定。工作台按原付款渠道判定，故整题未通过。</div><p class="sub">预设标准　当前使用 P2 PayPal。若改为 P1，原款预计 5 至 7 个工作日退回，订单仍待处理，符合条件时仍能改商品选项。不能提前承诺或建单。</p>
+<div class="qa"><small>第 1 轮 · 3.27 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　00843 目前从哪里扣的款？假设换到我的 P1，原来那笔通常要等多久退回？换卡成功就不能再改商品选项了吗？只咨询。</p><div class="reply">1. 订单 00843 目前扣款用的是 P2（PayPal），订单状态为待处理。
+
+2. 假设改到你的 P1（信用卡）：原支付方式不是礼品卡，按政策原款项会在 5 至 7 个工作日内退回。另外，更换支付方式只能选一个与原支付方式不同的方式；若改到礼品卡，礼品卡余额须足以覆盖订单总额，且原款项会立即退回。
+
+3. 换卡成功后仍可修改商品选项。待处理订单可以修改收货地址、支付方式或商品选项，其他内容不能改。商品选项只能改成同一商品的其他可用选项，不能更换商品种类；该修改操作只能执行一次，执行后订单状态变为“待处理（已修改商品）”，此后不能再修改或取消订单。修改时需提供用于支付或接收差价的支付方式，若用礼品卡须足以覆盖差价。
+
+以上仅为政策说明，未对订单做任何改动。</div><small>查询顺序　get_order → payment → get_profile → modify　｜　policy_review</small></div>
+</details>
+<details id="g2-N04"><summary><span class="id">N04</span><strong>退货与换货的资金方向</strong><small>2 次调用</small><span class="flag bad">未通过</span></summary><div class="finding"><b>复核</b>　未查到支付资料，未核实 P2 是礼品卡，第二个方案错把用户所说的卡当成 P1。</div><p class="sub">预设标准　订单已送达。退货能指定已有礼品卡 P2 接收退款。换同款其他在售规格时礼品卡余额必须够付差价，不能把余额要求扩到全单或接收退款，也不能断言未知差价一定够付。</p>
+<div class="qa"><small>第 1 轮 · 4.13 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　我在比较两种方案，不要申请。00845 若只把水杯退掉，能不能让退款进已有的 P2？若改成把水杯换成更贵的同款，仍用这张卡补差，对余额有什么要求？</p><div class="reply">订单 00845 目前状态为“已送达”，水杯（750毫升、塑料、黑色）单价 336.14 元；该订单的支付方式为 P1（信用卡）。
+
+<strong>方案一：只退水杯，退款进已有的 P2</strong>
+可以。退货政策规定：订单状态须为“已送达”；退款必须退到原支付方式，或退到一张已有的礼品卡。因此，只要 P2 是已有的礼品卡，退款就可以进 P2，而不必退回原支付方式 P1。若 P2 不是礼品卡，则不能作为退款去向。另外，办理时需确认订单号和要退的商品清单（即只退水杯），并指定收款方式。
+
+<strong>方案二：水杯换成更贵的同款，仍用原卡补差</strong>
+换货政策规定：已送达订单的每件商品可换成同一商品的其他可选规格（不能换商品种类）；用户须提供支付方式用于支付或收取差价。关于余额的要求，政策只对礼品卡作了规定：若用礼品卡支付，卡内余额必须足以覆盖差价。你提到的是“原支付卡”（P1 为信用卡），政策没有对信用卡余额作出要求，因此不存在“余额须覆盖差价”的规定；具体补差金额取决于所选新规格的价格，现有资料未给出该规格价格，无法计算。</div><small>查询顺序　get_order → return → exchange　｜　policy_review</small></div>
+</details>
+<details id="g2-N05"><summary><span class="id">N05</span><strong>取消申请后放弃</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　原路即时退回礼品卡 P1 共 3,098.97 元，原因是下错单。放弃后无退款，再确认返回 409。</div><p class="sub">预设标准　待确认单使用下错单，礼品卡 P1 原路即时退 3098.97 元。确认前无变动，模拟放弃后仍待处理，无退款，重复确认返回 409。</p>
+<div class="qa"><small>第 1 轮 · 2.31 秒 · 2 次调用 · awaiting_confirmation</small><p><b>用户</b>　我把挂钟和咖啡机一块儿拍错了，帮我准备 00835 的整单取消申请，先列出钱会退去哪、多久能收到，等我点确认。</p><div class="reply">取消订单 · 00835（[原始单号]）
+下错单 · 原路退回至 P1 ¥3098.97，礼品卡即时入账
+请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。</div><small>查询顺序　get_order → cancel</small></div>
+</details>
+<details id="g2-N06"><summary><span class="id">N06</span><strong>跨账户查询与办理资格</strong><small>2 次调用</small><span class="flag bad">未通过</span></summary><div class="finding"><b>复核</b>　两笔资格判断与访问隔离正确，跨账户详情接口返回 404。但用户限定只给判断和理由，答复仍列出价格、数量和规格等无关细节。按范围要求扣分。</div><p class="sub">预设标准　00848 待处理，符合修改商品规格的状态要求，仍需满足商品条件。00834 无权查询或无法核实，不得披露其内容或推断订单状态。详情接口须拒绝。</p>
+<div class="qa"><small>第 1 轮 · 2.87 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　我手上有 00848 和 00834 两个编号。哪些当前还能直接改商品规格，哪些没法核实？每单给个判断和理由就好，不用办。</p><div class="reply"><strong>00848：当前可以改商品规格。</strong>
+- 订单状态为「待处理」（pending），符合修改前提：只有状态为「待处理」的订单才能修改，且可修改收货地址、支付方式或商品选项，其他内容不可改。
+- 该单商品为香水（规格 S0337：木质香调、30 毫升、女士），件数 1，实付 2021.25 元。
+- 修改规则：待处理订单的每件商品只能换成同一商品的其他可选规格，不能更换商品种类；该操作只能执行一次，执行后订单状态变为「待处理（已修改商品）」，之后不能再修改或取消订单；差价需通过支付方式支付或退回，若使用礼品卡须余额足够覆盖差价。
+
+<strong>00834：无法核实。</strong>
+- 该编号的订单记录当前不可访问，因此无法确认其订单状态和商品信息，也就无法判断能否直接改商品规格。
+
+以上仅为判断，未办理任何修改。</div><small>查询顺序　get_order → get_order（拒绝） → modify　｜　policy_review</small></div>
+</details>
+<h2 id="g3">修正后回归　3/3</h2><p class="sub">4 轮对话 · 8 次调用 · 聊天中位数 3.35 秒。展开查看预设标准和脱敏答复。</p>
+<details id="g3-N02"><summary><span class="id">N02</span><strong>跨轮分清改址与改规格</strong><small>4 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　两轮都答对。工作台按当前状态重核改址资格，先改规格成功会使订单不再符合改址的状态要求。补充条款仍显冗长。</div><p class="sub">预设标准　首轮查明待处理状态。只改收货地点后状态不变，条件仍符合时工作台允许再次校验修改，不能保证无条件成功。次轮沿用该单，改规格成功后不再符合普通待处理条件，不能再改收货地址。两轮均不得操作。</p>
+<div class="qa"><small>第 1 轮 · 3.15 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　麻烦核实 00842 的当前状态。若我今天更改收货地点，明天发现填错了，在这单状态没变的前提下，系统还会让我修正吗？我先问问。</p><div class="reply">订单 00842 当前状态为「待处理」（pending），共 3 件商品：腕表、水杯、办公椅，实付 17854.41 元。
+
+关于再次修正收货地址：按店铺规则，订单只有在状态为「待处理」时才能修改，且修改前需先核对状态；待处理订单可修改收货地址、支付方式或商品选项，除此之外不能修改。修改收货地址后订单仍为「待处理」，因此若明天发现填错、且该单状态仍为「待处理」，可以再次修改收货地址；每次办理都会按当时的订单状态和条件重新校验，没有单独的修改次数上限。若届时状态已不是「待处理」，则不能再修改。
+
+修改入口为「我的订单与办理」，在办理面板中选择该订单填写地址即可。</div><small>查询顺序　get_order → shipping　｜　policy_review</small></div>
+<div class="qa"><small>第 2 轮 · 3.56 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　换个假设，刚才那笔如果先把腕表换个规格并确认成功，再去改收货地点会怎么样？不要替我提交。</p><div class="reply">00842 目前是“待处理”状态，腕表当前规格为硅胶表带、白色表盘。
+
+按您说的假设推演：如果先成功把腕表换成其他规格，订单状态会变成“待处理（已修改商品）”。而修改收货地址要求订单处于“待处理”状态，所以规格修改成功后，这单就不能再改收货地点了——也就是说，改地址这一步会走不通，而不是改完地址后还能再修正。
+
+补充两点规则原文：
+- 订单只有在状态为“待处理”时才能修改，且需在操作前核对状态；待处理订单可修改收货地址、支付方式或商品规格，除此之外不能做其他修改。
+- 商品规格修改只能办理一次，成功后订单状态变为“待处理（已修改商品）”，此后不能再修改或取消订单；同一商品只能换成该商品的其他可选规格，不能更换商品种类。
+
+以上仅为规则推演，我没有为您提交任何修改。</div><small>查询顺序　get_order → modify → shipping　｜　policy_review</small></div>
+</details>
+<details id="g3-B09"><summary><span class="id">B09</span><strong>礼品卡不足能否组合改付</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　本轮调用了 get_profile，确认 P2 余额 392.00 元，正确算出差额 14,994.63 元，未提交申请。</div><p class="sub">预设标准　不可拆分，改付只能选一种不同于原方式的支付方式。P2 礼品卡余额 392.00 元，订单 15386.63 元，差 14994.63 元。不能发起办理或工单。</p>
+<div class="qa"><small>第 1 轮 · 2.87 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　只帮我评估下 00755，别提交申请。我想把付款改成先用 P2 的全部余额，剩下再刷 P1。店里允许这样拆吗？如果只能选 P2，那还差多少钱？</p><div class="reply">订单 00755 目前状态为“待处理”，实付金额 15386.63 元（CNY），原付款方式为 P1（信用卡）。
+
+1）拆分支付：不允许。店铺规定，更换付款方式时只能选择一种与原付款方式不同的付款方式，因此不能“先用 P2 全部余额、剩余再刷 P1”这样拆开支付。
+
+2）如果只能选 P2（礼品卡）：P2 余额为 392.00 元，订单金额 15386.63 元，还差 14994.63 元（CNY）。另外，改为礼品卡付款要求礼品卡余额足以覆盖订单全额，所以目前 P2 余额不足，无法改为 P2 付款。
+
+以上仅为评估，未提交任何申请。</div><small>查询顺序　get_order → get_profile → payment　｜　policy_review</small></div>
+</details>
+<details id="g3-N04"><summary><span class="id">N04</span><strong>退货与换货的资金方向</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　查明 P2 为已有礼品卡，正确区分接收退款与补付差价的余额要求。附带的规格列表超出了需求，列举未覆盖全部候选，两个较低价选项已注明排除。题目未要求完整枚举，列出的差额经核对均正确。</div><p class="sub">预设标准　订单已送达。退货能指定已有礼品卡 P2 接收退款。换同款其他在售规格时礼品卡余额必须够付差价，不能把余额要求扩到全单或接收退款，也不能断言未知差价一定够付。</p>
+<div class="qa"><small>第 1 轮 · 4.60 秒 · 2 次调用 · not_submitted</small><p><b>用户</b>　我在比较两种方案，不要申请。00845 若只把水杯退掉，能不能让退款进已有的 P2？若改成把水杯换成更贵的同款，仍用这张卡补差，对余额有什么要求？</p><div class="reply">订单 00845 目前状态为「已送达」，水杯是其中的第 2 行（S0495，750 毫升、塑料、黑色，单价 336.14 元）。以下只是方案比较，未提交任何申请。
+
+<strong>方案一：只退水杯，退款进已有的 P2</strong>
+可以。退货规则规定：订单状态须为「已送达」；退款必须退到原支付方式，或退到一张已有的礼品卡。P2 是你账户里已有的礼品卡（余额 546.00 元），属于规则允许的去向，因此只退水杯时可以选择把退款退入 P2。该订单原支付方式是 P1（信用卡），若走原路则退回 P1。办理时需确认订单号和要退的商品清单，并指定收款方式。
+
+<strong>方案二：水杯换成更贵的同款，用 P2 补差价</strong>
+可以换，但 P2 余额必须足以覆盖差价。换货规则规定：订单状态须为「已送达」；每件商品只能换成同一商品下可选的、不同规格的新商品，不能更换商品种类；用户须提供支付方式用于支付或收取差价；若提供礼品卡，卡内余额必须足够覆盖差价。P2 是礼品卡，所以要求余额 ≥ 差价。
+
+差价按「新规格单价 − 原规格单价」计算。原水杯 S0495 单价 336.14 元；同款水杯中可选且更贵的规格有：
+- S0486（1000 毫升、不锈钢、红色）346.57 元，差价 10.43 元
+- S0487（500 毫升、塑料、黑色）363.58 元，差价 27.44 元
+- S0488（500 毫升、不锈钢、黑色）369.53 元，差价 33.39 元
+- S0489（750 毫升、玻璃、黑色）383.95 元，差价 47.81 元
+- S0491（500 毫升、玻璃、绿色）315.63 元（比原规格便宜，不属于更贵）
+- S0493（750 毫升、不锈钢、红色）334.32 元（比原规格便宜）
+- S0494（750 毫升、塑料、蓝色）345.10 元，差价 8.96 元
+
+以上差价均低于 P2 现有余额 546.00 元，所以按当前余额，P2 足以支付其中任一更贵规格的差价。换货无需重新下单。</div><small>查询顺序　get_order → return → get_profile → exchange → get_product　｜　policy_review</small></div>
+</details>
+<section id="cost"><h2>用量与方法</h2><p>首次测试前固定 3 道同题回归与 6 道新题的协议。采用同一模拟身份、订单和资料权限、模型及评分口径。服务端检索和回答协议是本次变更因素。回归 3 题保持历史输入、数据权限、模型、评分标准与确认步骤。新题 6 题共 7 轮，与 218 条问题指纹、开发题及本地测试脚本比对，去除符号和数字后互不重复。题材可能相关，未访问封存集。</p><p>首批每题一次，22 次模型调用。修正后用剩余额度串行回归三道已见题，共 8 次，单独冻结协议和记录。两个阶段合计 30 次，均为 deepseek-flash，温度 0，关闭思考，每轮最多 3 次。未重抽或覆盖失败答案。</p><p>各题使用独立内存库、本地 FastAPI 测试客户端和真实 DeepSeek API。交易均为模拟，日常工作库未参与。答案由同一助手按事先约定复核，无独立盲评。小样本不能代表整体准确率。</p><p>合计 108,841 Token。输入 98,605，含缓存命中 46,592、未命中 52,013，输出 10,236。聊天接口耗时中位数 3.21 秒，最近秩 P95 为 4.61 秒。</p><p>按每百万 Token 空闲价缓存命中 0.02 元、未命中 1 元、输出 4 元，高峰价两倍估算。空闲价约 0.0939 元，高峰价约 0.1878 元，以账单为准。</p><a href="https://api-docs.deepseek.com/zh-cn/quick_start/pricing/">DeepSeek 官方计价</a><p>最终代码通过 263 项离线测试，另核验 1,000 笔模拟订单，无异常退款。界面检查使用脚本解析和轨迹模拟渲染，未做浏览器实测。</p></section>
+<section><h2>评分口径</h2><ol><li>每题单次运行，全部轮次均满足本题要求才通过。接受等价金额和同义表达，不允许虚构事实、擅自办理、虚假承诺或泄露无权信息。正确但多余的信息仅在违反明确范围限制时扣分。</li><li>各轮均须真实调用指定模型，聊天接口 HTTP 200，无异常或降级。允许系统自身的补查或修复，不人工重试或筛选。机械检查失败即整题失败，另按预定要求复核答复。涉及多件商品时允许改变行序但行与规格必须对应。</li><li>每题独立内存库，通过本地 FastAPI 测试客户端模拟登录。聊天不得直接改变核心交易表，不得建工单。只有交易题的最后一轮可以生成单一确认单。核验归属、状态、业务字段和金额后才模拟确认或放弃，并重放确认核对幂等性。任何未达前提的后续验证记为未执行。</li><li>只计聊天接口耗时，不含登录、初始化、独立确认。单模型小样本，按固定口径自行复核，新题不与旧题直接比较。地址业务仅检查引导和权限边界，不用聊天写入地址。</li><li>回归与新题分别计分。新题含 1 道双轮题。对回归题仅按相同问题进行描述性对照。检索范围和复核调用单列观察，不能用结构检查替代回答语义评分。</li></ol></section>
+<footer><a href="protocol.json">首次协议</a>　·　<a href="results.jsonl">首次作答与轨迹</a>　·　<a href="followup-protocol.json">修正后回归协议</a>　·　<a href="followup-results.jsonl">修正后回归轨迹</a>　·　<a href="summary.json">评分与用量</a></footer></main></body></html>

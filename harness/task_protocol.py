@@ -2,13 +2,14 @@
 from copy import deepcopy
 import json
 
+from . import retail_policy
 from .case_state import reorganize
+from .retail_requests import chat_schema, checked_draft, discover
 from .retrieval import NAMES, RETAIL_READS
 from .dialogue import SUMMARY_PROMPT, summary_batch, stage_summary
 from .order_query import FIELDS, SORTS, TOTALS
 
-MAX_CALLS = 3
-TOOLS = """工具仅可读。get_order 查指定订单商品、金额和状态，get_logistics 查物流与时间，
+TOOLS = """queries 只用于查证。get_order 查指定订单商品、金额和状态，get_logistics 查物流与时间，
 get_status 查已有退款、审批与工单进度。三者 argument 为用户明确提供的五位订单号。
 search_policy 查公开规则和商品资料。保留必要的型号、数值和单位，省去私人信息。
 判断用户给的编号是不是订单线索。需要通过订单确定商品时，在同一批中提出 get_order 和 search_policy，用 {商品} 引用该订单查到的商品名。公开检索本身不能查出订单商品。不同订单的专属问题分任务查询。
@@ -25,32 +26,20 @@ TASK_KINDS = """按用户要得到的结果为每项任务选择 answer_kind，�
 政策应用：要把条款或商品资料用于用户的条件、订单、假设或目标，给出计算、比较、资格、可行性或能否保证的判断。即便只需查政策，仍属应用。
 事实与计算：只需记录、用户给定数据或一般推理，不依赖政策。
 同一问题可含多类诉求，逐项处理。某一项既要条款又要应用结果时按政策应用处理。"""
-PLAN = """先识别本轮意图 route，再将每个独立诉求拆成一项可单独核查的任务。
-knowledge 通用咨询，order 具体订单，complex 多项依赖或歧义，operation 仅限明确要求实际办理业务。
-先比较资料语言与回复语言（默认用户提问语言）。不同时 translate_policy=true，除非用户要求原文。相同或无政策库时填 false。
-假设、咨询或明确不办理都不能归为 operation。goal 写用户需要的结论类型，不预判结果。
-required_answer 必须覆盖用户本轮的全部实际诉求，保留对象、条件、所求量、分组和格式。每一项都必须能从用户原话中找到依据。禁止擅自增加用户没问的细节、备用方案、后续业务或建议。为判断答案而收集的中间信息只放进 queries。
+PLAN = """填写 route、translate_policy 和 tasks。其他可选字段仅在适用时填写。
+route：knowledge 通用咨询，order 具体订单，complex 多项依赖或歧义，support 明确请求人工接手或登记工单，operation 仅限要求系统准备订单交易预览（取消、修改、退换）。根据客户要求谁来做什么选择。咨询、假设、旧请求不能授权。
+办理任务用 customer_choices 逐段摘录本轮客户已表达的选择原话，分别保留操作对象、范围、原因、目标和付款选择等已给信息。不要推测、补全或把假设当作选择。
+用户禁止办理、拒绝建单或要求仅核对不操作时，标记 no_writes=true。用户明确请求的服务与被拒绝的其他业务应分别理解。服务端决定可用操作，生成待确认预览不会执行交易。
+按时间顺序理解历史，沿用仍有效的条件与更正。excluded_ids 列用户明确排除或更正掉的单号。只查相关对象，涉及当前状态时重查。
+资料语言不同于回复语言（默认用户提问语言）时 translate_policy=true，除非用户要求原文。
+每个独立诉求一项任务，同组订单合并。required_answer 写用户所求的具体结果，保留对象、条件、量、单位、分组和格式。检查是否遗漏，禁止预判结论或添加原话没有的要求。中间步骤只写进 queries。
 """ + TASK_KINDS + """
-应用任务的 required_answer 写清每个对象、要判断或计算的结果和单位。保留用户指定的答案范围，不把查询步骤列为交付内容。
-涉及政策时，只写用户要核实的问题。严禁在任务中预填政策结论、办理路径、执行能力或推测性的例子。提交计划前，删除替用户加的要求，补回漏掉的原始诉求。
-mode 仅描述程序可辅助计算的部分。ids 匹配单号、totals 统计、rows 明细、reason 其他。
-程序未支持的计算或判断仍须保留在 required_answer 并查询所需原始字段。
-display_fields 只有 rows 需要填写。填写最终要展示的字段，不列中间计算、筛选或检索所用的字段。
-filters 是筛选条件。各字段之间须同时成立，同字段的多个 eq 表示任选其一。单号列表写在 queries，不必作为筛选条件。
-数值写不含单位的十进制字符串，布尔值用是或否。eq/ne/gt/gte/lt/lte 依次是等于、不等于、大于、至少、小于、至多。
-contains 仅匹配商品。整单状态时限、能否免审核直接申请、是否超过审核线使用相应布尔字段，资格由程序试算。
-aggregates 只列要求的统计。sort 无排序要求时用无，最大或最小值含并列会先保留极值对应的全部订单再汇总。
-时间筛选按当地日历日，值写 YYYY-MM-DD。运输天数为送达日减交接日，提前天数为预计送达日减实际送达日，延迟为负。
-limits 摘录本轮用户明确的范围、格式或排除条件原文。没有要求的列表均写 []。
-同组订单合为一项任务，逐一查询相关单号。excluded_ids 仅列用户明确排除或更正掉的单号。
-历史用户摘要在前，之后的用户原话由早到晚。本轮问题优先，沿用仍有效的条件与更正。旧请求不能授权本轮操作。
-只查询本轮涉及的对象。指代依赖业务状态时，利用已给的编号重新查证；仅询问规则时不必重复查单。
-用户拒绝办理、提交、建单或要求仅核对且不操作时 no_writes=true。
-每个任务 assumptions 逐段原样摘录本轮用户给出的假设、计算前提和条件，不要改写，不含结论。无则 []。不要把输出要求、问题本身或指令当作条件。
-同一方案的条件放在同一任务，不同方案不可互相套用。假设不代表授权，不证明真实业务状态。
-每项 queries 只列直接回答所必需的查询。仅用户明确询问已有业务进展时 needs_status=true 并查 get_status。
-其他任务不要顺带查进度。覆盖所有相关对象。涉及政策判断时，检索适用于该对象和业务环节的条款，包含影响结论的条件与例外。
-整单退款资格、时限或金额审核试算时 check_refund=true 并查订单。缺用户输入可留空查询。""" + TOOLS
+assumptions 逐段原样摘录本轮假设与计算前提，不含指令或结论。不同方案的条件分开，不能当作已核实的事实。
+queries 只列必要查询，覆盖各相关对象和适用条款、例外，无需查或缺输入填 []。仅明确询问已有业务进展时 needs_status=true 并查 get_status。
+以下计算参数与 tasks 同级。mode 默认 reason。仅需匹配单号用 ids，统计用 totals，明细用 rows 并在 display_fields 列最终展示字段。枚举不支持的需求保留在 required_answer，查原始证据，不自造字段。
+filters 各条件同时成立，同字段多个 eq 任选其一。单号列表写在 queries。数值为无单位十进制字符串，日期为当地 YYYY-MM-DD。contains 仅匹配商品。运输天数为送达日减交接日，提前天数为预计送达日减实际送达日。
+aggregates 只列要求的统计。sort 极值含并列先保留全部并列订单再汇总。limits 摘录用户指定的范围、格式或排除条件原文。
+""" + TOOLS
 ANSWER = """你是一名依据真实业务资料回答问题的电商客服。以用户本轮原话为准，历史用于理解指代和仍有效的条件。任务清单是草案。对照原话独立判断每一项需要什么结果，补齐漏项，纠正误解。
 
 1. 政策陈述。只问规定、流程或商品说明本身，适用原文能完整回答时优先引用原句。保留适用条件、例外和确定程度。
@@ -59,7 +48,8 @@ ANSWER = """你是一名依据真实业务资料回答问题的电商客服。�
 4. 回答范围。内部可以充分推理，最终只呈现用户要求的内容和影响结论的必要条件。用户限定了输出范围时，按该范围交付，筛选过程、中间数据、额外引文等留在内部。
 5. 停止条件。逐项答完就停。不要为了显得全面而增加假设、推测、提醒或补充建议。
 
-本轮工具只读。没有办理业务，不承诺代办。用户假设不能当作已核实的事实或授权。
+计算明细仅作辅助。逐项对照用户原话与获准的分单记录核对字段，区分不同含义的值，不能让不完整的计算明细缩小答复范围。
+根据本轮可用服务选择 action，由系统校验并执行相应步骤。查询证据用 queries，服务动作直接用 action。用户假设不能当作已核实的事实或授权。text 中不得模拟确认单、要求用户确认交易或声称已办理。
 有更正时用 corrections 记录，task_id 填原任务编号，新增漏项填 0。quote 连续摘录本轮用户原话，required_answer 写实际诉求。补查后沿用已核实的更正。
 """
 
@@ -77,11 +67,27 @@ TRANSLATE = """本轮须翻译资料。回复使用用户指定的语言，默�
 text 写完整答复。政策部分只忠实翻译，保留条件、例外与确定程度，不自行解释或引申。另按需给出订单事实、计算、适用性判断和证据缺口。
 """
 
-ACTIONS = """选择合适的 action。
+READ_ACTIONS = """选择合适的 action。
 answer 已能回答，包含能按用户给定前提作答的情况。
 clarify 缺少用户信息或现有数据源无法确认，先回答已知部分，再说明缺口，按需追问。
-lookup 只有尚缺决定性依据、可补查且工具能提供新证据时使用。不要重复已读取的同一对象同一工具，不会返回更多字段。queries 只填新查询。
-handoff 仅限确需且允许人工核实时使用，列全 covered，不得声称已经转接。
+"""
+POLICY_SCOPE = """
+咨询具体业务的规则、资格、操作入口或限制时，主动用 search_policy 查询并填 business 指明业务。
+按用户需求分别查相关业务，argument 简述查证目标。只有通用政策或商品资料查询才省略 business。
+办理预览也请用 search_policy 的 business 选取对应业务，同时查询相关订单。系统会按本轮已查业务和订单状态加载可用参数。
+已查业务不符合需求时可通过 lookup 查询其他业务。查询不改变办理权限。以下只列业务编号与名称。
+""" + "、".join(f"{k} {v}" for k, v in retail_policy.LABELS.items())
+
+POLICY_REVIEW = """
+作答前逐项核对用户要改的对象、业务、适用前提和结果。条款仅适用于标出的业务。通用背景、其他业务和历史记录不能单独证明本次的次数、强制条件、禁止、时效承诺或不可逆性。
+区分店铺政策与工作台实际行为。证据不一致时，只陈述明确适用且能核实的部分，影响用户决定的冲突应说明。缺少关键依据先按业务补查，仍不足就说明缺口。
+区分当前记录与用户选择的目标，分别核对其约束。内部可以检索多个对象，回答范围仍由用户决定。查到的候选片段和商品列表可能不完整，不能推断已覆盖全部选项。"""
+
+CHECKS = """
+用本轮业务核对表复核结论。answer 或 quote 须填 rule_checks，涉及的每项业务一条。basis 只列该业务的工作台编号或适用条款编号，不用原句编号。逐字引用只用该业务本轮适用条款中的原句。
+frequency 仅描述同一业务重复办理。通常填 omit 且正文不谈次数。确需说明时使用对应的次数标记。跨业务先后关系按前一项的成功后状态和下一项的所需状态判断，不要把状态冲突当成次数限制。
+先填写内部核对信息，再写给客户的 text。每项诉求只说一次结论，仅保留能改变结论的条件。需要翻译时只翻译直接支持该结论的部分，不附整段条款。"""
+LOOKUP = """lookup 只有尚缺决定性依据、可补查且工具能提供新证据时使用。不要重复已读取的同一对象同一工具，不会返回更多字段。queries 只填新查询。
 covered 记录已处理的原任务编号，纠正或说明缺口也算处理。text 只写可直接发给用户的答复。lookup 时写补查不可用时仍能给用户的答复。""" + TOOLS
 
 
@@ -97,6 +103,32 @@ def choice(*values):
     return dict(type="string", enum=list(values))
 
 
+def retail_queries(available):
+    """只给政策查询提供业务选择，账户工具固定为本人，其他查询保持各自的参数。"""
+    policy = obj(tool=choice("search_policy"), argument=TEXT)
+    policy["properties"]["business"] = choice(*retail_policy.LABELS)
+    branches = [policy]
+    for group, argument in ((("list_orders", "get_profile"), choice("self")),
+                            (("get_order", "get_logistics", "get_status"), dict(type="string", pattern="^[0-9]{5}$")),
+                            (("get_product",), TEXT)):
+        offered = [name for name in group if name in available]
+        if offered:
+            branches.append(obj(tool=choice(*offered), argument=argument))
+    return dict(type="object", oneOf=branches)
+
+
+def offer_review(fields, scopes):
+    """先列核对所需的字段，最后单独约束客户可见正文，不截断模型答复。"""
+    refs = dict.fromkeys(ref for row in scopes.values() for ref in (row["工作台编号"], *row["适用条款"]))
+    fields["rule_checks"] = array(obj(business=choice(*scopes), basis=array(choice(*refs)),
+                                      frequency=choice("omit", "once", "recheck")), limit=len(scopes))
+    text = fields.pop("text")
+    fields["text"] = {**text, "description": (
+        "逐项按本轮所求及用户限定原话给出最短完整答复。用户只问条件或资格时给结论和必要理由，"
+        "不展开未要求的明细、举例、其他情形或附带建议。用户明确要求的清单、数值和例外须答全。"
+        "内部编号与复核过程不写入正文。")}
+
+
 TEXT = dict(type="string")
 ID = dict(type="integer")
 QUERIES = array(obj(tool=choice(*NAMES), argument=TEXT))
@@ -104,47 +136,58 @@ SCOPE = dict(mode=choice("rows","ids","totals","reason"), display_fields=array(c
             filters=array(obj(field=choice(*FIELDS), op=choice("eq","ne","gt","gte","lt","lte","contains"), value=TEXT)),
             aggregates=array(choice(*TOTALS)), sort=choice(*SORTS), limits=array(TEXT))
 ACTIONS_WITH_TEXT = ("answer", "clarify", "lookup", "handoff")
-# 整单操作也保留模型标出的行号，让办理节点核对是否误选了部分商品。
-DRAFT_FIELDS = {
-    "cancel": {"reason", "lines"},
-    "payment": {"payment", "lines"},
-    "modify": {"lines", "replacements", "payment"},
-    "return": {"lines", "payment"},
-    "exchange": {"lines", "replacements", "payment"},
-}
+TASK = obj(goal=TEXT, required_answer=TEXT, answer_kind=choice(*KINDS), assumptions=array(TEXT), customer_choices=array(TEXT),
+           needs_status=dict(type="boolean"), queries=QUERIES)
+TASK["required"] = ["required_answer", "answer_kind", "queries"]
+PLAN_SCHEMA = obj(route=choice("knowledge", "order", "support", "operation", "complex"),
+                  translate_policy=dict(type="boolean"), tasks=array(TASK),
+                  no_writes=dict(type="boolean", description=(
+                      "本轮用户禁止申请服务时填 true。operation 只能申请待确认预览，"
+                      "support 申请登记工单。执行交易的授权由用户另行在确认单上给出。")),
+                  excluded_ids=array(TEXT), **SCOPE)
+PLAN_SCHEMA["required"] = ["route", "translate_policy", "tasks"]
 SCHEMA = {
-    "plan": obj(route=choice("knowledge", "order", "operation", "complex"),
-                translate_policy=dict(type="boolean"), excluded_ids=array(TEXT), no_writes=dict(type="boolean"), check_refund=dict(type="boolean"),
-                tasks=array(obj(goal=TEXT, required_answer=TEXT, answer_kind=choice(*KINDS), assumptions=array(TEXT),
-                                needs_status=dict(type="boolean"), queries=QUERIES)), **SCOPE),
+    "plan": PLAN_SCHEMA,
     "answer": obj(action=choice("quote", *ACTIONS_WITH_TEXT),
                   corrections=array(obj(task_id=ID, quote=TEXT, required_answer=TEXT)),
                   queries=QUERIES, covered=array(ID), quotes=array(TEXT), text=TEXT),
 }
 
 
-def validate(value, schema):
+class SchemaError(ValueError):
+    """只携带协议内的字段名、数组位置和固定原因，未知键不进入日志。"""
+
+    def __init__(self, path, reason):
+        super().__init__(reason)
+        self.path = path
+        self.reason = reason
+
+
+def validate(value, schema, path="$"):
     kind = schema["type"]
     if type(value) is not {"array": list, "object": dict, "integer": int, "string": str, "boolean": bool}[kind]:
-        raise ValueError("字段类型无效")
+        raise SchemaError(path, "type")
     if kind == "object":
-        if not set(schema["required"]) <= value.keys() <= schema["properties"].keys():
-            raise ValueError("字段不匹配")
+        for key in schema["required"]:
+            if key not in value:
+                raise SchemaError(f"{path}.{key}", "missing")
+        if value.keys() - schema["properties"].keys():
+            raise SchemaError(path, "extra")
         for key, item in value.items():
-            validate(item, schema["properties"][key])
+            validate(item, schema["properties"][key], f"{path}.{key}")
     elif kind == "array":
         if schema is not QUERIES and len(value) > schema["maxItems"]:
-            raise ValueError("数组长度超限")
+            raise SchemaError(path, "limit")
         # 查询逐条做授权和参数校验，非法请求不能覆盖同批有效任务。
         if schema is not QUERIES:
-            for item in value:
-                validate(item, schema["items"])
+            for index, item in enumerate(value):
+                validate(item, schema["items"], f"{path}[{index}]")
     elif "enum" in schema and value not in schema["enum"]:
-        raise ValueError("无效枚举")
+        raise SchemaError(path, "enum")
 
 
 def statement_only(state):
-    # 未分类的旧任务仍能引用原句，但需模型对照原话给出完整答复。
+    # 只有明确标为政策陈述的任务允许直接引用原句作答。
     return bool(state.tasks) and all(x.get("answer_kind") == STATEMENT for x in state.tasks)
 
 
@@ -176,25 +219,7 @@ def offered_schema(schema, stage, unavailable):
     return wire
 
 
-def transaction_draft(raw, schema, t):
-    if not schema:
-        raise ProtocolError("proposal_not_allowed")
-    if not isinstance(raw, dict) or not isinstance(raw.get("action"), str):
-        raise ProtocolError("invalid_transaction")
-    # 仅丢弃其他业务的已知参数。未声明的指令（如直接确认）不能混入草稿。
-    unused = schema["properties"].keys() - {"action", "order_id"} - DRAFT_FIELDS.get(raw["action"], set())
-    draft = {k: v for k, v in raw.items() if k not in unused}
-    try:
-        validate(draft, schema)
-    except ValueError as exc:
-        raise ProtocolError("invalid_transaction") from exc
-    skipped = sorted(k for k in unused if raw.get(k))
-    if skipped:
-        t.trace.record(dict(stage="transaction_fields_ignored", fields=skipped))
-    return draft
-
-
-def parse_answer(raw, t, wire):
+def parse_answer(raw, t, wire, context=None, *, repair=None):
     """按动作取用数据。可选标注逐条处理，不把无关参数传到业务节点。"""
     if not isinstance(raw, dict):
         raise ProtocolError("invalid_answer")
@@ -217,11 +242,17 @@ def parse_answer(raw, t, wire):
 
     result = dict(action=action, text=raw["text"] if isinstance(raw.get("text"), str) else "",
                   queries=items("queries"))
+    if "projection_complete" in wire["properties"] and isinstance(raw.get("projection_complete"), bool):
+        result["projection_complete"] = raw["projection_complete"]
     if action == "propose":
-        result["transaction"] = transaction_draft(raw.get("transaction"), wire["properties"].get("transaction"), t)
+        if "transaction" not in wire["properties"]:
+            raise ProtocolError("proposal_not_allowed")
+        result["transaction"] = checked_draft(
+            raw.get("transaction"), t, only=repair.fixed["action"] if repair else None).model_dump()
     ignored = 0
     for key in ("covered", "corrections", "quotes"):
-        if key == "quotes" and t.execution.translate_policy:
+        if key == "quotes" and key not in wire["properties"]:
+            result["quotes"] = []
             continue
         result[key] = []
         if key in raw and not isinstance(raw[key], list):
@@ -233,16 +264,29 @@ def parse_answer(raw, t, wire):
                 ignored += 1
             else:
                 result[key].append(item)
+    if "rule_checks" in wire["properties"] and (
+            action in ("answer", "quote") or action == "clarify" and (raw.get("rule_checks") or result["quotes"])):
+        checks = raw.get("rule_checks", [])
+        try:
+            validate(checks, wire["properties"]["rule_checks"])
+        except SchemaError:
+            raise PolicyReviewError("invalid_review") from None
+        issue = retail_policy.check_basis(context["本轮业务核对"], checks, result["quotes"],
+                                          context.get("可引用的店铺资料", ()))
+        if issue:
+            raise PolicyReviewError(issue)
+        result["rule_checks"] = checks
+        refs = {row["business"]: context["本轮业务核对"][row["business"]]["工作台编号"]
+                for row in checks if row["frequency"] != "omit"}
+        t.trace.record(dict(stage="policy_review", checks=checks, frequency_sources=refs))
     ignored += len(raw.keys() - result.keys())
     if ignored:
         t.trace.record(dict(stage="answer_fields_ignored", count=ignored))
     return result
 
 
-def ask(model, t, stage, prompt, data, *, sentences=None):
+def ask(model, t, stage, prompt, data, *, sentences=None, repair=None):
     state = t.execution
-    if state.model_calls >= MAX_CALLS:
-        raise ValueError("达到模型请求上限")
     state.model_calls += 1
     if "历史查询结果" in data or "历史用户摘要" in data:
         prompt = HISTORY + "\n" + prompt
@@ -258,11 +302,21 @@ def ask(model, t, stage, prompt, data, *, sentences=None):
                             passages=len(data.get("可引用的店铺资料", [])),
                             computed="已计算的部分" in data, can_lookup=data["可补查"]))
         guidance, schema = answer_protocol(state, sentences)
-        prompt += guidance + "\n" + ACTIONS
+        if state.allow_proposal:
+            schema["properties"].pop("quotes", None)
+            prompt += "\n办理时用用户要求的语言说明必要条件，不附原文。\n" + LOOKUP
+        else:
+            prompt += guidance + "\n" + READ_ACTIONS + LOOKUP
+        if state.branch == "order" and state.selection and state.scope["mode"] in ("rows", "ids"):
+            schema["properties"]["projection_complete"] = dict(type="boolean")
+            prompt += """
+对照问题与计算明细，若只展示计算明细就能准确答全且没有多余字段，填 projection_complete=true。
+若字段有遗漏、含义不符或超出用户范围，填 false，按原话从获准记录组织完整 text。"""
     batch = summary_batch(data) if stage == "plan" else 0
     if batch:
         prompt += f"\n另在 summary 中仅归纳历史用户消息的前 {batch} 条，不含本轮问题。\n" + SUMMARY_PROMPT
-        schema = obj(**schema["properties"], summary=TEXT)
+        schema = {**schema, "properties": {**schema["properties"], "summary": TEXT},
+                  "required": [*schema["required"], "summary"]}
 
     def skip_summary():
         nonlocal batch
@@ -277,27 +331,78 @@ def ask(model, t, stage, prompt, data, *, sentences=None):
         wire = deepcopy(wire)
         fields = wire["properties"]
         queries = fields["tasks"]["items"]["properties"]["queries"] if stage=="plan" else fields["queries"]
-        queries["items"]["properties"]["tool"] = choice(*NAMES,*RETAIL_READS)
+        names = [name for name in (*NAMES, *RETAIL_READS) if name not in state.unavailable_tools]
+        if state.scoped_policy and "search_policy" in names:
+            queries["items"] = retail_queries(names)
+            prompt += POLICY_SCOPE
+            if stage == "answer":
+                prompt += POLICY_REVIEW
+                scopes = data.get("本轮业务核对")
+                if scopes and not state.allow_proposal:
+                    offer_review(fields, scopes)
+                    prompt += CHECKS
+        else:
+            queries["items"]["properties"]["tool"] = choice(*names)
         prompt += """
-当前零售工具还支持 list_orders 与 get_profile，argument 均填 self，分别查本人单号列表和支付方式。
-get_product 按中文商品名或 S 规格编号查可用选项和价格。查询实际规格优先用 get_product，英文政策用 search_policy。
-仅适用当前零售政策，check_refund 填 false。订单状态以原始状态为准，办理后查最新状态不能只用历史快照。
+list_orders 与 get_profile 的 argument 均填 self，不带 business。前者查本人单号列表，后者查当前客户支付编号、渠道和礼品卡余额。需要账户事实时主动查 get_profile，政策检索不能代替账户查询。
+get_order 的支付方式是账户内编号，支付渠道是类型。get_logistics 仅提供最新物流、包裹数和运单号尾号。
+get_product 按 S 规格编号核验该规格的选项、可选性和价格，按中文商品名查同款候选。英文政策用 search_policy。
+仅适用当前零售政策。订单状态以原始状态为准，办理后查最新状态不能只用历史快照。
 修改资料请引导从办理面板输入地址，不让客户在聊天中提交地址、邮箱或支付凭据。
 客户可在订单与办理面板核对完整信息。不得声称已完成任何写操作。"""
         if stage=="answer" and state.allow_proposal:
-            fields["action"]["enum"].append("propose")
-            transaction = obj(action=choice(*DRAFT_FIELDS),
-                              order_id=TEXT,reason=TEXT,lines=array(ID,limit=20),
-                              replacements=array(TEXT,limit=20),payment=TEXT)
-            transaction["required"] = ["action", "order_id"]
-            fields["transaction"] = transaction
-            prompt += """
-仅用户明确要求办理且信息齐全时可选 action=propose，附 transaction 让程序创建待确认单，不会直接执行。
-transaction.action 填 cancel 取消、payment 改支付、modify 改规格、return 退货、exchange 换货。order_id 填已查到的单号。
-取消整单只需单号和 reason（no longer needed 或 ordered by mistake），按原支付方式退款，不代选原因。
-更换支付方式填 payment。退货填 lines 和 payment。改规格或换货还需 replacements。
-lines 是用户选择的商品行号，replacements 是按行对应的目标 S 规格号，payment 是本人选择的 P 编号。
-缺少客户选择时用 action=clarify，在 text 中直接追问，不替客户选择。"""
+            actions = discover(t, only=repair.fixed["action"] if repair else None)
+            t.trace.record(dict(stage="business_discovery", actions=list(actions),
+                                labels=[retail_policy.LABELS[key] for key in actions]))
+            fields["action"] = choice("clarify", "lookup")
+            if actions:
+                fields["action"] = choice("propose", "clarify", "lookup")
+                fields["transaction"] = chat_schema(actions=actions)
+            data["办理阶段"] = {
+                "当前": "根据用户明确要求准备待确认预览，核对所选业务的必填项",
+                "预览后": "由客户在确认单核对全部选择并决定确认或放弃，只有确认后才执行",
+                "需要追问": "存在未提供、无法唯一确定或互相冲突的选择，或当前条件不适用"}
+            if actions:
+                prompt += """
+本次可用的 transaction 分支分别列出业务、字段和选项。只选客户明确要求的一项业务，按该结构填写全部必填参数。
+已查明订单、选择齐备且符合条件时，选 propose 生成待确认预览，text 留空。系统在展示预览后才收集执行确认。
+按原意理解客户用语，语义唯一时无需让客户重复选项名称。未表达、相互冲突或有歧义的选择必须追问，不能代选。
+当前分支不符合原话时，按需补查相关业务或说明缺口，不能改办另一项业务。"""
+            else:
+                prompt += """
+当前没有匹配的聊天办理参数。按需核实订单或补查对应业务，仍不可办理时选 clarify 说明缺口、适用条件或表单入口。
+不能代选其他业务、模拟确认单或声称已经办理。"""
+            if "客户选项原话核对" in data:
+                prompt += ("\n客户选项原话核对中的 fields 已对照本轮原文。复核语义与范围无误且其他参数齐全时，"
+                           "把对应 value 直接用于 propose 预览，不再让客户复述。missing 中的字段需追问。"
+                           "核对结果不能代替客户本人授权，也不能改变用户指定的范围。")
+            if repair:
+                data["办理草稿核对"] = {"业务": repair.fixed["action"], "单号": repair.fixed["order_id"],
+                                      "保留字段": sorted(repair.fixed), "缺少字段": repair.fields}
+                prompt += ("\n上次草稿缺少必填参数。保留已有参数，依据客户明确表达的选择补齐同一业务。"
+                           "找不到依据时必须用 clarify 追问，禁止猜测或更换业务。")
+    if stage == "answer":
+        fields = wire["properties"]
+        available = list(fields["action"]["enum"])
+        if not data["可补查"]:
+            available.remove("lookup")
+            prompt += "\n本次不能补查，基于已取得的证据回答或说明缺口。"
+        if "handoff" in available:
+            if data["允许转人工"]:
+                prompt += ("\naction=handoff 会提交人工工单。客户明确请求人工服务或确需人工核实时使用，"
+                           "列全 covered。系统会附上本轮原话并返回工单回执，text 仅写已核实的答复，不能声称已经转接。")
+                if state.branch == "support":
+                    prompt += "\n对照原话确认客户是否主动要求人工服务。如确有此要求，直接选 handoff，无需先由模型解决其业务问题。"
+            else:
+                available.remove("handoff")
+        wire = {**wire, "properties": {**fields, "action": choice(*available)}}
+        if "propose" in available:
+            wire["properties"]["action"]["description"] = (
+                "按客户选择的完整性决定。能唯一填写预览就选 propose。仅欠最终执行确认不属于缺项。"
+                "缺乏用户选择或有歧义时才追问，禁止代选。需更多工具证据时按本轮可用范围补查。")
+        data["本轮可用服务"] = {name: desc for name, desc in (
+            ("propose", "提交交易草稿，系统核验后生成待确认单，不执行交易"),
+            ("handoff", "向人工客服登记工单，由系统返回回执")) if name in available}
     msg = model.ask(prompt, data, turn=t.model_context, stage=stage,
             **({"on_trim": skip_summary} if batch else {}),
             max_tokens=2048 if stage == "answer" or batch else 1536,
@@ -308,18 +413,26 @@ lines 是用户选择的商品行号，replacements 是按行对应的目标 S �
     try:
         result = json.loads(msg.tool_calls[0].function.arguments)
     except (TypeError, ValueError) as exc:
+        if stage == "plan":
+            raise PlanError("$", "json") from exc
         raise ProtocolError("invalid_json") from exc
     if stage == "answer":
-        return parse_answer(result, t, wire)
+        return parse_answer(result, t, wire, data, repair=repair)
     summary = result.pop("summary", "") if "summary" in schema["properties"] and isinstance(result, dict) else ""
     try:
         validate(result, SCHEMA["plan"])
-    except ValueError as exc:
-        raise ProtocolError("invalid_plan") from exc
+    except SchemaError as exc:
+        raise PlanError(exc.path, exc.reason, result) from exc
     if batch:
         stage_summary(t, summary, batch)
-    # 模型协议使用一层参数，避免把任务数组或授权标志错误地嵌入回答范围。
-    scope = {key: result.pop(key) for key in SCOPE}
+    # 仅补齐与查询、展示有关的默认值。保留用户限制项是否缺省的信息。
+    result.setdefault("excluded_ids", [])
+    for task in result["tasks"]:
+        task.setdefault("goal", task["required_answer"])
+        task.setdefault("assumptions", [])
+        task.setdefault("needs_status", False)
+    defaults = dict(mode="reason", sort="无")
+    scope = {key: result.pop(key, defaults.get(key, [])) for key in SCOPE}
     fields = scope.pop("display_fields")
     scope["fields"] = fields if scope["mode"] == "rows" else ["单号"] if scope["mode"] == "ids" else []
     result["scope"] = scope
@@ -330,6 +443,31 @@ class ProtocolError(ValueError):
     """仅记录固定错误类别，不打印模型输出或用户资料。"""
 
 
+class PolicyReviewError(ProtocolError):
+    """本轮规则依据不适用于所选业务。"""
+
+
+class PlanError(ProtocolError):
+    """修复只传回结构错误。初稿的禁止写入和排除范围不能被重试放宽。"""
+
+    def __init__(self, path, reason, raw=None):
+        super().__init__("invalid_plan")
+        self.path, self.reason = path, reason
+        plan = raw if isinstance(raw, dict) else {}
+        route = plan.get("route")
+        self.route = route if route in PLAN_SCHEMA["properties"]["route"]["enum"] else None
+        # 缺省、明确禁止和类型错误是不同情况。损坏的限制项按禁止处理。
+        self.no_writes = None if "no_writes" not in plan else plan["no_writes"] is not False
+        excluded = plan.get("excluded_ids", [])
+        try:
+            validate(excluded, PLAN_SCHEMA["properties"]["excluded_ids"])
+        except SchemaError:
+            self.excluded = None
+        else:
+            self.excluded = excluded
+
+
 def failure(t, target, exc):
     code = str(exc) if isinstance(exc, ProtocolError) else type(exc).__name__
-    t.trace.record(dict(stage="fallback", target=target, error=code))
+    diagnostic = dict(field=exc.path, reason=exc.reason) if isinstance(exc, SchemaError) else {}
+    t.trace.record(dict(stage="fallback", target=target, error=code, **diagnostic))

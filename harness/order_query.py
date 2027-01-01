@@ -3,24 +3,24 @@ from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import operator
 
-ORDER = {"下单时间": "下单时间", "商品": "商品", "状态": "状态", "实付": "实付元", "币种": "币种", "件数": "件数", "签收天数": "签收天数"}
+ORDER = {"下单时间": "下单时间", "商品": "商品", "状态": "状态", "实付": "实付元", "币种": "币种",
+         "件数": "件数", "签收天数": "签收天数", "支付方式": "支付方式", "支付渠道": "支付渠道",
+         "原支付": "原支付元"}
 SHIPPING = {"物流状态": "物流状态", "承运商": "快递公司", "运单号": "快递单号", "物流动态": "最新物流",
+            "包裹数": "包裹数", "运单号尾号": "运单号尾号",
             "预计送达": "预计送达时间", "交接时间": "交接承运商时间", "送达时间": "实际送达时间"}
 SERVICE = {"审核进度": "审核进度", "退款进度": "退款进度", "退款金额": "退款金额元", "工单进度": "工单进度"}
-RULES = {"符合状态时限": "符合整单状态和时限", "可直接申请": "整单可直接申请",
-         "超过审核线": "整单金额超过审核门槛", "剩余天数": "剩余申请天数"}
 DATES = {"下单时间", "交接时间", "送达时间", "预计送达"}
 DURATIONS = ("运输天数", "提前天数")
-FIELDS = ("单号", *ORDER, *SHIPPING, *DURATIONS, *SERVICE, *RULES)
+FIELDS = ("单号", *ORDER, *SHIPPING, *DURATIONS, *SERVICE)
 TOTALS = {"订单数": "单号", "总件数": "件数", "实付合计": "实付", "平均每单实付": "实付",
           "平均每件实付": "实付", "退款合计": "退款金额"}
 SORTS = {"无": None, **{field + mode: field for field in ("实付", *DURATIONS)
                        for mode in ("升序", "降序", "最大值含并列", "最小值含并列")}}
 COMPARE = {"eq": operator.eq, "ne": operator.ne, "lt": operator.lt, "lte": operator.le,
            "gt": operator.gt, "gte": operator.ge}
-MONEY = {"实付", "退款金额"}
-NUMBERS = MONEY | {"件数", *DURATIONS, "签收天数", "剩余天数"}
-BOOL = {"符合状态时限", "可直接申请", "超过审核线"}
+MONEY = {"实付", "原支付", "退款金额"}
+NUMBERS = MONEY | {"件数", "包裹数", *DURATIONS, "签收天数"}
 DIRECT = ("rows", "ids", "totals")
 
 
@@ -38,7 +38,7 @@ def required(scope):
 def tools_for(scope):
     fields = required(scope)
     tools = []
-    if fields & (set(ORDER) | set(RULES)):
+    if fields & set(ORDER):
         tools.append("get_order")
     if fields & (set(SHIPPING) | set(DURATIONS)):
         tools.append("get_logistics")
@@ -75,10 +75,6 @@ def predicate(f):
         if len(value) != 10:
             raise ValueError("日期筛选只支持 YYYY-MM-DD")
         value = calendar_day(value)
-    elif name in BOOL:
-        if value.lower() not in ("true", "false", "是", "否") or op not in ("eq", "ne"):
-            raise ValueError("无效资格条件")
-        value = value.lower() in ("是", "true")
     elif op == "contains" and name == "商品":
         return lambda row: any(value in str(item) for item in (
             row[name] if isinstance(row[name], list) else [row[name]]))
@@ -139,10 +135,6 @@ def collect_rows(t):
                         continue
                     if name != "运输天数" or days >= 0:
                         row[name] = days
-    for check in t.execution.checks:
-        row = rows.get(check["订单号"])
-        if row:
-            row.update({field: check[key] for field,key in RULES.items() if key in check})
     for row in rows.values():
         for name in NUMBERS.intersection(row):
             try:
@@ -164,8 +156,6 @@ def present(row, field):
     v = row[field]
     if field in MONEY:
         return money(v, row["币种"])
-    if field in BOOL:
-        return "是" if v else "否"
     if isinstance(v, list):
         return "、".join(map(str, v))
     return str(v)
@@ -280,3 +270,36 @@ def execute(t):
                 totals[name] = value
     return dict(rows=projected, totals=totals, matched=[r["单号"] for r in selected],
                 excluded=skipped, unread=sorted(unread), unavailable=unavailable, incomplete=incomplete, issues=issues)
+
+
+def render_selection(scope, result):
+    """只把已核对的结构化结果转换为客户文案，不接收模型生成的文本。"""
+    partial = any(result[key] for key in ("unread", "unavailable", "incomplete"))
+    issues = result["issues"]
+    lines = []
+    if scope["mode"] == "ids" or scope["mode"] == "rows" and scope["fields"] == ["单号"]:
+        if result["matched"]:
+            lines.append("、".join(result["matched"]))
+    elif scope["mode"] == "rows":
+        fields = [field for field in scope["fields"] if field != "单号"]
+        for row in result["rows"]:
+            values = [f"{field}：{row[field]}" for field in fields]
+            # 多行需要标记归属；单行如果不要求单号，不额外输出。
+            if len(result["rows"]) > 1 or "单号" in scope["fields"]:
+                values.insert(0, "单号：" + row["单号"])
+            lines.append("；".join(values))
+    # 统计只显示用户要求的指标；缺值不能补成 0。
+    for key in scope["aggregates"]:
+        if key in result["totals"]:
+            lines.append(f"{key}：{result['totals'][key]}")
+        elif result["matched"]:
+            lines.append(f"{key}：未核实")
+    if not result["matched"]:
+        if partial:
+            lines.append("暂时无法确认是否有符合条件的订单。")
+        elif not lines:
+            lines.append("未找到符合条件的订单。")
+    if partial and result["matched"]:
+        lines.append("以上仅为已核实的结果，部分订单未核实。")
+    lines.extend(issue for issue in issues if not issue.startswith("筛选、排序及汇总仅覆盖"))
+    return "\n".join(line for line in lines if line), bool(partial or issues)

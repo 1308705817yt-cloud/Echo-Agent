@@ -5,7 +5,7 @@ import time
 from dataclasses import asdict
 from hashlib import sha256
 
-from .checkpoint import Checkpoint, restore_completed
+from .checkpoint import Checkpoint
 from .state import Trace
 from .common import Blocked, dump, uid
 
@@ -102,13 +102,10 @@ class Run:
                         state = json.loads(row["snapshot"])
                         if not isinstance(state, dict):
                             raise ValueError("无效断点")
-                        if "schema" in state:
-                            Checkpoint(**state).restore(t)
-                            audit = db.execute("SELECT * FROM run_traces WHERE turn_id=?", (t.id,)).fetchone()
-                            t.trace = restore_trace(audit)
-                        else:
-                            restore_completed(t, state)
-                    except (ValueError, TypeError, KeyError) as exc:
+                        Checkpoint.decode(state, retail=self.store.retail).restore(t)
+                        audit = db.execute("SELECT * FROM run_traces WHERE turn_id=?", (t.id,)).fetchone()
+                        t.trace = restore_trace(audit)
+                    except (ValueError, TypeError, KeyError, AttributeError) as exc:
                         raise Conflict("断点已失效，请先核对业务状态") from exc
                 self.attempt = row["attempts"] + 1
                 t.trace.record(dict(stage="resume", attempt=self.attempt, completed=list(t.execution.route)))

@@ -1,6 +1,5 @@
 """小语料可解释混合检索。每个 Markdown 小节为独立来源。"""
 import math
-import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -106,12 +105,6 @@ ATTRIBUTES = [
 ]
 
 
-def scoped_query(question, product):
-    if PRODUCT.search(question) and not PRODUCT.search(product):
-        return None
-    return product + " " + question
-
-
 def evidence(query, doc):
     text = doc.metadata["title"] + " " + doc.page_content
     # 即使另一个属性命中，也不能把同商品的资料当作缺失参数的依据。
@@ -187,9 +180,8 @@ class Knowledge:
         self.embed = embed
         self.calibrated = getattr(embed, "calibrated", False)
         self.docs = []
-        if folder is None and os.getenv("HARNESS_REPLAY_DIR"):
-            folder = Path(os.environ["HARNESS_REPLAY_DIR"])/"knowledge"
         self.folder = folder
+        self.retail_policy = folder is None and not supplements
         self.sections = tuple(source_sections(folder))
         for filename, title, body in self.sections:
             if not title or not body:

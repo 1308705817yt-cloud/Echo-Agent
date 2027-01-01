@@ -20,7 +20,7 @@ from harness.retail_actions import propose, confirm, Request, Address
 from harness.retail_validation import audit
 from harness.service import Service
 from harness.store import Store
-from tests.test_routed import plan, lookup, answer, step
+from tests.model_stub import SUPPORT, plan, lookup, answer, step, scope
 from types import SimpleNamespace
 
 
@@ -227,6 +227,8 @@ class RetailTests(unittest.TestCase):
         result=service.chat(row["owner"],sid,q,request_id="r1")
         self.assertEqual(result["outcome"],"confirm")
         self.assertEqual(result["transaction_status"], "awaiting_confirmation")
+        self.assertIn(result["proposal"]["preview"],result["answer"])
+        self.assertIn("确认执行",result["answer"])
         self.assertEqual(service.chat(row["owner"],sid,q,request_id="r1")["proposal"],result["proposal"])
         self.assertEqual(calls.call_count,5)
         self.assertFalse(self.store.refunds())
@@ -240,10 +242,54 @@ class RetailTests(unittest.TestCase):
             plan(("get_order", row["id"]), branch="operation"), answer("已完成办理。")]
         service = Service(self.store, DeepSeek(client))
         result = service.chat(row["owner"], sid, "办理订单" + row["id"])
+        self.assertNotIn("已完成办理", result["answer"])
+        self.assertEqual(result["outcome"], "clarify")
+        wire = client.chat.completions.create.call_args.kwargs["tools"][0]["function"]["parameters"]
+        self.assertEqual(set(wire["properties"]["action"]["enum"]), {"propose", "lookup", "clarify"})
         self.assertEqual(result["transaction_status"], "not_submitted")
         self.assertNotIn("proposal", result)
         self.assertFalse(self.store.rows("SELECT 1 FROM retail_events"))
         self.assertEqual(data.details(self.db, row["owner"], row["id"])["状态"], "待处理")
+
+    def test_invalid_plan_cannot_gain_permission_to_create_a_quote(self):
+        row = self.orders("待处理")[0]
+        oid = row["id"]
+        client = Mock()
+        service = Service(self.store, DeepSeek(client))
+        calls = client.chat.completions.create
+        for branch, forbidden in [("order", False), ("operation", True), ("operation", None)]:
+            with self.subTest(branch=branch, forbidden=forbidden):
+                sid = self.login(row)["session_id"]
+                bad = plan(("get_order", oid), branch=branch, no_writes=forbidden, output=scope("bad"))
+                calls.side_effect = [bad, plan(("get_order", oid), branch="operation"),
+                    step("answer", action="propose", transaction=dict(action="cancel",
+                        order_id=oid, reason="ordered by mistake"))]
+                result = service.chat(row["owner"], sid, "核实订单 " + oid)
+                self.assertEqual(result["transaction_status"], "not_submitted")
+                self.assertNotIn("transaction", calls.call_args.kwargs["tools"][0]["function"]["parameters"]["properties"])
+        self.assertFalse(self.store.rows("SELECT id FROM retail_quotes"))
+
+    def test_retail_projection_uses_only_public_payment_and_parcel_fields(self):
+        row = self.orders("已送达")[0]
+        oid, owner = row["id"], row["owner"]
+        sid = self.login(row)["session_id"]
+        client = Mock()
+        calls = client.chat.completions.create
+        fields = ["支付方式", "支付渠道", "运单号尾号", "包裹数"]
+        calls.side_effect = [plan(("get_order", oid), output=scope("rows", fields)),
+                             step("answer", action="answer", text="已查询", projection_complete=True)]
+        r = Service(self.store, DeepSeek(client)).chat(owner, sid, "查一下支付和包裹 " + oid)
+        packet = json.loads(calls.call_args.kwargs["messages"][1]["content"])
+        self.assertCountEqual(packet["已执行"], ["get_order", "get_logistics"])
+        details = data.details(self.db, owner, oid, private=True)
+        projected = packet[SUPPORT]["计算明细"][0]
+        self.assertEqual(projected["支付方式"], details["支付方式"])
+        self.assertEqual(projected["支付渠道"], details["支付渠道"])
+        self.assertEqual(projected["包裹数"], str(data.read(self.db, owner, "get_logistics", oid)["包裹数"]))
+        self.assertEqual(projected["运单号尾号"], "、".join(n[-4:] for n in details["运单号"]))
+        for value in details["运单号"]:
+            self.assertNotIn(value, str(packet) + r["answer"])
+        self.assertNotIn("收货地址", str(projected))
 
     def test_offline_projection_shows_amount_without_private_fields(self):
         row = self.orders("待处理")[0]
@@ -361,9 +407,8 @@ class RetailTests(unittest.TestCase):
         r = draft(row,action="return",lines=[1],payment=payment,reason="错误标签",replacements=["S9999"])
         self.assertEqual(r["outcome"],"confirm")
         requests = [json.loads(q["request"]) for q in self.store.rows("SELECT request FROM retail_quotes ORDER BY rowid")]
-        self.assertEqual((requests[0]["payment"],requests[0]["lines"]),("",[]))
-        self.assertEqual((requests[1]["reason"],requests[1]["replacements"]),("",[]))
-        self.assertEqual((requests[1]["payment"],requests[1]["lines"]),(payment,[1]))
+        self.assertEqual(requests[0], dict(action="cancel", order_id=order["单号"], reason="ordered by mistake"))
+        self.assertEqual(requests[1], dict(action="return", order_id=row["id"], payment=payment, lines=[1]))
         self.assertFalse(self.store.rows("SELECT * FROM retail_events"))
 
     def test_local_workbench_can_pick_customer_but_still_needs_customer_session(self):

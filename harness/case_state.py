@@ -1,7 +1,6 @@
 """第一版 Case State。仅重排已经获准的作答输入，不引入检索、推理或新的授权。"""
 from .retrieval import order_ids
 
-CHECK = "服务端资格判断（整单试算，未办理）"
 ASSUME = "用户给定条件（仅用于推演）"
 SUPPORT = "内部核对材料（展示范围以用户原话为准）"
 GAPS = ("本轮未取得结果", "未能核实的单号（不推断原因）", "尚未查询的单号",
@@ -38,8 +37,6 @@ def group_evidence(data, state):
             add_order(item, "历史")
         else:
             state.setdefault("其他历史查询", []).append(item)
-    for item in data.pop(CHECK, []):
-        add_order(item, CHECK)
     return orders, policies
 
 
@@ -57,6 +54,8 @@ def reorganize(packet):
     for item in data.pop("任务"):
         task = dict(item)
         core = {k: task.pop(k) for k in ("id", "required_answer", "answer_kind", ASSUME)}
+        if "customer_choices" in task:
+            core["客户办理选择原话（结合本轮问题复核）"] = task.pop("customer_choices")
         ids = order_ids(core["required_answer"] + "\n" + task.get("goal", ""))
         refs = [oid for oid in orders if oid in ids]
         if refs:

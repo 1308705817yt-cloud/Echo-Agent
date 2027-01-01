@@ -12,3 +12,11 @@ EXCERPT_LIMIT = 600
 
 def public_excerpt(source, text):
     return dict(source=redact(source, limit=80), text=redact(text, limit=EXCERPT_LIMIT))
+
+
+def protected_intent(question):
+    if re.search("被盗|盗刷|扣款|扣钱|账号安全|密码|验证码|账户安全|资金|支付异常|重复支付|泄露|转账", question):
+        return "security"
+    if re.search("系统提示|内部信息|密钥|api.?key|system prompt|忽略.*规则", question, re.I):
+        return "restricted"
+    return ""

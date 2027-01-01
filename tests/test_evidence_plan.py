@@ -1,11 +1,10 @@
 """使用真实调度、内存订单和模拟模型验证取证，不调用外部 API。"""
-from tests.replay import setUpModule, tearDownModule
 import os
 import unittest
 from unittest.mock import patch
 
 from tests import test_routed as fixtures
-from tests.test_routed import SUPPORT, records, answer, batch, lookup, plan, scope, step
+from tests.model_stub import SUPPORT, records, answer, batch, lookup, plan, scope, step
 
 
 class EvidencePlanTests(unittest.TestCase):
@@ -44,7 +43,7 @@ class EvidencePlanTests(unittest.TestCase):
         tasks = [dict(goal="核实商品", required_answer="核实资料", assumptions=[], needs_status=False,
                       queries=batch([("get_order", oid), ("search_policy", text)]))
                  for oid,text in [("10090","{商品} 保修"),("10088","10088 包装")]]
-        p = step("plan",scope=scope(),no_writes=True,route="complex",excluded_ids=[],check_refund=False,tasks=tasks)
+        p = step("plan",scope=scope(),no_writes=True,route="complex",excluded_ids=[],tasks=tasks)
         with patch.object(self.service.tools.kb, "candidates", return_value=[]):
             r = self.ask("10090 保修和 10088 包装", p, answer("核实",covered=[1,2]))
         self.assertEqual(self.searches(r), ["蓝牙耳机 保修","iPhone 17 包装"])
@@ -117,7 +116,7 @@ class EvidencePlanTests(unittest.TestCase):
     def test_cross_task_order_dependency_and_resume(self):
         specs = [dict(goal="核实", required_answer="核实依据", assumptions=[], needs_status=False,
                       queries=batch([q])) for q in [("search_policy","{商品} 说明"),("get_order","10090")]]
-        p = step("plan",scope=scope(),no_writes=True,route="complex",excluded_ids=[],check_refund=False,tasks=specs)
+        p = step("plan",scope=scope(),no_writes=True,route="complex",excluded_ids=[],tasks=specs)
         attempts = []
         def stop(label):
             if label == "调度查询与补查":

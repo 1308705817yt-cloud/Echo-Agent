@@ -14,7 +14,6 @@ const retail = {
     this.active=true
     $('#retail').hidden=false
     $('#retailAdmin').hidden=false
-    $('#customer').hidden=true
     $('#access').onsubmit=e=>{
       e.preventDefault()
       this.login(Object.fromEntries(new FormData(e.target)))
@@ -101,7 +100,7 @@ const retail = {
   },
   async refresh(){
     const id=this.token
-    const person=await this.api('me')
+    const [person,accountActions]=await Promise.all([this.api('me'),this.api('actions')])
     if(id!==this.token)return
     this.person=person
     identity=person.name.last_name+person.name.first_name+' · τ² 中文零售'
@@ -116,28 +115,28 @@ const retail = {
     const row=el(root,'div','','row')
     const orders=el(row,'select');orders.id='orderPick';orders.setAttribute('aria-label','我的订单')
     for(const o of person.orders)el(orders,'option',o.单号+' · '+o.状态+' · '+o.商品).value=o.单号
-    el(row,'button','修改默认地址').onclick=()=>this.form(root,null,'address')
+    for(const spec of accountActions)el(row,'button',spec.label).onclick=()=>this.form(root,null,spec)
     const info=el(root,'div');info.id='orderInfo'
     const action=el(root,'div');action.id='operation'
     const show=async()=>{
       const selected=orders.value
+      action.replaceChildren();info.replaceChildren()
       if(!selected){info.textContent='暂无订单';return}
       try{
-        const order=await this.api('orders/'+selected)
+        const [order,operations]=await Promise.all([
+          this.api('orders/'+selected),this.api('actions?order_id='+encodeURIComponent(selected))])
         if(selected!==orders.value||id!==this.token)return
-        action.replaceChildren();info.replaceChildren()
+        info.replaceChildren()
         el(info,'strong',order.原单号+' · '+order.状态+' · 净支付 ¥'+order.实付元+' · '+order.支付方式)
         const shipping=el(info,'details')
         el(shipping,'summary','查看收货地址')
         el(shipping,'small',Object.values(order.收货地址).join(' '))
         if(order.运单号.length)el(info,'small','运单 · '+order.运单号.join('、'))
         for(const line of order.明细)el(info,'p',line.行号+'. '+line.商品+' '+line.规格号+' · '+Object.values(line.选项).join(' / ')+' · ¥'+line.单价元)
-        const choices={pending:{cancel:'取消订单',shipping:'修改收货地址',payment:'更换支付方式',modify:'修改商品规格'},delivered:{return:'退货',exchange:'换货'}}
-        for(const [key,label] of Object.entries(choices[order.原始状态]||{}))
-          el(info,'button',label).onclick=()=>this.form(root,order,key)
+        for(const spec of operations)el(info,'button',spec.label).onclick=()=>this.form(root,order,spec)
         const receipts=el(info,'details');el(receipts,'summary','支付记录')
         for(const e of order.交易记录)el(receipts,'p',e.方式+' · '+(e.类别==='payment'?'支付':'退回')+' ¥'+e.金额元)
-      }catch(e){info.textContent=e.message}
+      }catch(e){if(selected===orders.value&&id===this.token)info.textContent=e.message}
     }
     orders.onchange=show
     const catalog=el(root,'details')
@@ -164,61 +163,84 @@ const retail = {
     await show()
   },
   variant(r){return r.规格号+' · '+Object.values(r.选项).join(' / ')+' · ¥'+r.单价元},
-  async form(root,order,action){
-    const host=root.querySelector('#operation')
+  async form(root,order,spec){
+    const host=root.querySelector('#operation'),token=this.token
     host.replaceChildren()
-    const form=el(host,'div','','report')
-    const request={action,order_id:order?.单号||'',lines:[],replacements:[]}
+    const form=el(host,'div','','report'),readers=[]
     const select=(title,values)=>{
       const label=el(form,'label',title),pick=el(label,'select')
       el(pick,'option','请选择').value=''
       for(const [key,value] of Object.entries(values))el(pick,'option',value).value=key
       return pick
     }
-    const fields={},rows=[]
-    let reason,payment
-    if(action==='address'||action==='shipping'){
-      for(const [key,label] of Object.entries({country:'国家',state:'省份',city:'城市',address1:'详细地址',address2:'地址补充（可选）',zip:'邮编'})){
-        const node=el(form,'input');node.placeholder=label;node.setAttribute('aria-label',label)
-        node.value=(order?.收货地址||this.person.address)[key]||''
-        fields[key]=node
-      }
-    }
-    if(action==='cancel')reason=select('取消原因',{'no longer needed':'不再需要','ordered by mistake':'下错单'})
-    if(['return','modify','exchange'].includes(action)){
-      el(form,'p','一次选齐要办理的商品。未选择的行保持原状。')
-      for(const line of order.明细){
-        const title='第 '+line.行号+' 项 '+line.商品+' · '+line.规格号
-        if(action==='return'){
-          const checkbox=el(el(form,'label',title),'input');checkbox.type='checkbox'
-          rows.push([line.行号,checkbox])
-        }else{
-          try{
-            const all=await this.api('products?q='+line.规格号)
-            const choices=Object.fromEntries(all.filter(x=>x.可选&&x.规格号!==line.规格号).map(x=>[x.规格号,this.variant(x)]))
-            rows.push([line.行号,select(title,choices)])
-          }catch(e){el(form,'p',e.message,'risk');return}
-        }
-      }
-    }
-    if(['return','modify','exchange','payment'].includes(action)){
-      const choices=Object.entries(this.person.methods).filter(([key,m])=>action==='payment'?key!==order.支付方式:action!=='return'||key===order.支付方式||m.类型==='礼品卡')
-      payment=select('支付或退款方式',Object.fromEntries(choices.map(([key,m])=>[key,key+' '+m.类型])))
-    }
     const message=el(form,'p','','risk')
+    try{
+      if(spec.fields.some(f=>f.paired&&!f.options)){
+        const path='actions?order_id='+encodeURIComponent(order.单号)+'&action='+encodeURIComponent(spec.action)
+        const [current]=await this.api(path)
+        if(token!==this.token||!host.contains(form))return
+        if(!current||current.action!==spec.action)throw Error('当前订单已不适用此操作，请刷新订单')
+        spec=current
+      }
+      for(const field of spec.fields){
+        const {name,kind,label,paired}=field
+        if(kind==='select'){
+          const pick=select(label,field.options)
+          readers.push(request=>{
+            if(!pick.value)throw Error('请选择'+label)
+            request[name]=pick.value
+          })
+        }else if(kind==='address'){
+          const inputs=field.inputs.map(input=>{
+            const node=el(form,'input')
+            node.placeholder=input.label+(input.required?'':'（可选）')
+            node.setAttribute('aria-label',node.placeholder)
+            node.maxLength=input.maxLength
+            node.value=(order?.收货地址||this.person.address)[input.name]||''
+            return {input,node}
+          })
+          readers.push(request=>{
+            request[name]={}
+            for(const {input,node} of inputs){
+              const value=node.value.trim()
+              if(!value&&input.required)throw Error('请填写'+input.label)
+              request[name][input.name]=value
+            }
+          })
+        }else if(kind==='lines'){
+          const rows=[]
+          el(form,'p','一次选齐要办理的商品。未选择的行保持原状。')
+          for(const line of order.明细){
+            const title='第 '+line.行号+' 项 '+line.商品+' · '+line.规格号
+            if(paired){
+              const options=field.options[line.行号]
+              rows.push([line.行号,select(title,Object.fromEntries(options.map(x=>[x.规格号,this.variant(x)])))])
+            }else{
+              const box=el(el(form,'label',title),'input')
+              box.type='checkbox'
+              rows.push([line.行号,box])
+            }
+          }
+          readers.push(request=>{
+            const selected=rows.filter(([,pick])=>paired?pick.value:pick.checked)
+            if(!selected.length)throw Error(paired?'请为要变更的商品选择新规格':'请选择要办理的商品')
+            request[name]=selected.map(([number])=>number)
+            if(paired)request[paired]=selected.map(([,pick])=>pick.value)
+          })
+        }else throw Error('此表单包含暂不支持的字段')
+      }
+    }catch(e){message.textContent=e.message;return}
+    form.append(message)
     const submit=el(form,'button','生成确认单','primary')
     submit.onclick=async()=>{
+      if(token!==this.token||!host.contains(form))return
       submit.disabled=true
       try{
-        if(reason)request.reason=reason.value
-        if(payment)request.payment=payment.value
-        if(Object.keys(fields).length)request.address=Object.fromEntries(Object.entries(fields).map(([k,node])=>[k,node.value]))
-        request.lines=[];request.replacements=[]
-        for(const [n,pick] of rows){
-          if(action==='return'){if(pick.checked)request.lines.push(n)}
-          else if(pick.value){request.lines.push(n);request.replacements.push(pick.value)}
-        }
+        const request={action:spec.action}
+        if(order)request.order_id=order.单号
+        for(const read of readers)read(request)
         const q=await this.api('proposals',request)
+        if(token!==this.token)return
         $('#account').open=false
         this.present(q)
       }catch(e){message.textContent=e.message}
@@ -226,17 +248,19 @@ const retail = {
     }
   },
   present(q){
-    const root=$('#proposal')
+    const root=$('#proposal'),token=this.token
     root.replaceChildren()
     el(root,'strong','请核对模拟变更 · 5 分钟内有效')
     el(root,'p',q.preview)
     const error=el(root,'p','','risk')
     for(const [accepted,label] of [[true,'确认执行'],[false,'放弃']]){
       el(root,'button',label,accepted?'primary':'').onclick=async()=>{
+        if(token!==this.token||!root.contains(error))return
         const buttons=root.querySelectorAll('button')
         buttons.forEach(b=>b.disabled=true)
         try{
           const r=await this.api('proposals/'+q.id+'/confirm',{accepted})
+          if(token!==this.token||!root.contains(error))return
           root.replaceChildren()
           say((accepted?'系统回执 · ':'')+r.message);await this.refresh()
         }catch(e){error.textContent=e.message;buttons.forEach(b=>b.disabled=false)}

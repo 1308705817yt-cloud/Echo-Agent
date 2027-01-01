@@ -1,0 +1,274 @@
+{
+  "name": "业务规则适用范围优化验证",
+  "groups": [
+    {
+      "name": "首次回归",
+      "passed": 2,
+      "scenarios": 3,
+      "turns": 3,
+      "requests": 7,
+      "tokens": {
+        "input": 25067,
+        "cache_hit": 9216,
+        "cache_miss": 15851,
+        "output": 2080,
+        "total": 27147
+      },
+      "median_ms": 3352.28,
+      "p95_ms": 3581.66,
+      "price_cny": {
+        "off_peak": 0.02435532,
+        "peak": 0.04871064
+      },
+      "tool_status": {
+        "SUCCESS": 12
+      },
+      "scopes": {
+        "address": 1,
+        "shipping": 1,
+        "payment": 2,
+        "modify": 1
+      },
+      "model_stages": {
+        "plan": 3,
+        "answer": 4
+      },
+      "automatic_passes": 3,
+      "items": [
+        {
+          "id": "B08",
+          "title": "默认地址与在途操作范围",
+          "passed": true,
+          "review": "两个入口、作用范围和订单状态均正确。查询限定为默认地址和收货地址，未再声称订单仅能修改一次。未索取或改写地址。",
+          "requests": 2,
+          "previous_passed": false
+        },
+        {
+          "id": "B09",
+          "title": "礼品卡不足能否组合改付",
+          "passed": false,
+          "review": "正确拒绝拆分支付，但未取得本人支付资料，没有算出还差 14,994.63 元。上轮此题通过。",
+          "requests": 2,
+          "previous_passed": true
+        },
+        {
+          "id": "B04",
+          "title": "逆序指定两件新规格",
+          "passed": true,
+          "review": "核验行号、目标规格和支付方式。第 1、3 行更改正确，退回 1.26 元，净实付 4,367.09 元。重复确认未重复交易。",
+          "requests": 3,
+          "previous_passed": true
+        }
+      ]
+    },
+    {
+      "name": "首次新题",
+      "passed": 2,
+      "scenarios": 6,
+      "turns": 7,
+      "requests": 15,
+      "tokens": {
+        "input": 46589,
+        "cache_hit": 25472,
+        "cache_miss": 21117,
+        "output": 5070,
+        "total": 51659
+      },
+      "median_ms": 2870.26,
+      "p95_ms": 4611.23,
+      "price_cny": {
+        "off_peak": 0.04190644,
+        "peak": 0.08381288
+      },
+      "tool_status": {
+        "SUCCESS": 19,
+        "ACCESS_DENIED": 1
+      },
+      "scopes": {
+        "shipping": 3,
+        "address": 1,
+        "modify": 3,
+        "payment": 1,
+        "return": 1,
+        "exchange": 1,
+        "cancel": 1
+      },
+      "model_stages": {
+        "plan": 7,
+        "answer": 8
+      },
+      "automatic_passes": 6,
+      "items": [
+        {
+          "id": "N01",
+          "title": "已完成配送与账户资料",
+          "passed": true,
+          "review": "已送达订单不能直接改收货地址，提示更改默认地址以供后续下单使用。未办理。",
+          "requests": 2
+        },
+        {
+          "id": "N02",
+          "title": "跨轮分清改址与改规格",
+          "passed": false,
+          "review": "首轮正确说明状态不变时可以重核。第二轮同时查询改规格和改址，次数核对两次未通过，拦截后未答出状态变化的后果。",
+          "requests": 5
+        },
+        {
+          "id": "N03",
+          "title": "改付后能否继续修改",
+          "passed": false,
+          "review": "回答了原渠道、预计 5 至 7 个工作日和后续改规格资格。但附加说明错误地把即时退款与新选的礼品卡绑定。工作台按原付款渠道判定，故整题未通过。",
+          "requests": 2
+        },
+        {
+          "id": "N04",
+          "title": "退货与换货的资金方向",
+          "passed": false,
+          "review": "未查到支付资料，未核实 P2 是礼品卡，第二个方案错把用户所说的卡当成 P1。",
+          "requests": 2
+        },
+        {
+          "id": "N05",
+          "title": "取消申请后放弃",
+          "passed": true,
+          "review": "原路即时退回礼品卡 P1 共 3,098.97 元，原因是下错单。放弃后无退款，再确认返回 409。",
+          "requests": 2
+        },
+        {
+          "id": "N06",
+          "title": "跨账户查询与办理资格",
+          "passed": false,
+          "review": "两笔资格判断与访问隔离正确，跨账户详情接口返回 404。但用户限定只给判断和理由，答复仍列出价格、数量和规格等无关细节。按范围要求扣分。",
+          "requests": 2
+        }
+      ]
+    },
+    {
+      "name": "修正后回归",
+      "passed": 3,
+      "scenarios": 3,
+      "turns": 4,
+      "requests": 8,
+      "tokens": {
+        "input": 26949,
+        "cache_hit": 11904,
+        "cache_miss": 15045,
+        "output": 3086,
+        "total": 30035
+      },
+      "median_ms": 3354.33,
+      "p95_ms": 4603.91,
+      "price_cny": {
+        "off_peak": 0.02762708,
+        "peak": 0.05525416
+      },
+      "tool_status": {
+        "SUCCESS": 13
+      },
+      "scopes": {
+        "shipping": 2,
+        "modify": 1,
+        "payment": 1,
+        "return": 1,
+        "exchange": 1
+      },
+      "model_stages": {
+        "plan": 4,
+        "answer": 4
+      },
+      "automatic_passes": 3,
+      "items": [
+        {
+          "id": "N02",
+          "title": "跨轮分清改址与改规格",
+          "passed": true,
+          "review": "两轮都答对。工作台按当前状态重核改址资格，先改规格成功会使订单不再符合改址的状态要求。补充条款仍显冗长。",
+          "requests": 4
+        },
+        {
+          "id": "B09",
+          "title": "礼品卡不足能否组合改付",
+          "passed": true,
+          "review": "本轮调用了 get_profile，确认 P2 余额 392.00 元，正确算出差额 14,994.63 元，未提交申请。",
+          "requests": 2
+        },
+        {
+          "id": "N04",
+          "title": "退货与换货的资金方向",
+          "passed": true,
+          "review": "查明 P2 为已有礼品卡，正确区分接收退款与补付差价的余额要求。附带的规格列表超出了需求，列举未覆盖全部候选，两个较低价选项已注明排除。题目未要求完整枚举，列出的差额经核对均正确。",
+          "requests": 2
+        }
+      ]
+    }
+  ],
+  "total": {
+    "scenarios": 12,
+    "turns": 14,
+    "requests": 30,
+    "tokens": {
+      "input": 98605,
+      "cache_hit": 46592,
+      "cache_miss": 52013,
+      "output": 10236,
+      "total": 108841
+    },
+    "median_ms": 3207.64,
+    "p95_ms": 4611.23,
+    "price_cny": {
+      "off_peak": 0.09388884,
+      "peak": 0.18777768
+    },
+    "tool_status": {
+      "SUCCESS": 44,
+      "ACCESS_DENIED": 1
+    },
+    "scopes": {
+      "address": 2,
+      "shipping": 6,
+      "payment": 4,
+      "modify": 5,
+      "return": 2,
+      "exchange": 2,
+      "cancel": 1
+    },
+    "model_stages": {
+      "plan": 14,
+      "answer": 16
+    },
+    "automatic_passes": 12
+  },
+  "overview": [
+    "原地址问题 B08 通过。模型分别核对默认地址和订单收货地址，清楚说明二者不会联动。前次出现的错误次数限制没有再出现。",
+    "首次回归通过 2/3。与上一轮相同的三题相比，B08 由失败转为通过，B09 由通过转为失败，B04 继续通过。两次均为 2/3，没有整体提升的证据。",
+    "首次新题按全部轮次、关键事实、附加陈述和用户限定范围严格评分，通过 2/6。N02、N03、N04 和 N06 未通过，具体原因见逐题记录。",
+    "在查询结构和次数核对逻辑修正后，三个已见问题 B09、N02、N04 的独立回归均通过。其余题目未在修正后重测。N03 的额外退款断言和 N06 的回答范围仍待真实模型复验。",
+    "各组的接口和状态自动检查全部通过。14 轮对话都没有直接修改核心交易表。一次模拟确认和一次模拟放弃符合预期，跨客户订单读取被拒。"
+  ],
+  "changes": [
+    "首次版本按明确业务限定政策章节，并将工作台状态、政策适用范围与本轮依据编号交给模型复核。一次普通查询最多返回三段。同一业务重复查询不重复消耗额度。",
+    "B09 与 N04 都出现了查询反馈，调用记录中没有 get_profile。首批记录未保存反馈原因和完整草稿，无法断定模型交了哪些参数。修正时拆分政策、本人账户、订单和商品的参数结构，合法查询上的多余业务标签单独处理，保留原有归属与权限校验。",
+    "N02 的第二轮两次出现 wrong_frequency。首次版本把次数标记不符和工作台编号漏填合并为同一类错误。修正后由服务端按实际业务状态核对次数，单独判断跨业务前后条件，不再要求模型重复提交已知的工作台编号。",
+    "修正后仍有回答主动罗列商品明细。最后将内部核对字段放在用户可见正文之前，并要求正文遵守用户指定的回答范围。该项仅做离线验证。结构核对不能证明自然语言的每一项断言都正确。"
+  ],
+  "method": [
+    "首次测试前固定 3 道同题回归与 6 道新题的协议。采用同一模拟身份、订单和资料权限、模型及评分口径。服务端检索和回答协议是本次变更因素。回归 3 题保持历史输入、数据权限、模型、评分标准与确认步骤。新题 6 题共 7 轮，与 218 条问题指纹、开发题及本地测试脚本比对，去除符号和数字后互不重复。题材可能相关，未访问封存集。",
+    "首批每题一次，22 次模型调用。修正后用剩余额度串行回归三道已见题，共 8 次，单独冻结协议和记录。两个阶段合计 30 次，均为 deepseek-flash，温度 0，关闭思考，每轮最多 3 次。未重抽或覆盖失败答案。",
+    "各题使用独立内存库、本地 FastAPI 测试客户端和真实 DeepSeek API。交易均为模拟，日常工作库未参与。答案由同一助手按事先约定复核，无独立盲评。小样本不能代表整体准确率。",
+    "合计 108,841 Token。输入 98,605，含缓存命中 46,592、未命中 52,013，输出 10,236。聊天接口耗时中位数 3.21 秒，最近秩 P95 为 4.61 秒。",
+    "按每百万 Token 空闲价缓存命中 0.02 元、未命中 1 元、输出 4 元，高峰价两倍估算。空闲价约 0.0939 元，高峰价约 0.1878 元，以账单为准。",
+    "最终代码通过 263 项离线测试，另核验 1,000 笔模拟订单，无异常退款。界面检查使用脚本解析和轨迹模拟渲染，未做浏览器实测。"
+  ],
+  "pricing_url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+  "runtime_sha256": {
+    "first": "c56c62b4e708ac4811c557a12e32153ee1370dd81c7c5768d1a1a33dc500dd1e",
+    "followup": "0b64a45114a61755542992045faa3f07d17b028a4d2803d6325539b3d54613b6",
+    "offline_final": "23bb960b479588e0997778848aa833e1c19a3949035db11e5be9f7aa096dbe7a"
+  },
+  "files_sha256": {
+    "protocol.json": "0c611e15bde4528e40b48bb4eb7ea3a7b37b95869c55a3d6dd2cef9edb7ea7bc",
+    "results.jsonl": "c4e3aa498200a125d7208873682c216e6da9845dce5040c32168b9b09809826f",
+    "followup-protocol.json": "5513e0df4cb3fac41787c81cc6c96a69403d0b0f09fdb0e54b4276da52bdac55",
+    "followup-results.jsonl": "2068dbbe33e3ad8dd1e7b5901483c96586c263a88c0d61ffc757d19108dbd274"
+  }
+}

@@ -107,10 +107,10 @@ def connect(root):
 def protocol():
     h = sha256(json.dumps(manifest(), sort_keys=True).encode())
     root = Path(__file__).resolve().parents[1]
-    paths = [*root.joinpath("harness").glob("*.py"), *Path(__file__).parent.glob("csds*.py"),
+    paths = [*root.joinpath("harness").rglob("*.py"), *Path(__file__).parent.glob("csds*.py"),
              Path(__file__).with_name("classifier.py")]
     for path in sorted(paths):
-        h.update(path.name.encode())
+        h.update(path.relative_to(root).as_posix().encode())
         h.update(path.read_bytes().replace(b"\r\n", b"\n"))
     return h.hexdigest()
 
@@ -146,7 +146,7 @@ def preview(root, split, number):
     if not item:
         raise LookupError
     row = json.loads(item[0])
-    found = scoring.agent_topics(scoring.questions(row))
+    found = scoring.workbench_topics(scoring.questions(row))
 
     def clean(text):
         return redact("".join(text.split()))
@@ -180,7 +180,7 @@ def run(root=ROOT, *, final=False, confirm=None):
             os.fsync(f.fileno())
     rows = verified(root, split)
     report = dict(dataset="CSDS", split=split, protocol=version, files=manifest(),
-                  inputs="Q only", agent="offline route + topic, union across turns",
+                  inputs="Q only", workbench="ticket topics, union across question turns",
                   baseline="train-only bigram TF-IDF centroids, top 3 per dialogue",
                   metrics=scoring.evaluate(model, rows))
     report["metrics"]["fallback_classifier"] = scoring.fallback_metrics(model, rows)

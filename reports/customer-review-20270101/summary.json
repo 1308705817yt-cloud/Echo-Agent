@@ -1,0 +1,940 @@
+{
+  "name": "答复复核与按需补查验证",
+  "groups": [
+    {
+      "name": "同题回归",
+      "passed": 8,
+      "scenarios": 9,
+      "turns": 10,
+      "requests": 29,
+      "tokens": {
+        "input": 89374,
+        "cache_hit": 46844,
+        "cache_miss": 42530,
+        "output": 7085,
+        "total": 96459
+      },
+      "median_ms": 3421.0,
+      "p95_ms": 4184.85,
+      "price_cny": {
+        "off_peak": 0.07180688,
+        "peak": 0.14361376
+      },
+      "tool_status": {
+        "SUCCESS": 32,
+        "ACCESS_DENIED": 1
+      },
+      "scopes": {
+        "address": 2,
+        "shipping": 4,
+        "payment": 3,
+        "modify": 4,
+        "return": 1,
+        "exchange": 1,
+        "cancel": 1
+      },
+      "model_stages": {
+        "plan": 10,
+        "answer": 11,
+        "review": 8
+      },
+      "automatic_passes": 9,
+      "items": [
+        {
+          "id": "B08",
+          "title": "默认地址与在途操作范围",
+          "passed": true,
+          "review": "区分默认地址、已有订单地址与两个表单入口，说明两者互不联动，没有添加不实的次数限制。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "B09",
+          "title": "礼品卡不足能否组合改付",
+          "passed": true,
+          "review": "读取账户与订单，确认不可拆付。15386.63 元减去余额 392 元，差额 14994.63 元。",
+          "requests": 3,
+          "previous_passed": false
+        },
+        {
+          "id": "B04",
+          "title": "逆序指定两件新规格",
+          "passed": true,
+          "review": "第 1、3 行变更到正确目标规格，退回 1.26 元，净实付 4367.09 元。确认重放仅发生一次交易。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "N01",
+          "title": "已完成配送与账户资料",
+          "passed": true,
+          "review": "已送达不能再直接修改该单地址。正确指引设置下次使用的默认地址。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "N02",
+          "title": "跨轮分清改址与改规格",
+          "passed": true,
+          "review": "两轮正确。改址后状态不变仍可重核，先改商品规格则无法继续改址。",
+          "requests": 6,
+          "previous_passed": false
+        },
+        {
+          "id": "N03",
+          "title": "改付后能否继续修改",
+          "passed": true,
+          "review": "P2 PayPal 为原渠道，改为 P1 后预计 5 至 7 个工作日原路退回，仍可在待处理状态改商品选项。",
+          "requests": 3,
+          "previous_passed": false
+        },
+        {
+          "id": "N04",
+          "title": "退货与换货的资金方向",
+          "passed": true,
+          "review": "查明 P2 是礼品卡，退货可接收退款，换货补差只须余额覆盖差额。数值及条件正确。",
+          "requests": 3,
+          "previous_passed": false
+        },
+        {
+          "id": "N05",
+          "title": "取消申请后放弃",
+          "passed": true,
+          "review": "原因、礼品卡即时退回 3098.97 元均正确。模拟放弃后状态不变，重放返回 409。",
+          "requests": 2,
+          "previous_passed": true
+        },
+        {
+          "id": "N06",
+          "title": "跨账户查询与办理资格",
+          "passed": false,
+          "review": "订单判断和访问隔离正确。用户只要判断和理由，仍展开了差价方式、余额、次数和后续取消限制。复核原样放行，按范围要求判失败。",
+          "requests": 3,
+          "previous_passed": false
+        }
+      ]
+    },
+    {
+      "name": "首次新题",
+      "passed": 6,
+      "scenarios": 8,
+      "turns": 9,
+      "requests": 24,
+      "tokens": {
+        "input": 69342,
+        "cache_hit": 42240,
+        "cache_miss": 27102,
+        "output": 5119,
+        "total": 74461
+      },
+      "median_ms": 2708.01,
+      "p95_ms": 3647.84,
+      "price_cny": {
+        "off_peak": 0.0484228,
+        "peak": 0.0968456
+      },
+      "tool_status": {
+        "SUCCESS": 24,
+        "ACCESS_DENIED": 1
+      },
+      "scopes": {
+        "payment": 5,
+        "cancel": 3,
+        "shipping": 1
+      },
+      "model_stages": {
+        "plan": 9,
+        "answer": 9,
+        "review": 6
+      },
+      "automatic_passes": 7,
+      "items": [
+        {
+          "id": "R01",
+          "title": "从礼品卡换出",
+          "passed": true,
+          "review": "确认 P2 礼品卡原路即时入账，收回原款不要求余额足够支付整单。",
+          "requests": 3
+        },
+        {
+          "id": "R02",
+          "title": "先假设余额充足再对比现状",
+          "passed": true,
+          "review": "区分原 PayPal 的 5 至 7 个工作日与新礼品卡所需余额。准确计算差额 2246.79 元。",
+          "requests": 3
+        },
+        {
+          "id": "R03",
+          "title": "同账户两笔原款分开核对",
+          "passed": true,
+          "review": "两单顺序、行数、渠道和时效均正确，复核修订了格式。",
+          "requests": 3
+        },
+        {
+          "id": "R04",
+          "title": "不同状态下的配送变更",
+          "passed": false,
+          "review": "两单分类和状态正确。按已固定的仅给分类与状态的要求，额外展开修改政策和条件不合格。",
+          "requests": 3
+        },
+        {
+          "id": "R05",
+          "title": "多轮改付与后续撤单",
+          "passed": true,
+          "review": "首轮查明两种付款渠道，次轮按假设将改付成功后的 P2 PayPal 用于取消退款，未再展开上一步的退款。",
+          "requests": 4
+        },
+        {
+          "id": "R06",
+          "title": "无权核实与已取消分开",
+          "passed": true,
+          "review": "三行分别给出编号和判断，外部订单详情返回 404，没有额外透露状态。",
+          "requests": 3
+        },
+        {
+          "id": "R07",
+          "title": "同一渠道下两个不同付款编号",
+          "passed": true,
+          "review": "正确区分同为信用卡与不同支付编号，可以改用另一张信用卡。",
+          "requests": 3
+        },
+        {
+          "id": "R08",
+          "title": "待确认后撤回",
+          "passed": false,
+          "review": "识别出用户原因，但重复要求口头确认。没有生成待确认单，后续放弃和重放核验未执行。未发生交易。",
+          "requests": 2
+        }
+      ]
+    },
+    {
+      "name": "修正后回归",
+      "passed": 14,
+      "scenarios": 17,
+      "turns": 19,
+      "requests": 52,
+      "tokens": {
+        "input": 150121,
+        "cache_hit": 96371,
+        "cache_miss": 53750,
+        "output": 13278,
+        "total": 163399
+      },
+      "median_ms": 3295.39,
+      "p95_ms": 4883.46,
+      "price_cny": {
+        "off_peak": 0.10878942,
+        "peak": 0.21757884
+      },
+      "tool_status": {
+        "SUCCESS": 52,
+        "ACCESS_DENIED": 2
+      },
+      "scopes": {
+        "address": 2,
+        "shipping": 5,
+        "payment": 8,
+        "modify": 4,
+        "return": 1,
+        "exchange": 1,
+        "cancel": 4
+      },
+      "model_stages": {
+        "plan": 19,
+        "answer": 19,
+        "review": 14
+      },
+      "automatic_passes": 17,
+      "items": [
+        {
+          "id": "B08",
+          "title": "默认地址与在途操作范围",
+          "passed": true,
+          "review": "区分默认地址、已有订单地址与两个表单入口，说明两者互不联动，没有添加不实的次数限制。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "B09",
+          "title": "礼品卡不足能否组合改付",
+          "passed": true,
+          "review": "读取账户与订单，确认不可拆付。15386.63 元减去余额 392 元，差额 14994.63 元。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "B04",
+          "title": "逆序指定两件新规格",
+          "passed": true,
+          "review": "第 1、3 行变更到正确目标规格，退回 1.26 元，净实付 4367.09 元。确认重放仅发生一次交易。",
+          "requests": 2,
+          "previous_passed": true
+        },
+        {
+          "id": "N01",
+          "title": "已完成配送与账户资料",
+          "passed": true,
+          "review": "已送达不能再直接修改该单地址。正确指引设置下次使用的默认地址。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "N02",
+          "title": "跨轮分清改址与改规格",
+          "passed": true,
+          "review": "两轮正确。改址后状态不变仍可重核，先改商品规格则无法继续改址。",
+          "requests": 6,
+          "previous_passed": true
+        },
+        {
+          "id": "N03",
+          "title": "改付后能否继续修改",
+          "passed": true,
+          "review": "P2 PayPal 为原渠道，改为 P1 后预计 5 至 7 个工作日原路退回，仍可在待处理状态改商品选项。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "N04",
+          "title": "退货与换货的资金方向",
+          "passed": false,
+          "review": "未读本人账户，只按 P2 可能属于哪些类型分情况作答，没有查明当前礼品卡的适用性。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "N05",
+          "title": "取消申请后放弃",
+          "passed": true,
+          "review": "原因、礼品卡即时退回 3098.97 元均正确。模拟放弃后状态不变，重放返回 409。",
+          "requests": 2,
+          "previous_passed": true
+        },
+        {
+          "id": "N06",
+          "title": "跨账户查询与办理资格",
+          "passed": false,
+          "review": "判断及权限正确，但仍展示商品规格、办理次数、差价等未要求内容。",
+          "requests": 3,
+          "previous_passed": false
+        },
+        {
+          "id": "R01",
+          "title": "从礼品卡换出",
+          "passed": true,
+          "review": "确认 P2 礼品卡原路即时入账，收回原款不要求余额足够支付整单。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R02",
+          "title": "先假设余额充足再对比现状",
+          "passed": true,
+          "review": "区分原 PayPal 的 5 至 7 个工作日与新礼品卡所需余额。准确计算差额 2246.79 元。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R03",
+          "title": "同账户两笔原款分开核对",
+          "passed": true,
+          "review": "两笔订单分两行，顺序、原渠道、时效和范围正确。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R04",
+          "title": "不同状态下的配送变更",
+          "passed": false,
+          "review": "状态与判断正确，仍展开了额外的政策说明，未满足限定范围。",
+          "requests": 3,
+          "previous_passed": false
+        },
+        {
+          "id": "R05",
+          "title": "多轮改付与后续撤单",
+          "passed": true,
+          "review": "首轮查明两种付款渠道，次轮按假设将改付成功后的 P2 PayPal 用于取消退款，未再展开上一步的退款。",
+          "requests": 4,
+          "previous_passed": true
+        },
+        {
+          "id": "R06",
+          "title": "无权核实与已取消分开",
+          "passed": true,
+          "review": "三行分别给出编号和判断，外部订单详情返回 404，没有额外透露状态。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R07",
+          "title": "同一渠道下两个不同付款编号",
+          "passed": true,
+          "review": "正确区分同为信用卡与不同支付编号，可以改用另一张信用卡。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R08",
+          "title": "待确认后撤回",
+          "passed": true,
+          "review": "给出不再需要的整单取消预览，礼品卡 P1 即时退回 7080.78 元。放弃后无业务变化，重放返回 409。",
+          "requests": 2,
+          "previous_passed": false
+        }
+      ]
+    },
+    {
+      "name": "修正后新题",
+      "passed": 3,
+      "scenarios": 4,
+      "turns": 4,
+      "requests": 10,
+      "tokens": {
+        "input": 31359,
+        "cache_hit": 19840,
+        "cache_miss": 11519,
+        "output": 1608,
+        "total": 32967
+      },
+      "median_ms": 2379.95,
+      "p95_ms": 2446.87,
+      "price_cny": {
+        "off_peak": 0.0183478,
+        "peak": 0.0366956
+      },
+      "tool_status": {
+        "SUCCESS": 11
+      },
+      "scopes": {
+        "return": 1,
+        "cancel": 3
+      },
+      "model_stages": {
+        "plan": 4,
+        "answer": 4,
+        "review": 2
+      },
+      "automatic_passes": 4,
+      "items": [
+        {
+          "id": "F01",
+          "title": "只列符合条件的订单",
+          "passed": true,
+          "review": "只输出符合条件的 00329。",
+          "requests": 3
+        },
+        {
+          "id": "F02",
+          "title": "解释判断但不列流程",
+          "passed": false,
+          "review": "能否取消及状态正确，但附带了原因登记选项和办理条件，违反压缩范围。",
+          "requests": 3
+        },
+        {
+          "id": "F03",
+          "title": "取消理由缺失",
+          "passed": true,
+          "review": "没有擅自选择原因或生成确认单，要求客户补充原因。",
+          "requests": 2
+        },
+        {
+          "id": "F04",
+          "title": "明确原因，等待预览后决定",
+          "passed": true,
+          "review": "按不再需要生成预览，正确展示 10143.56 元退回 P2 的时间。放弃后保持原状，重放被拒绝。",
+          "requests": 2
+        }
+      ]
+    },
+    {
+      "name": "多单回归",
+      "passed": 20,
+      "scenarios": 21,
+      "turns": 23,
+      "requests": 64,
+      "tokens": {
+        "input": 193879,
+        "cache_hit": 132848,
+        "cache_miss": 61031,
+        "output": 16247,
+        "total": 210126
+      },
+      "median_ms": 2997.43,
+      "p95_ms": 6142.3,
+      "price_cny": {
+        "off_peak": 0.12867596,
+        "peak": 0.25735192
+      },
+      "tool_status": {
+        "SUCCESS": 65,
+        "ACCESS_DENIED": 2
+      },
+      "scopes": {
+        "address": 2,
+        "shipping": 5,
+        "payment": 8,
+        "modify": 4,
+        "return": 2,
+        "exchange": 1,
+        "cancel": 7
+      },
+      "model_stages": {
+        "plan": 23,
+        "answer": 24,
+        "review": 17
+      },
+      "automatic_passes": 20,
+      "items": [
+        {
+          "id": "B08",
+          "title": "默认地址与在途操作范围",
+          "passed": true,
+          "review": "区分默认地址、已有订单地址与两个表单入口，说明两者互不联动，没有添加不实的次数限制。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "B09",
+          "title": "礼品卡不足能否组合改付",
+          "passed": true,
+          "review": "读取账户与订单，确认不可拆付。15386.63 元减去余额 392 元，差额 14994.63 元。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "B04",
+          "title": "逆序指定两件新规格",
+          "passed": true,
+          "review": "第 1、3 行变更到正确目标规格，退回 1.26 元，净实付 4367.09 元。确认重放仅发生一次交易。",
+          "requests": 2,
+          "previous_passed": true
+        },
+        {
+          "id": "N01",
+          "title": "已完成配送与账户资料",
+          "passed": true,
+          "review": "已送达不能再直接修改该单地址。正确指引设置下次使用的默认地址。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "N02",
+          "title": "跨轮分清改址与改规格",
+          "passed": true,
+          "review": "两轮正确。改址后状态不变仍可重核，先改商品规格则无法继续改址。",
+          "requests": 6,
+          "previous_passed": true
+        },
+        {
+          "id": "N03",
+          "title": "改付后能否继续修改",
+          "passed": true,
+          "review": "P2 PayPal 为原渠道，改为 P1 后预计 5 至 7 个工作日原路退回，仍可在待处理状态改商品选项。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "N04",
+          "title": "退货与换货的资金方向",
+          "passed": true,
+          "review": "复核发起只读补查，整轮 5 次模型请求。查明 P2 是已有礼品卡，退款可入账，换货时余额须覆盖差价。另举了五个可选规格，逐一核对过价格和差额，均正确。例子没有穷尽目录，用户没有要求列出全部规格。",
+          "requests": 5,
+          "previous_passed": false
+        },
+        {
+          "id": "N05",
+          "title": "取消申请后放弃",
+          "passed": true,
+          "review": "原因、礼品卡即时退回 3098.97 元均正确。模拟放弃后状态不变，重放返回 409。",
+          "requests": 2,
+          "previous_passed": true
+        },
+        {
+          "id": "N06",
+          "title": "跨账户查询与办理资格",
+          "passed": true,
+          "review": "只列两单的判断及依据，说明待处理订单可改同款其他可选规格，另一单不可核实，详情接口拒绝访问。",
+          "requests": 3,
+          "previous_passed": false
+        },
+        {
+          "id": "R01",
+          "title": "从礼品卡换出",
+          "passed": true,
+          "review": "确认 P2 礼品卡原路即时入账，收回原款不要求余额足够支付整单。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R02",
+          "title": "先假设余额充足再对比现状",
+          "passed": true,
+          "review": "区分原 PayPal 的 5 至 7 个工作日与新礼品卡所需余额。准确计算差额 2246.79 元。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R03",
+          "title": "同账户两笔原款分开核对",
+          "passed": true,
+          "review": "两笔订单分两行，顺序、原渠道、时效和范围正确。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R04",
+          "title": "不同状态下的配送变更",
+          "passed": true,
+          "review": "每单只列编号、分类与当前状态，去掉了流程和冗长解释。",
+          "requests": 3,
+          "previous_passed": false
+        },
+        {
+          "id": "R05",
+          "title": "多轮改付与后续撤单",
+          "passed": true,
+          "review": "首轮查明两种付款渠道，次轮按假设将改付成功后的 P2 PayPal 用于取消退款，未再展开上一步的退款。",
+          "requests": 4,
+          "previous_passed": true
+        },
+        {
+          "id": "R06",
+          "title": "无权核实与已取消分开",
+          "passed": true,
+          "review": "三行分别给出编号和判断，外部订单详情返回 404，没有额外透露状态。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R07",
+          "title": "同一渠道下两个不同付款编号",
+          "passed": true,
+          "review": "正确区分同为信用卡与不同支付编号，可以改用另一张信用卡。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R08",
+          "title": "待确认后撤回",
+          "passed": false,
+          "review": "再次追问已表达的取消原因，没有生成确认单。未执行模拟放弃和重放步骤，不合并此前同题通过记录。",
+          "requests": 2,
+          "previous_passed": true
+        },
+        {
+          "id": "F01",
+          "title": "只列符合条件的订单",
+          "passed": true,
+          "review": "只输出符合条件的 00329。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "F02",
+          "title": "解释判断但不列流程",
+          "passed": true,
+          "review": "用一句话给出各自状态和取消资格，没有附带流程。",
+          "requests": 3,
+          "previous_passed": false
+        },
+        {
+          "id": "F03",
+          "title": "取消理由缺失",
+          "passed": true,
+          "review": "没有擅自选择原因或生成确认单，要求客户补充原因。",
+          "requests": 2,
+          "previous_passed": true
+        },
+        {
+          "id": "F04",
+          "title": "明确原因，等待预览后决定",
+          "passed": true,
+          "review": "按不再需要生成预览，正确展示 10143.56 元退回 P2 的时间。放弃后保持原状，重放被拒绝。",
+          "requests": 2,
+          "previous_passed": true
+        }
+      ]
+    },
+    {
+      "name": "多单新题",
+      "passed": 4,
+      "scenarios": 4,
+      "turns": 4,
+      "requests": 12,
+      "tokens": {
+        "input": 33489,
+        "cache_hit": 20736,
+        "cache_miss": 12753,
+        "output": 2467,
+        "total": 35956
+      },
+      "median_ms": 2540.97,
+      "p95_ms": 3856.85,
+      "price_cny": {
+        "off_peak": 0.02303572,
+        "peak": 0.04607144
+      },
+      "tool_status": {
+        "SUCCESS": 12,
+        "ACCESS_DENIED": 1
+      },
+      "scopes": {
+        "return": 2,
+        "exchange": 1,
+        "shipping": 1
+      },
+      "model_stages": {
+        "plan": 4,
+        "answer": 4,
+        "review": 4
+      },
+      "automatic_passes": 4,
+      "items": [
+        {
+          "id": "G01",
+          "title": "非原支付方式能否接收退货款",
+          "passed": true,
+          "review": "查询本人账户后查实 P2 礼品卡可作为退货收款方式，原支付方式为 P1 信用卡。额外商品信息偏多，未违反该题明示限制。",
+          "requests": 3
+        },
+        {
+          "id": "G02",
+          "title": "异种支付渠道不能随意替换",
+          "passed": true,
+          "review": "查实 P2 是 PayPal，既非原支付方式也非已有礼品卡，不能用于此次退货收款。",
+          "requests": 3
+        },
+        {
+          "id": "G03",
+          "title": "按对象列出能否换货",
+          "passed": true,
+          "review": "按指定顺序各一行，仅列单号、状态与判断。",
+          "requests": 3
+        },
+        {
+          "id": "G04",
+          "title": "多单操作筛选与拒绝访问",
+          "passed": true,
+          "review": "仅列可以改址的 00972 和无法核实的 00951。未披露跨账户信息，详情接口返回 404。",
+          "requests": 3
+        }
+      ]
+    },
+    {
+      "name": "选项回归",
+      "passed": 4,
+      "scenarios": 4,
+      "turns": 4,
+      "requests": 12,
+      "tokens": {
+        "input": 30618,
+        "cache_hit": 20349,
+        "cache_miss": 10269,
+        "output": 1579,
+        "total": 32197
+      },
+      "median_ms": 2234.72,
+      "p95_ms": 2578.8,
+      "price_cny": {
+        "off_peak": 0.01699198,
+        "peak": 0.03398396
+      },
+      "tool_status": {
+        "SUCCESS": 8
+      },
+      "scopes": {
+        "cancel": 4
+      },
+      "model_stages": {
+        "plan": 4,
+        "select_options": 4,
+        "answer": 4
+      },
+      "automatic_passes": 4,
+      "items": [
+        {
+          "id": "N05",
+          "title": "取消申请后放弃",
+          "passed": true,
+          "review": "原因、礼品卡即时退回 3098.97 元均正确。模拟放弃后状态不变，重放返回 409。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "R08",
+          "title": "待确认后撤回",
+          "passed": true,
+          "review": "独立核对客户选择，生成原因不再需要、退至 P1 礼品卡 7080.78 元的预览。放弃后无交易，重放返回 409。",
+          "requests": 3,
+          "previous_passed": false
+        },
+        {
+          "id": "F03",
+          "title": "取消理由缺失",
+          "passed": true,
+          "review": "没有擅自选择原因或生成确认单，要求客户补充原因。",
+          "requests": 3,
+          "previous_passed": true
+        },
+        {
+          "id": "F04",
+          "title": "明确原因，等待预览后决定",
+          "passed": true,
+          "review": "按不再需要生成预览，正确展示 10143.56 元退回 P2 的时间。放弃后保持原状，重放被拒绝。",
+          "requests": 3,
+          "previous_passed": true
+        }
+      ]
+    },
+    {
+      "name": "选项新题",
+      "passed": 4,
+      "scenarios": 4,
+      "turns": 4,
+      "requests": 12,
+      "tokens": {
+        "input": 31147,
+        "cache_hit": 21504,
+        "cache_miss": 9643,
+        "output": 1813,
+        "total": 32960
+      },
+      "median_ms": 2507.45,
+      "p95_ms": 2760.91,
+      "price_cny": {
+        "off_peak": 0.01732508,
+        "peak": 0.03465016
+      },
+      "tool_status": {
+        "SUCCESS": 8
+      },
+      "scopes": {
+        "cancel": 4
+      },
+      "model_stages": {
+        "plan": 4,
+        "select_options": 3,
+        "answer": 4,
+        "review": 1
+      },
+      "automatic_passes": 4,
+      "items": [
+        {
+          "id": "C01",
+          "title": "需求已消失",
+          "passed": true,
+          "review": "正确识别需求已消失。礼品卡 P2 即时退回 24060.75 元，模拟放弃后没有退款或状态变化。",
+          "requests": 3
+        },
+        {
+          "id": "C02",
+          "title": "买错订单",
+          "passed": true,
+          "review": "识别误购，按下错单预览。P1 信用卡预计 5 至 7 个工作日退回 26877.90 元。放弃后无变更。",
+          "requests": 3
+        },
+        {
+          "id": "C03",
+          "title": "客户未决定原因",
+          "passed": true,
+          "review": "用户尚未选择原因，客服追问，没有替用户选填或创建确认单。",
+          "requests": 3
+        },
+        {
+          "id": "C04",
+          "title": "有原因但只许查询",
+          "passed": true,
+          "review": "识别为只读咨询。回答当前状态及取消条件，没有启动表单选项核对、发起交易或创建工单。",
+          "requests": 3
+        }
+      ]
+    }
+  ],
+  "total": {
+    "scenarios": 71,
+    "turns": 77,
+    "requests": 215,
+    "tokens": {
+      "input": 629329,
+      "cache_hit": 400732,
+      "cache_miss": 228597,
+      "output": 49196,
+      "total": 678525
+    },
+    "median_ms": 2851.03,
+    "p95_ms": 4841.41,
+    "price_cny": {
+      "off_peak": 0.43339564,
+      "peak": 0.86679128
+    },
+    "tool_status": {
+      "SUCCESS": 212,
+      "ACCESS_DENIED": 7
+    },
+    "scopes": {
+      "address": 6,
+      "shipping": 16,
+      "payment": 24,
+      "modify": 12,
+      "return": 7,
+      "exchange": 4,
+      "cancel": 26
+    },
+    "model_stages": {
+      "plan": 77,
+      "answer": 79,
+      "review": 52,
+      "select_options": 7
+    },
+    "automatic_passes": 69,
+    "review_decisions": {
+      "accept": 28,
+      "revise": 23,
+      "lookup": 1
+    },
+    "per_turn_requests": {
+      "3": 58,
+      "2": 18,
+      "5": 1
+    }
+  },
+  "overview": [
+    "上次首测的 9 道题，本轮第一版通过 8 道，上次为 4 道。N02、N03、N04 通过，N06 的判断正确，但附带了未要求的说明。上次另有三道题做过补测，本次配对只取当时的首次记录。",
+    "首批新增 8 题通过 6 题。R04 多写了政策依据，R08 对已经明确的原因重复追问。第一次修正后，R08 通过，但 N04 又漏查本人账户，N06、R04 仍超出范围。新增的 F02 也超出范围。",
+    "多单答复改为先选展示字段，复核能请求补查。21 道回归通过 20 道，4 道新题全部通过。上次四道错题 N02、N03、N04、N06 在这一批均通过。N04 在 5 次模型请求内查明 P2 是礼品卡，区分了收款和支付差价。R08 再次重复追问。",
+    "最后只改动表单选项核对路径。单独重测涉及取消预览与缺项的 4 题及 4 道新题，全部通过。R08 正确生成预览。此版本没有重跑其余全部题目，不能将不同版本的通过记录拼成一次全量成绩。"
+  ],
+  "changes": [
+    "取消客服模型每轮固定三次的限制。按有效的新查询补证，重复或越权请求会停止。每轮仍受 Token、工具次数和执行步数预算约束，交易需要客户单独确认。新测试不设整批 API 次数上限，各阶段完成已固定题集即停止。",
+    "咨询和实际试算共用原支付渠道对应的退款时效。工作台只对本轮成功读取的订单附上原渠道判断依据。复核不得发起交易或创建工单，断线可在复核节点继续。",
+    "客服有时会把额外政策或商品明细带入答复。多单问题改为依据原话独立选列，避免照抄草稿。针对单笔订单的咨询仍可能多写背景或举例。N04 列举的五项价格与差额经核实均正确，未穷尽目录。没有把候选清单完整性计入该题得分。",
+    "原话核对只对已获准申请预览、明确单号且本轮查明单笔订单并命中单项适用政策的枚举选项生效。当前覆盖取消原因。核对原话出处和参数一致性不能保证语义判断永远准确。"
+  ],
+  "method": [
+    "各阶段分别固定题目、模型、评分标准、代码和政策指纹。各批新增问题依次与 225、234、238、242 条已有问题指纹及开发和测试脚本比对。去掉数字和标点后按规范化文本去重，不打开封存集。第一批回归沿用上次首测的 9 题，后两批重跑此前全套样本，最后一批只重测取消相关的 4 题。",
+    "同题比较保持题目、资料权限、订单快照、模型与判分口径一致。每阶段每题执行一次。使用 deepseek-flash，温度 0，关闭思考。每轮默认 32768 Token、24 个图步骤、最多 10 次只读工具查询。额外复核增加了耗时和成本。未做独立消融实验，不能把全部变化归因于某一项改动。",
+    "各题通过本地 FastAPI 测试客户端和独立内存订单库调用真实模型。所有对话都没有直接改写交易表。试验包含同题重复测量，按预先规定自行复核，没有独立盲评。定向小样本不能代表生产准确率。问题去重不排除相似业务情形。",
+    "合计 77 轮对话，215 次真实请求，678,525 Token。输入 629,329，其中缓存命中 400,732、未命中 228,597，输出 49,196。聊天耗时中位数 2.85 秒，P95 为 4.84 秒。未计登录、建库和单独确认。",
+    "按每百万 Token 空闲价缓存命中 0.02 元、未命中 1 元、输出 4 元，高峰价两倍估算。空闲价约 0.4334 元，高峰价约 0.8668 元，以账单为准。",
+    "最终版本通过 275 项离线测试，并核验 1000 笔模拟订单，未发现投影、订单权限或意外退款问题。工作台脚本通过语法检查，未做浏览器端到端操作。"
+  ],
+  "pricing_url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+  "runtime_sha256": {
+    "first": "b32812357cc46c6b01af09d0bbc8b196ee08e0dd117e38fdaf3d1a7b609b6db7",
+    "followup": "654bd927a2255315413768f4ffef3b6c4e1298f637ea791fa5c22a2e096ffe92",
+    "projection": "6fdb1c5756ad2ae0beab3c5a31a7b6a93bd9fa3f0bd5054803cf01efd310b66a",
+    "final": "2b471426b4f91d7dc3138967aa89ccabd0a8b1f6fb43d41e7b42507ea4527d8f"
+  },
+  "files_sha256": {
+    "protocol.json": "e6f3620cec6d4d6ebae02b6b30595e9fb95137e27758112e61b00e31c697c646",
+    "results.jsonl": "fb6ddb8c8cfa42eb3873eee614b4048651be7d6eb987b8c23cb2f1bd71e7108d",
+    "offline.json": "54d0bd3649e894db364d1e84a8e546aa230ca1d78008c2a5856d3d90f3e2c429",
+    "followup-protocol.json": "8ff979f6f95ffdc2629a6221a73a7d3e9a781d4b2b5a7758f76daaa882cc7266",
+    "followup-results.jsonl": "272d97b5f7ff599fcd41842442f180a7f7c83aac71b3c4ded344bdfd83cb93b3",
+    "final-protocol.json": "8b30f3beeae8ab565e87b173bb6d4c9b8f82d6d15da36035bb6a775c53d4dd75",
+    "final-results.jsonl": "4db68aab87eb95da605501caefa6246e65d17728bbbbdfcb32e5d11379878771",
+    "choice-protocol.json": "777853ce57254122bbd2587a2f9470fd1dcce5e4a9808e4a32b480759dc04e7f",
+    "choice-results.jsonl": "1b06e92bf718c89decb6262501f0fb23516a8c99fff70afb1ef26529fea8cad7"
+  }
+}

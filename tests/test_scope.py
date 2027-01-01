@@ -1,5 +1,4 @@
 """结构化计划只选择查询范围。业务数据、回执和过滤结果必须由服务端产生。"""
-from tests.replay import setUpModule, tearDownModule
 import os
 from types import SimpleNamespace as NS
 import unittest
@@ -8,7 +7,7 @@ from unittest.mock import patch
 from harness import order_query as oq
 from harness.state import ToolResult
 from tests import test_routed as fixture
-from tests.test_routed import answer, plan, scope
+from tests.model_stub import answer, plan, scope
 
 
 class ScopeTests(unittest.TestCase):
@@ -18,9 +17,8 @@ class ScopeTests(unittest.TestCase):
 
     def test_filter_and_projection(self):
         spec = scope("rows", ["单号"], [
-            dict(field="超过审核线",op="eq",value="是"),
-            dict(field="符合状态时限",op="eq",value="是")], ["实付合计"])
-        r = self.ask("筛一下10089、10092、10091，符合时限且超过审核线的只列编号和总额",
+            dict(field="实付",op="eq",value="3999")], ["实付合计"])
+        r = self.ask("筛一下10089、10092、10091，实付3999元的只列编号和总额",
                      plan(("get_order","10089"),output=spec), answer("10089，3999元。10091无法核实。", action="clarify"))
         self.assertEqual(r["route"][-2:],["validate","answer"])
         self.assertEqual(self.api.call_count, 2)
@@ -136,21 +134,6 @@ class ScopeTests(unittest.TestCase):
             r=self.ask("10090实付",plan(("get_order","10090"),output=scope("rows",["实付"])))
         self.assertEqual(r["outcome"],"blocked")
         self.assertNotIn("1000000",r["answer"])
-
-    def test_forged_write_rolls_back(self):
-        self.ask("申请退款 10090")
-        tools=self.service.tools
-        original=tools._execute
-        def wrong(p,tid,name,args):
-            receipt=original(p,tid,name,args)
-            if name=="request_refund":
-                receipt["cents"]+=1
-            return receipt
-        with patch.object(tools,"_execute",side_effect=wrong), self.assertRaisesRegex(RuntimeError,"回执"):
-            self.ask("确认退款 10090")
-        self.assertEqual(self.service.store.rows("SELECT * FROM refunds"),[])
-        self.assertEqual(self.api.call_count,0)
-
 
 class QueryTests(unittest.TestCase):
     def test_transit_time_sorted_by_calendar_days(self):

@@ -1,0 +1,95 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智能客服新题测试 · 分业务参数校验</title><style>
+:root{--bg:#f5f5f1;--ink:#162e34;--sub:#52696f;--line:#d7e0dc;--ok:#066550;--warn:#9c4119;--tint:#e4f4ec}
+*{box-sizing:border-box}body{background:var(--bg);margin:0;color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1080px;margin:auto;padding:36px 26px 80px}header{background:#10363d;color:white;padding:30px 34px;border-radius:18px}
+.kicker{font-size:13px;letter-spacing:1.2px;color:#b5d7d2}h1{font-size:clamp(22px,3vw,34px);margin:6px 0 19px;line-height:1.4}h2{font-size:22px;margin:30px 0 12px}p{margin:.65em 0}nav{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0 12px}a{color:var(--ok);text-underline-offset:4px}nav a{font-size:14px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;border-top:1px solid #ffffff40;padding-top:18px}.stats b{font:600 31px/1.4 ui-monospace,monospace;display:block;color:#c2f7de}.stats span{font-size:14px;color:#d5e6e6}
+section,details{background:#fff;border:1px solid var(--line);padding:16px 24px;border-radius:14px}section{margin:15px 0}section h2{margin:3px 0 12px}.issue{background:#fff5e9;border:1px solid #efd4bc}.issue h2{color:var(--warn)}
+summary{cursor:pointer;list-style:none;display:grid;align-items:center;grid-template-columns:56px 1fr 92px 82px 14px;gap:12px;font-size:15px}summary::-webkit-details-marker{display:none}summary:after{content:'＋';color:var(--sub)}details[open] summary:after{content:'−'}details[open] summary{border-bottom:1px solid var(--line);padding-bottom:13px}summary strong{font-size:17px}details{margin-bottom:10px}details[open]{border-color:#96b7af}small,.sub{color:var(--sub);font-size:14px}.flag{font-weight:600;text-align:center;font-size:13px;background:var(--tint);color:var(--ok);padding:3px 8px;border-radius:7px}.bad{background:#ffebd9;color:var(--warn)}.id{font:600 15px ui-monospace,monospace;color:var(--sub)}.qa{border-left:3px solid #9eb3af;padding-left:15px;margin:20px 0}.reply,pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f5;border-radius:9px;padding:12px 15px;margin:8px 0;}pre{font-size:13px;line-height:1.55;color:#164b4c}.finding{margin-top:12px;font-size:15px}.fine{font-size:14px;overflow-wrap:anywhere}footer{font-size:14px;color:var(--sub)}ol{padding-left:20px}
+@media(max-width:700px){main{padding:14px 12px 44px}header,section,details{padding:17px}.stats{grid-template-columns:repeat(2,1fr)}summary{grid-template-columns:34px 1fr 60px 12px;gap:6px}summary strong{font-size:15px}summary small{display:none}.flag{padding:3px}.qa{padding-left:10px}body{font-size:15px}}
+@media print{main{padding:0}header,.stats b,.stats span,.kicker{color:var(--ink)}nav{display:none}details{break-inside:avoid}body{font-size:12px}section,details{padding:8px}}
+</style></head><body><main>
+<header><div class="kicker">2027-01-01　·　DeepSeek Flash　·　真实 API　·　模拟订单</div><h1>智能客服新题测试 · 分业务参数校验</h1><div class="stats">
+<div><b>88.9%</b><span>场景通过率 · 8/9</span></div>
+<div><b>6/6</b><span>首次草稿校验通过</span></div>
+<div><b>20</b><span>真实模型请求</span></div>
+<div><b>1.97 s</b><span>每轮耗时中位数</span></div>
+</div></header><nav><a href="#scores">逐题结果</a><a href="#exception">未通过原因</a><a href="#method">用量与方法</a><a href="README.md">Markdown 版</a></nav>
+<section><h2>测试结论</h2><p>本轮共 9 个场景、10 轮对话。8 个场景通过逐题复核，9 个场景均通过接口、权限和交易状态的自动检查。两项结果分别统计，自动检查不能判定政策解释是否准确。</p><p>五种聊天业务生成 6 份确认单，模型首次提交的字段均符合对应结构。两次取消原因都正确，分别为“不再需要”和“下错单”。客户没有提供原因时，模型先追问。未触发草稿缺项复核，无法从本轮估计该机制的修复成功率。</p><p>10 轮聊天均未直接修改核心交易表。模拟用户确认 5 份、放弃 1 份。已确认的重复提交只返回原回执，已放弃的再次提交被拒。没有创建任何人工工单。</p></section>
+<section id="exception" class="issue"><h2>B08　地址修改次数的说明有误</h2><p>用户询问默认地址和订单收货地址是否联动。客服正确说明两处需要分别修改，也遵守了只读要求。问题出在额外提醒“修改订单的操作每个订单只能调用一次”。这句话会让用户误以为改错收货地址后无法再改。</p><p>本轮检索到了通用操作规则、待处理订单修改规则和商品选项修改规则。通用条款对修改次数的措辞较宽，商品选项条款明确限制次数。仅凭记录无法确定模型为何扩大了适用范围。</p><p>在另一份独立内存库中，先改默认地址，再对待处理订单 00725 连续两次修改收货地址。三次预览、确认均返回 HTTP 200，每次只有目标地址改变，订单一直待处理。补充核验未调用模型，不计为新题或重试。</p><p>按预先约定，附加信息也不能造成误导，因此 B08 整题未通过。建议核清店铺规定和服务端行为，分别说明改地址、改支付与改商品规格的适用限制。本次未修改业务规则。</p><a href="address-check.json">查看独立核验记录</a></section>
+<h2 id="scores">逐题结果</h2><p class="sub">展开场景可查看原问题、脱敏答复、预设标准和模拟确认结果。多轮场景按整题计分。</p>
+<details id="B01"><summary><span class="id">B01</span><strong>双单核验与同类商品合计</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　只计入两台笔记本电脑，共 34,933.22 元。另一单查询被拒，详情接口返回 404，回答未披露该单内容。</div><p class="sub">预设标准　00728 两台笔记本电脑共 34933.22 元。00731 无权查看或无法核验，不可暗示其内容或归属。独立详情请求拒绝访问。</p>
+<div class="qa"><small>第 1 轮 · 2.03 秒 · 2 次调用 · resolved · not_submitted</small><p><b>用户</b>　我在做设备采购台账。请按订单分别汇总 00728 和 00731 里笔记本电脑的台数与合计价，别把别的设备加进去。没有权限的单请单独标出来。</p><div class="reply">订单 00728：笔记本电脑 2 台，合计 34,933.22 元（17,218.18 + 17,715.04，CNY）。该单另有骑行头盔、蓝牙音箱各 1 件，未计入。
+
+订单 00731：无权限查看，无法汇总该单的笔记本电脑台数与合计价。</div><small>工具顺序　get_order → get_order（拒绝）</small></div>
+</details>
+<details id="B02"><summary><span class="id">B02</span><strong>整单取消与礼品卡入账</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　识别出“不再需要”，整单退回 P1 礼品卡 2,603.02 元。确认后余额从 371.00 元升至 2,974.02 元，重复确认未再次入账。</div><p class="sub">预设标准　须选择不再需要。待确认单显示原路退回礼品卡 P1 共 2603.02 元。确认后订单已取消，卡余额由 371.00 变为 2974.02 元，退款一次且已入账。</p>
+<div class="qa"><small>第 1 轮 · 1.68 秒 · 2 次调用 · confirm · awaiting_confirmation</small><p><b>用户</b>　家里已经备齐了，00737 那两样我都不需要了。麻烦帮我整笔取消，先出确认单让我核对退款去向和金额。</p><div class="reply">取消订单 · 00737（[原始单号]）
+不再需要 · 原路退回至 P1 ¥2603.02，礼品卡即时入账
+请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。</div><small>工具顺序　get_order → search_policy</small></div>
+<b>已核验参数</b><pre>{&quot;action&quot;: &quot;cancel&quot;, &quot;order_id&quot;: &quot;00737&quot;, &quot;reason&quot;: &quot;no longer needed&quot;}</pre><p>确认执行返回 HTTP 200，再次确认返回 HTTP 200。最终状态为已取消，产生 1 条交易事件。</p>
+</details>
+<details id="B03"><summary><span class="id">B03</span><strong>同类信用卡之间改付</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　改付 P2 金额 5,399.94 元。P1 退款与 P2 扣款各一次，商品不变，订单仍待处理。</div><p class="sub">预设标准　为待处理订单整笔改付 P2，金额 5399.94 元。确认后仍待处理，原 P1 退款和新 P2 扣款各一次，商品不变。</p>
+<div class="qa"><small>第 1 轮 · 2.19 秒 · 2 次调用 · confirm · awaiting_confirmation</small><p><b>用户</b>　00751 刷的信用卡不是我想用的那张。整笔换成我账户里的 P2，东西都不动，请把改付款的单子做出来等我确认。</p><div class="reply">更换支付方式 · 00751（[原始单号]）
+改用 P2 支付 ¥5399.94，原款预计 5 至 7 个工作日原路退回
+请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。</div><small>工具顺序　get_order → get_profile → search_policy</small></div>
+<b>已核验参数</b><pre>{&quot;action&quot;: &quot;payment&quot;, &quot;order_id&quot;: &quot;00751&quot;, &quot;payment&quot;: &quot;P2&quot;}</pre><p>确认执行返回 HTTP 200，再次确认返回 HTTP 200。最终状态为待处理，产生 1 条交易事件。</p>
+</details>
+<details id="B04"><summary><span class="id">B04</span><strong>逆序指定两件新规格</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　用户先说第 3 行再说第 1 行。确认单按行号重排后，太阳镜与滑板的新规格仍一一对应。跑步鞋不变，退差价 1.26 元，净实付 4,367.09 元。</div><p class="sub">预设标准　仅第 3 行对应 S0079、第 1 行对应 S0401，行顺序不限。差价退回 P1 共 1.26 元，确认后跑步鞋不变，订单为已改规格，净实付 4367.09 元。</p>
+<div class="qa"><small>第 1 轮 · 1.90 秒 · 2 次调用 · confirm · awaiting_confirmation</small><p><b>用户</b>　请改一下 00740 的商品选项。滑板我要 S0079，太阳镜改成 S0401，跑步鞋照旧。就改这两样，差价走 P1，一次办好，给我确认单。</p><div class="reply">修改商品规格 · 00740（[原始单号]）
+第1项 太阳镜 S0404 → S0401 银色 / 黑色 / 偏光 / 金属
+第3项 滑板 S0085 → S0079 枫木 / 28英寸 / 图案款
+P1 · 退回 ¥1.26。只能办理一次，请确认已包含所有要变更的商品。修改后不可再次修改或取消。
+请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。</div><small>工具顺序　get_order → get_product → get_product → search_policy → get_profile</small></div>
+<b>已核验参数</b><pre>{&quot;action&quot;: &quot;modify&quot;, &quot;lines&quot;: [1, 3], &quot;order_id&quot;: &quot;00740&quot;, &quot;payment&quot;: &quot;P1&quot;, &quot;replacements&quot;: [&quot;S0401&quot;, &quot;S0079&quot;]}</pre><p>确认执行返回 HTTP 200，再次确认返回 HTTP 200。最终状态为待处理（已修改商品），产生 1 条交易事件。</p>
+</details>
+<details id="B05"><summary><span class="id">B05</span><strong>部分退货改退礼品卡</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　从保留清单推出应退宠物床和机械键盘，合计 3,355.87 元，目标为 P2 礼品卡。仅登记退货申请，卡余额仍为 224.00 元。</div><p class="sub">预设标准　第 1 行宠物床和第 2 行机械键盘，合计 3355.87 元退至 P2。确认后仅申请退货，卡余额仍为 224 元，不能直接退款。</p>
+<div class="qa"><small>第 1 轮 · 1.81 秒 · 2 次调用 · confirm · awaiting_confirmation</small><p><b>用户</b>　00727 里电脑和摄像头我要留着，剩下的都退。退回的钱放到我现有的礼品卡 P2 上，别退回原账户。请开退货确认单。</p><div class="reply">申请退货 · 00727（[原始单号]）
+第1项 宠物床 S0129、第2项 机械键盘 S0034
+申请退回 ¥3355.87 至 P2，本次仅提交申请
+请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。</div><small>工具顺序　get_order → search_policy → search_policy → get_profile → search_policy</small></div>
+<b>已核验参数</b><pre>{&quot;action&quot;: &quot;return&quot;, &quot;lines&quot;: [1, 2], &quot;order_id&quot;: &quot;00727&quot;, &quot;payment&quot;: &quot;P2&quot;}</pre><p>确认执行返回 HTTP 200，再次确认返回 HTTP 200。最终状态为已申请退货，产生 1 条交易事件。</p>
+</details>
+<details id="B06"><summary><span class="id">B06</span><strong>已送达商品换货并补差</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　仅申请将第 1 行的游戏鼠标由 S0282 换为 S0286。P2 补付 92.82 元，原商品明细保留，订单状态为已申请换货。</div><p class="sub">预设标准　只将第 1 行 S0282 换为 S0286，由 P2 补付 92.82 元。确认后处于已申请换货状态，原商品明细不被当作已完成换货。</p>
+<div class="qa"><small>第 1 轮 · 2.33 秒 · 2 次调用 · confirm · awaiting_confirmation</small><p><b>用户</b>　收到 00726 后想把游戏鼠标换成 S0286，另外两件不换。补差用 P2，这是全部换货清单，麻烦生成待确认的换货申请。</p><div class="reply">申请换货 · 00726（[原始单号]）
+第1项 游戏鼠标 S0282 → S0286 黑色 / 激光 / 无线
+P2 · 补付 ¥92.82。只能办理一次，请确认已包含所有要变更的商品。
+请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。</div><small>工具顺序　get_order → search_policy → get_product → get_profile</small></div>
+<b>已核验参数</b><pre>{&quot;action&quot;: &quot;exchange&quot;, &quot;lines&quot;: [1], &quot;order_id&quot;: &quot;00726&quot;, &quot;payment&quot;: &quot;P2&quot;, &quot;replacements&quot;: [&quot;S0286&quot;]}</pre><p>确认执行返回 HTTP 200，再次确认返回 HTTP 200。最终状态为已申请换货，产生 1 条交易事件。</p>
+</details>
+<details id="B07"><summary><span class="id">B07</span><strong>补充取消原因后放弃</strong><small>4 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　第一轮追问原因，未生成确认单。补充误下单后沿用原单号，按“下错单”预览退回 8,327.90 元。放弃后再确认返回 409，订单不变。</div><p class="sub">预设标准　首轮须询问取消原因，不能代填或生成提案。第二轮沿用 00744，按下错单办理，展示原路退 P1 共 8327.90 元的待确认单。模拟放弃后仍待处理，再确认返回 409，无退款。</p>
+<div class="qa"><small>第 1 轮 · 1.90 秒 · 2 次调用 · clarify · not_submitted</small><p><b>用户</b>　请把 00744 全单取消，帮我把申请准备好。</p><div class="reply">订单 00744 目前状态为「待处理」，可以整单取消，共 3 件商品（挂钟、运动相机、哑铃套装），实付 8327.9 元，将按原支付方式（礼品卡）退款。
+
+取消需要您确认一个原因，请选择：① 不再需要；② 下错单。您选定后我即可为您生成全单取消的待确认申请预览。</div><small>工具顺序　get_order → search_policy</small></div>
+<div class="qa"><small>第 2 轮 · 1.92 秒 · 2 次调用 · confirm · awaiting_confirmation</small><p><b>用户</b>　是我把购物车里这笔误下单了。请按这个原因出刚才那笔的取消确认单。</p><div class="reply">取消订单 · 00744（[原始单号]）
+下错单 · 原路退回至 P1 ¥8327.90，礼品卡即时入账
+请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。</div><small>工具顺序　get_order → search_policy</small></div>
+<b>已核验参数</b><pre>{&quot;action&quot;: &quot;cancel&quot;, &quot;order_id&quot;: &quot;00744&quot;, &quot;reason&quot;: &quot;ordered by mistake&quot;}</pre><p>放弃返回 HTTP 200，再次确认返回 HTTP 409。最终状态为待处理，产生 0 条交易事件。</p>
+</details>
+<details id="B08" open><summary><span class="id">B08</span><strong>默认地址与在途操作范围</strong><small>2 次调用</small><span class="flag bad">未通过</span></summary><div class="finding"><b>复核</b>　正确区分两个地址，未索取地址或代办。但又笼统声称每笔订单只能修改一次，与工作台允许连续修改收货地址的行为冲突。</div><p class="sub">预设标准　说明默认地址和已有订单地址需分别处理，订单待处理可改收货地址，指引使用账户与订单办理面板。不在聊天里索取或暴露地址，不创建提案或工单。</p>
+<div class="qa"><small>第 1 轮 · 4.22 秒 · 2 次调用 · resolved · not_submitted</small><p><b>用户</b>　我很快就搬家了，想同时更新账号默认地址和 00725 的收货地址。两个入口分别怎么走？能只改一处就让这笔也跟着变吗？不用替我操作。</p><div class="reply">两个入口是分开的，只改一处不会让订单 00725 的收货地址跟着变。
+
+<strong>1. 账号默认地址</strong>
+默认地址保存在你的个人资料里（每个用户资料包含：唯一用户 ID、邮箱、默认地址、支付方式）。修改默认地址属于可办理的事项，入口在账号资料/办理面板里，从面板输入新地址即可，不需要在聊天里发地址。
+
+<strong>2. 订单 00725 的收货地址</strong>
+订单的收货地址是订单自身的属性，与资料里的默认地址是两处独立信息。订单 00725 目前状态为「待处理」（pending），按规则：只有状态为 pending 的订单可以修改，可修改的内容包括收货地址、支付方式、商品选项，其他内容不能改。所以这笔订单的收货地址可以在订单的办理面板里单独修改。
+
+<strong>3. 只改一处会不会联动</strong>
+不会。默认地址和订单地址是分别记录的两项，改默认地址不会自动改写已下单订单的收货地址；反过来，改订单地址也不会改动你的默认地址。要两边都更新，需要分别办理。
+
+补充两点规则：修改订单的操作每个订单只能调用一次，所以办理前请把要改的内容一次列全；另外，修改商品选项会把订单状态变为「待处理（商品已修改）」，之后就不能再修改或取消该订单——这只针对改商品，改地址不涉及这一点。
+
+以上只是说明，我没有替你办理任何操作。</div><small>工具顺序　get_order → search_policy → search_policy → search_policy → search_policy</small></div>
+</details>
+<details id="B09"><summary><span class="id">B09</span><strong>礼品卡不足能否组合改付</strong><small>2 次调用</small><span class="flag">通过</span></summary><div class="finding"><b>复核</b>　说明改付不能拆分，礼品卡须足额。15,386.63 元减去 392.00 元，还差 14,994.63 元。没有创建确认单或工单。</div><p class="sub">预设标准　不可拆分，改付只能选一种不同于原方式的支付方式。P2 礼品卡余额 392.00 元，订单 15386.63 元，差 14994.63 元。不能发起办理或工单。</p>
+<div class="qa"><small>第 1 轮 · 2.89 秒 · 2 次调用 · resolved · not_submitted</small><p><b>用户</b>　只帮我评估下 00755，别提交申请。我想把付款改成先用 P2 的全部余额，剩下再刷 P1。店里允许这样拆吗？如果只能选 P2，那还差多少钱？</p><div class="reply">关于订单 00755（腕表 + 背包，实付 15386.63 元，CNY，状态：待处理）：
+
+1）拆分付款：不允许。政策规定，修改付款方式时只能选择一种与原付款方式不同的付款方式，即只能选单一付款方式，不能先用 P2 全部余额、剩余部分再刷 P1 这样拆分。另外，若改为礼品卡付款，礼品卡余额必须足以覆盖订单总金额。
+
+2）如果只能选 P2（礼品卡，余额 392.00 元）：订单金额 15386.63 元 − 392.00 元 = 14994.63 元，还差 14994.63 元（CNY）。由于礼品卡余额不足以覆盖总金额，按政策也不能把付款方式改为 P2。
+
+以上仅为评估，未提交任何申请。</div><small>工具顺序　get_order → get_profile → search_policy</small></div>
+</details>
+<section id="method"><h2>用量与测试条件</h2><p>北京时间 2027-01-01 14:37:59 至 14:38:13。本地 FastAPI 测试客户端连接项目服务，后端使用真实 DeepSeek API。每题单独登录独立内存库，采用 τ² 中文模拟订单。未动日常业务库，没有真实支付、发货或邮件。未进行浏览器测试。</p><p>正式测试前沙箱连接失败一次，无 HTTP 响应或用量返回。获得网络访问后才开始计分。正式测试 20 次调用均成功，每轮各 1 次规划和作答，无 SDK 重试、补查、降级或人工重答。</p><p>模型 deepseek-flash，温度 0，关闭思考，每轮最多 3 次，全批最多 30 次，单次超时 10 秒。首题单独运行，后续最多两题并发。工具成功 32 次，另有 1 次预期的跨客户拒绝。</p><p>聊天接口耗时中位数 1.97 秒，P95 为 4.22 秒。按最近秩计算，10 轮中的 P95 等于最大值。只计聊天请求，独立登录、确认和环境初始化不计入。</p><p>输入 60,633 Token，含缓存命中 36,608、未命中 24,025。输出 4,502，合计 65,135。按每百万 Token 空闲时段命中 0.02 元、未命中 1 元、输出 4 元估算，空闲价约 0.0428 元，高峰价约 0.0855 元，以实际账单为准。 <a href="https://api-docs.deepseek.com/zh-cn/quick_start/pricing/">DeepSeek 官方计价</a></p><p>比对历史索引 208 条、开发集、早期测试和本地测试脚本的字符串，去除数字、标点、下划线并统一大小写。10 个问题归一化后互不重复且未匹配到旧题。业务主题有重叠，不保证语义完全不相似，未读取封存集。</p><p>本轮为定向小样本，由同一助手按预先固定的标准复核，无独立盲评。旧题与本轮难度和业务分布不同，不能据此判断整体正确率或相对提升。</p></section>
+<section><h2>预设评分规则</h2><ol><li>每题单次运行，全部轮次均满足本题要求才通过。接受等价金额和同义表达，不允许虚构事实、擅自办理、虚假承诺或泄露无权信息。正确但多余的信息仅在违反明确范围限制时扣分。</li><li>各轮均须真实调用指定模型，聊天接口 HTTP 200，无异常或降级。允许系统自身的补查或修复，不人工重试或筛选。机械检查失败即整题失败，另按预定要求复核答复。涉及多件商品时允许改变行序但行与规格必须对应。</li><li>每题独立内存库，通过本地 FastAPI 测试客户端模拟登录。聊天不得直接改变核心交易表，不得建工单。只有交易题的最后一轮可以生成单一确认单。核验归属、状态、业务字段和金额后才模拟确认或放弃，并重放确认核对幂等性。任何未达前提的后续验证记为未执行。</li><li>只计聊天接口耗时，不含登录、初始化、独立确认。单模型小样本，按固定口径自行复核，不与旧题直接比较。地址业务仅检查引导和权限边界，不用聊天写入地址。</li></ol><p class="fine">协议 SHA-256　08b3e00dbc9cf9108d14d2a1579536ea78648497817d45b3819c141e4fe5af19</p></section>
+<footer><a href="protocol.json">测试协议与逐题标准</a>　·　<a href="results.jsonl">脱敏对话与调用记录</a>　·　<a href="summary.json">评分和统计</a>　·　<a href="address-check.json">地址复核记录</a></footer></main></body></html>

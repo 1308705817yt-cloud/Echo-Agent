@@ -7,6 +7,8 @@ from fastapi import Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from .common import Blocked, uid
+from .retail_requests import RetailRequest
+from .retail.forms import available_forms
 from . import retail_actions as actions, retail_data as data, olist_monitor
 
 
@@ -88,6 +90,19 @@ def mount(app, store, staff, wake):
         except Blocked:
             raise HTTPException(404,"订单不可访问") from None
 
+    @app.get("/api/retail/actions")
+    def available_actions(order_id: str | None = None, action: str | None = None, auth=Depends(identity)):
+        try:
+            with store.lock:
+                user, _ = data.customer(store.db, auth["owner"])
+                order = None
+                if order_id is not None:
+                    _, order, _ = data.order_for(store.db, auth["owner"], order_id)
+                return available_forms(user, order, action=action,
+                                       load_skus=lambda product: data.product_skus(store.db, product))
+        except Blocked:
+            raise HTTPException(404, "订单不可访问") from None
+
     @app.get("/api/retail/products")
     def products(q:str="",auth=Depends(identity)):
         with store.lock:
@@ -96,7 +111,7 @@ def mount(app, store, staff, wake):
             return data.variants(store.db,q,limit=100)
 
     @app.post("/api/retail/proposals")
-    def create(body: actions.Request,auth=Depends(identity)):
+    def create(body: RetailRequest,auth=Depends(identity)):
         try:
             return actions.propose(store,auth["owner"],auth["sid"],body)
         except Blocked as exc:

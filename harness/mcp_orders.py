@@ -11,11 +11,10 @@ from mcp.server.fastmcp import FastMCP
 
 from .common import Blocked
 from . import retail_data
-from .orders import get_order, get_logistics
-from .policy import refund_quote
 from . import aftersales, operations
 from .knowledge import Knowledge
 from .privacy import redact
+from .retail.registry import FORMS
 from .store import Store
 
 server = FastMCP("retail-orders")
@@ -23,13 +22,11 @@ server = FastMCP("retail-orders")
 
 @server.tool()
 def lookup_order(order_id: str) -> dict:
-    """按订单编号查询已核验的模拟客户 的订单，禁止跨用户查询。"""
-    return read_order(order_id, lambda store, owner, oid: retail_data.details(store.db,owner,oid) if store.retail else get_order(store.db, owner, oid))
+    """按订单编号查询已核验的模拟客户的订单，禁止跨用户查询。"""
+    return read_order(order_id, lambda store, owner, oid: retail_data.details(store.db,owner,oid))
 
 
 def principal(store):
-    if not store.retail:
-        return "alice"
     return retail_data.identify(store.db,email=os.getenv("HARNESS_RETAIL_EMAIL",""))
 
 
@@ -48,28 +45,23 @@ def read_order(order_id, operation):
 @server.tool()
 def query_logistics(order_id: str) -> dict:
     """查询当前客户本人的物流状态。"""
-    return read_order(order_id, lambda store, owner, oid: retail_data.read(store.db,owner,"get_logistics",oid) if store.retail else get_logistics(store.db, owner, oid))
+    return read_order(order_id, lambda store, owner, oid: retail_data.read(store.db,owner,"get_logistics",oid))
 
 
 @server.tool()
 def calculate_refund(order_id: str) -> dict:
     """读取整单退款资格，不创建报价、审核或支付记录。"""
     def quote(store, owner, oid):
-        if store.retail:
-            row = retail_data.details(store.db,owner,oid)
-            return dict(status=row["状态"],can_cancel=row["原始状态"]=="pending",
-                        can_return=row["原始状态"]=="delivered",paid=row["实付元"])
-        data = refund_quote(get_order(store.db, owner, oid))
-        return {"eligible": data["eligible"] and not data["existing"],
-                "paid_cents": data["cents"], "review": data["review"],
-                "status": data["existing"] or ""}
+        row = retail_data.details(store.db,owner,oid)
+        return dict(status=row["状态"], can_cancel=row["原始状态"] == FORMS["cancel"].expected_status,
+                    can_return=row["原始状态"] == FORMS["return"].expected_status, paid=row["实付元"])
     return read_order(order_id, quote)
 
 
 @server.tool()
 def query_refund_status(order_id: str) -> dict:
     """查看本人的退款及审批进度。"""
-    return read_order(order_id, lambda store, owner, oid: retail_data.read(store.db,owner,"get_status",oid) if store.retail else aftersales.lookup(store, owner, oid=oid, refund=True))
+    return read_order(order_id, lambda store, owner, oid: retail_data.read(store.db,owner,"get_status",oid))
 
 
 @server.tool()

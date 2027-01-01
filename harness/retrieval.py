@@ -5,12 +5,10 @@ from datetime import datetime, timezone
 import re
 from time import perf_counter
 
-from .aftersales import order_status
+from . import retail_policy
 from .common import Blocked, ToolError, ToolStatus
-from .orders import get_logistics, get_order
 from .dialogue import projected
-from .policy import protected_intent
-from .privacy import public_excerpt, redact
+from .privacy import protected_intent, public_excerpt, redact
 from .state import ToolResult
 
 MAX_BATCH = 4
@@ -46,8 +44,10 @@ def authorized_ids(t):
     return ids - set(t.execution.excluded_ids)
 
 
-def query_key(name, arg):
-    # 大小写或连续空白不构成新查询。保留完整词之间的边界。
+def query_key(name, arg, business=None):
+    # 同一业务只返回一组限定章节，改写检索词不会产生更多资料。
+    if business:
+        return (name, "business", business)
     return (name, " ".join(arg.casefold().split()))
 
 
@@ -67,7 +67,7 @@ class QueryIndex:
         failed, verified = [], set()
         for call in self.calls:
             oid = call.arguments.get("order_id")
-            key = query_key(call.tool, call.arguments.get("question") or oid or "")
+            key = query_key(call.tool, call.arguments.get("question") or oid or "", call.arguments.get("business"))
             self.results[key] = call
             if not oid:
                 continue
@@ -83,8 +83,8 @@ class QueryIndex:
                 verified.add(oid)
         self.unverified = [oid for oid in dict.fromkeys(failed) if oid not in verified]
 
-    def get(self, name, arg):
-        return self.results.get(query_key(name, arg))
+    def get(self, name, arg, business=None):
+        return self.results.get(query_key(name, arg, business))
 
     def evidence(self):
         """只投影已获准的记录和公开片段，保留空结果和失败工具的缺口。"""
@@ -123,10 +123,23 @@ def validated(entries, t, limit, issues=None, *, index=None):
             issues[reason] = issues.get(reason, 0) + 1
 
     for entry in entries:
-        if not isinstance(entry, dict) or set(entry) != {"tool", "argument"}:
+        if not isinstance(entry, dict) or entry.keys() - {"business"} != {"tool", "argument"}:
             note("查询结构无效")
             continue
         name, arg = entry["tool"], entry["argument"]
+        business = entry.get("business")
+        if "business" in entry:
+            if (not t.execution.scoped_policy or not isinstance(business, str)
+                    or business not in retail_policy.SECTIONS):
+                note("业务范围无效")
+                continue
+            if name != "search_policy":
+                # 非严格回包可能重复政策标签。只保留完整独立的只读请求，照常检查参数和归属。
+                if not isinstance(arg, str) or not arg.strip():
+                    note("缺少查询参数")
+                    continue
+                note("已忽略非政策工具的业务标签")
+                business = None
         if (name not in NAMES and not (t.execution.retail and name in RETAIL_READS)) or not isinstance(arg, str):
             note("工具或参数无效")
             continue
@@ -156,30 +169,15 @@ def validated(entries, t, limit, issues=None, *, index=None):
         elif arg in index.denied:
             note("拒绝访问")
             continue
-        key = query_key(name, arg)
+        key = query_key(name, arg, business)
         if key in seen:
             note("重复查询")
         elif len(batch) >= limit:
             note("查询数量超限")
         else:
-            batch.append(dict(tool=name, argument=arg))
+            batch.append(dict(tool=name, argument=arg, **({"business": business} if business else {})))
             seen.add(key)
     return batch
-
-
-def read_record(db, owner, name, oid):
-    """只投影当前客户获准的业务字段。"""
-    if name == "get_order":
-        row = get_order(db, owner, oid)
-        value = {"商品": row["商品"], "实付元": row["价格"],
-                 "状态": row["状态"], "签收天数": row["签收天数"]}
-        if "退款状态" in row:
-            value["退款状态"] = row["退款状态"]
-        return value
-    if name == "get_logistics":
-        row = get_logistics(db, owner, oid)
-        return {k: row[k] for k in ("快递公司", "快递单号", "最新物流", "物流状态", "预计送达时间") if k in row}
-    raise Blocked("未授权查询")
 
 
 def fetch(tools, owner, ids, entry):
@@ -189,7 +187,13 @@ def fetch(tools, owner, ids, entry):
     args = {"question" if name == "search_policy" or name in RETAIL_READS else "order_id": arg}
     try:
         if name == "search_policy":
-            hits = tools.kb.candidates(arg)
+            if "business" in entry:
+                if not retail_policy.available(tools) or entry["business"] not in retail_policy.SECTIONS:
+                    raise Blocked("该资料源不支持按业务查询")
+                args["business"] = entry["business"]
+                hits = retail_policy.passages(tools.kb, entry["business"])
+            else:
+                hits = tools.kb.candidates(arg)
             value = []
             for hit in hits[:3]:
                 item = public_excerpt(hit["source"], hit["text"])
@@ -202,23 +206,8 @@ def fetch(tools, owner, ids, entry):
             from .retail_data import read
             with tools.store.lock:
                 value = read(tools.store.db,owner,name,arg)
-        elif name in ("get_order", "get_logistics", "get_status") and arg in ids:
-            # 保留上层显式编号校验。外部评测数据源同样按客户过滤，拒绝后不回查本店。
-            if name == "get_status":
-                if tools.record_reader is not None:
-                    raise Blocked("外部订单无本店业务记录")
-                result, ticket = order_status(tools.store, owner, arg)
-                value = {label: result[k] for k, label in (("decision","审核进度"),("payment","退款进度"))
-                         if k in result}
-                if "decision" in ticket:
-                    value["工单进度"] = ticket["decision"]
-                if "cents" in result:
-                    value["退款金额元"] = result["cents"] / 100
-            elif tools.record_reader is not None:
-                value = tools.record_reader(owner, name, arg)
-            else:
-                with tools.store.lock:
-                    value = read_record(tools.store.db, owner, name, arg)
+        elif tools.record_reader is not None and name in ("get_order", "get_logistics") and arg in ids:
+            value = tools.record_reader(owner, name, arg)
         else:
             raise Blocked("未授权查询")
         result = ToolResult(name, args, value)

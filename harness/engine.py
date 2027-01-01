@@ -1,6 +1,5 @@
 """图只推进一个显式节点。节点返回下一步或终止决定，由执行器统一提交。"""
 from contextlib import nullcontext
-from copy import deepcopy
 from dataclasses import dataclass
 from typing import Callable, TypedDict
 
@@ -23,7 +22,7 @@ class Node:
     writes: bool = False
 
 
-def compile_flow(store, nodes, on_blocked, respond, before_checkpoint):
+def compile_flow(store, nodes, before_checkpoint):
     def worker(name, node):
         def step(state):
             t, run = state["turn"], state["run"]
@@ -31,15 +30,21 @@ def compile_flow(store, nodes, on_blocked, respond, before_checkpoint):
             with store.transaction() if node.writes else nullcontext():
                 if len(t.execution.route) >= t.execution.max_steps:
                     t.degrade()
-                    transition = Decision("limit", "blocked")
+                    transition = Decision("checked", "blocked", {"text": "已达到执行步数上限，请分开咨询或联系人工。"})
                 else:
                     t.execution.route.append(name)
                     try:
                         transition = node.handle(t)
-                    except Blocked as exc:
-                        transition = on_blocked(t, name, exc)
+                    except Blocked:
+                        if name != "tickets":
+                            raise
+                        transition = Decision("checked", "failed", {"text": "工单提交失败，请稍后重新联系人工。"})
                 if isinstance(transition, Decision):
-                    answer = respond(t.response_input(), deepcopy(transition))
+                    answer = transition.data["text"]
+                    if transition.kind == "generated" and t.execution.degraded:
+                        answer = "当前仅支持查询和人工登记，已暂停业务变更。\n" + answer
+                    if t.execution.partial:
+                        answer = t.execution.partial + "\n" + answer
                     t.result = FinalResult(answer, transition.outcome, tuple(t.evidence.sources))
                     transition = "finalize"
                 if transition != "finalize" and transition not in nodes:

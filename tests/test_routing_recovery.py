@@ -1,10 +1,9 @@
 """当前任务协议下的补查、引用边界与失败恢复。"""
-from tests.replay import setUpModule, tearDownModule
 import unittest
 from unittest.mock import patch
 
 from tests import test_routed as fixture
-from tests.test_routed import plan, scope, answer, lookup, step
+from tests.model_stub import plan, scope, answer, lookup, step
 
 
 class RoutingRecoveryTests(unittest.TestCase):
@@ -52,15 +51,6 @@ class RoutingRecoveryTests(unittest.TestCase):
             self.assertFalse(self.tools(result))
             self.assertFalse(self.service.store.load("alice", "s").get("pending"))
         self.assertFalse(self.service.store.refunds() or self.service.store.tickets())
-
-    def test_failed_plan_invalidates_quote(self):
-        self.assertEqual(self.ask("申请退款10090")["outcome"], "confirm")
-        result = self.ask("请问发票怎么开", TimeoutError("private"))
-        self.assertTrue(result["degraded"])
-        self.assertNotIn("private", str(result))
-        self.assertNotIn("pending", self.service.store.load("alice", "s"))
-        self.assertEqual(self.ask("确认退款10090")["outcome"], "confirm")
-        self.assertFalse(self.service.store.refunds())
 
     def test_resume_restores_plan_without_repeating_model_or_policy_lookup(self):
         def stop(label):

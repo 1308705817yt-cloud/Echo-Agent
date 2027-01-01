@@ -1,5 +1,4 @@
 """外部数据的读权限、隔离、字段映射与工作流。全程使用模拟 SDK。"""
-from tests.replay import setUpModule, tearDownModule
 from argparse import Namespace
 from contextlib import closing, redirect_stdout
 from datetime import date
@@ -15,7 +14,25 @@ from experiments import external, external_orders as orders, tau_retail as tau
 from harness.common import Blocked
 from harness.model import DeepSeek
 from harness.sources import MappedSource
-from tests.test_routed import plan, answer, lookup, records
+from tests.model_stub import plan, answer, lookup, records
+
+
+class SampleIsolation(unittest.TestCase):
+    def test_question_index_and_normalized_duplicates(self):
+        from experiments.holdout import holdout
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "synthetic.jsonl"
+            def check(*questions):
+                rows = [dict(history=[], question=q, facts=["字段"], tools=["查询"]) for q in questions]
+                path.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+                return holdout(path)[0]
+
+            self.assertEqual(len(check("合成测试甲")), 1)
+            with self.assertRaisesRegex(ValueError, "重复"):
+                check("合成测试甲 12", "合成测试甲！34")
+            with self.assertRaisesRegex(ValueError, "重复"):
+                check("查订单 12345")
 
 
 class Sources(unittest.TestCase):
@@ -45,7 +62,7 @@ class Sources(unittest.TestCase):
                 src(owner,"get_order",oid)
         client = Mock()
         create = client.chat.completions.create
-        create.side_effect = [plan(("get_order","00001"), refund=True),answer("支付12.5欧元")]
+        create.side_effect = [plan(("get_order","00001")),answer("支付12.5欧元")]
         result = external.consult(src, "查订单00001", DeepSeek(client))
         self.assertEqual(result["records"],["get_order:00001"])
         self.assertNotIn("hidden", str(create.call_args_list))
@@ -145,7 +162,7 @@ class ExternalTests(unittest.TestCase):
                 client = Mock()
                 create = client.chat.completions.create
                 create.side_effect = [plan(("get_order","00001"),("get_logistics","00001"),
-                                           ("search_policy","{商品} policy"),refund=True),
+                                           ("search_policy","{商品} policy")),
                                       answer("资料已核对")]
                 result = external.consult(reader,"查询订单00001的商品和物流",DeepSeek(client))
                 self.assertEqual(result["records"],["get_order:00001","get_logistics:00001"])
@@ -155,6 +172,7 @@ class ExternalTests(unittest.TestCase):
                     self.assertNotIn(field, str(packet))
                 for row in packet["分单事实与历史快照"]["00001"]["本轮"]:
                     self.assertFalse({"address","customer_id","payment_method_id"} & row["记录"].keys())
+                create.side_effect = [plan(branch="operation")]
                 result = external.consult(reader,"申请退款00001",DeepSeek(client))
                 self.assertEqual(result["outcome"],"blocked")
-                self.assertEqual(create.call_count,2)
+                self.assertEqual(create.call_count,3)

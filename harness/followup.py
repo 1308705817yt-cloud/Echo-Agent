@@ -1,12 +1,10 @@
 """已接手工单的办结时限。"""
 from dataclasses import dataclass, asdict
 
-REVIEW = "大额退款审核"
-
 # 演示用首次响应时限，单位分钟。支付处理中的观察期单独计算。
-TARGETS = {"security": 10, "payment": 15, "urgent": 30, "review": 90, "normal": 120}
+TARGETS = {"security": 10, "payment": 15, "urgent": 30, "normal": 120}
 LABELS = {"security": "资金或账号风险", "payment": "支付异常", "urgent": "加急工单",
-          "review": "退款审批", "normal": "常规工单"}
+          "normal": "常规工单"}
 IN_TRANSIT = 72 * 3600
 
 
@@ -41,16 +39,14 @@ def ticket_task(row):
         kind = "security"
     elif row["priority"] == "urgent":
         kind = "urgent"
-    elif row["reason"] == REVIEW:
-        kind = "review"
     else:
         kind = "normal"
     return Task("ticket/"+row["id"], kind, row["created"], row["reason"],
-                "核对金额及资格后审批" if row["reason"] == REVIEW else "接手并回复客户",
+                "接手并回复客户",
                 row["id"], row["order_id"])
 
 
-RESOLUTION = {"security": 30, "urgent": 60, "review": 120, "normal": 240}
+RESOLUTION = {"security": 30, "urgent": 60, "normal": 240}
 
 
 def in_progress(db, now):

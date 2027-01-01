@@ -3,7 +3,6 @@ import os
 import secrets
 
 from .service import configured_service
-from .common import uid
 
 
 def configure_model(args):
@@ -36,7 +35,7 @@ def main():
     if args.project_key and not args.live:
         parser.error("--project-key 需要 --live")
     from .retail_data import SNAPSHOT, SOURCE
-    if not os.getenv("HARNESS_REPLAY_DIR") and not (SNAPSHOT / SOURCE).is_file():
+    if not (SNAPSHOT / SOURCE).is_file():
         parser.error("缺少零售数据。请在项目根目录运行 python -m harness.setup 后重试。")
     configure_model(args)
     if args.bge:
@@ -45,8 +44,8 @@ def main():
     if service.routed:
         print("任务规划已开启。查询、业务、补查与答复质检。")
     token = os.getenv("HARNESS_ADMIN_TOKEN")
-    quick_access = args.local_test and service.store.retail and not token
-    if service.store.retail and not quick_access:
+    quick_access = args.local_test and not token
+    if not quick_access:
         from .retail_api import sample_customers
         print("τ² 中文零售模拟 · 请用下列测试邮箱之一核验，勿填写真实个人资料。")
         for row in sample_customers(service.store):
@@ -54,12 +53,10 @@ def main():
     print(f"DeepSeek {service.version} · 客服问题、当前会话内的用户消息和自主查询所需的证据摘要会脱敏后发送，按量计费。可用 --offline 关闭。"
           if service.model else "无模型 · 仅查询和人工登记" if service.limited else "离线模拟模式")
     if args.cli:
-        sid, owner = uid(), "alice"
-        if service.store.retail:
-            from .retail_api import Identity, authenticate, session
-            credentials = authenticate(service.store, Identity(email=input("模拟客户邮箱 > ")))
-            sid = credentials["session_id"]
-            owner = session(service.store,credentials["token"])["owner"]
+        from .retail_api import Identity, authenticate, session
+        credentials = authenticate(service.store, Identity(email=input("模拟客户邮箱 > ")))
+        sid = credentials["session_id"]
+        owner = session(service.store,credentials["token"])["owner"]
         while True:
             try:
                 q = input("你 > ").removeprefix("\ufeff").strip()

@@ -52,11 +52,5 @@ def check_receipts(db, t):
             if (not c.value or c.value != t.business.ticket or
                     not repo.customer_case(t.request.owner, ticket=c.value)):
                 raise RuntimeError("工单回执校验失败")
-        elif c.tool == "request_refund":
-            args = c.arguments
-            row = repo.refund(args["order_id"], owner=t.request.owner)
-            if (not row or c.value["cents"] != args["cents"] or row["cents"] != args["cents"]
-                    or (c.value["created"] and row["source"] != t.id)):
-                raise RuntimeError("退款回执校验失败")
     t.trace.record(dict(stage="program_check", passed=True))
     t.trace.record(dict(stage="response_path", method="business"))

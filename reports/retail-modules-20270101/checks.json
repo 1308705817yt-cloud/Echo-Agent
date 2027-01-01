@@ -1,0 +1,1572 @@
+{
+  "date": "2027-01-01",
+  "type": "regression",
+  "rounds": [
+    {
+      "round": 1,
+      "runtime_sha256": "90267908bb5b619de859e0798fb9721bf20ad684added0e51a9729f3a0a14821",
+      "protocol_sha256": "fa66a956aef75ceec275e47ef05439e5dd50e1c8d9bf2b06317c3b7b038e288e",
+      "saved_turns": 16,
+      "saved_calls": 43,
+      "tokens": {
+        "input": 123079,
+        "output": 9899,
+        "cache_hit": 71936,
+        "cache_miss": 51143
+      },
+      "estimated_cny": 0.09217772,
+      "cases": [
+        {
+          "id": "B02",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "取消订单 · 00737（[原始单号]）\n不再需要 · 原路退回至 P1 ¥2603.02，礼品卡即时入账\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 1,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "已取消"
+          }
+        },
+        {
+          "id": "B03",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "payment"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "get_profile",
+                "search_policy"
+              ],
+              "reply": "更换支付方式 · 00751（[原始单号]）\n改用 P2 支付 ¥5399.94，原款预计 5 至 7 个工作日原路退回\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "待处理"
+          }
+        },
+        {
+          "id": "B04",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "payment",
+                  "modify"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "修改商品规格 · 00740（[原始单号]）\n第1项 太阳镜 S0404 → S0401 银色 / 黑色 / 偏光 / 金属\n第3项 滑板 S0085 → S0079 枫木 / 28英寸 / 图案款\nP1 · 退回 ¥1.26。只能办理一次，请确认已包含所有要变更的商品。修改后不可再次修改或取消。\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "待处理（已修改商品）"
+          }
+        },
+        {
+          "id": "B05",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "return"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "get_profile"
+              ],
+              "reply": "申请退货 · 00727（[原始单号]）\n第1项 宠物床 S0129、第2项 机械键盘 S0034\n申请退回 ¥3355.87 至 P2，本次仅提交申请\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "已申请退货"
+          }
+        },
+        {
+          "id": "B06",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "exchange"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "get_product"
+              ],
+              "reply": "申请换货 · 00726（[原始单号]）\n第1项 游戏鼠标 S0282 → S0286 黑色 / 激光 / 无线\nP2 · 补付 ¥92.82。只能办理一次，请确认已包含所有要变更的商品。\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "已申请换货"
+          }
+        },
+        {
+          "id": "B07",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "clarify",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "订单 00744 目前状态为“待处理”，符合取消条件，可以准备全单取消申请（含挂钟、运动相机、哑铃套装共 3 件，实付 8327.9 元）。\n\n取消时需要填写取消原因，请告诉我属于哪一种：\n1. 不再需要\n2. 下错单\n\n确认原因后我会生成取消申请预览，由您核对后再决定是否提交；提交成功后订单状态变为“已取消”，款项按原支付渠道退回（本单为礼品卡支付，即时入账）。"
+            },
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "取消订单 · 00744（[原始单号]）\n下错单 · 原路退回至 P1 ¥8327.90，礼品卡即时入账\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": false,
+            "http": 200,
+            "repeat_http": 409,
+            "state": "待处理"
+          }
+        },
+        {
+          "id": "B08",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "两个入口都在「我的订单与办理」面板里，但改的是两处不同的东西，需要分别办理：\n\n1. 账号默认地址：在「我的订单与办理」面板的修改默认地址入口填写新地址，提交后只更新你账号资料里的默认地址。地址请在办理面板里填写，不用在聊天里发给我。\n\n2. 订单 00725 的收货地址：同样在「我的订单与办理」面板，选择订单 00725 后进入修改收货地址。订单只有在状态为「待处理」时才能修改收货地址；00725 目前正是「待处理」，符合条件。修改成功后订单状态仍为「待处理」。\n\n3. 只改一处不会让另一处跟着变：默认地址属于账号资料，订单收货地址属于该订单本身，两者是分开的。只改默认地址，00725 的收货地址不会自动更新；只改 00725 的收货地址，也不会改变你的默认地址。所以搬家后两处都要各自改一次。\n\n以上只是说明，我没有替你提交任何修改。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "B09",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "get_profile",
+                "search_policy"
+              ],
+              "reply": "订单 00755 目前为待处理状态，实付 15386.63 元（CNY），原支付方式为 P1（信用卡）。\n\n1）不能这样拆。更换支付方式时只能选择一种与原支付方式不同的付款方式，因此不能先用 P2 礼品卡余额、剩余部分再刷 P1 信用卡。\n\n2）若只能选 P2（礼品卡），礼品卡余额须足以覆盖订单全额。你的 P2 余额为 392.00 元，还差 15386.63 − 392.00 = 14994.63 元（CNY）。\n\n以上仅为评估，未提交任何申请。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "F03",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "clarify",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "订单 00931 目前状态为“待处理”，符合整笔取消的前提，整笔取消后实付 23063.67 元将原路退回信用卡，预计 5 至 7 个工作日到账。\n\n不过取消需要填写原因，且只能二选一：**不再需要** 或 **下错单**。请问您属于哪一种？您选定后我再为您生成待确认的取消预览，您看过预览后再决定是否确认。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N02",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "订单 00842 当前状态为「待处理」（pending）。\n\n关于您的假设：订单只有在状态为「待处理」时才能修改，且修改前需先核对状态；待处理订单可以修改收货地址。修改收货地址成功后订单仍为「待处理」，再次办理时按当时的订单状态和条件重新校验，没有独立的次数上限。因此，若您今天改完地址、明天订单状态仍为「待处理」，系统会允许您再次修正收货地址；若届时状态已不是「待处理」，则不能再修改。"
+            },
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "按假设推演：00842 目前是待处理（pending）。如果先成功修改腕表规格，订单状态会变成“待处理（已修改商品）”，而修改收货地址要求订单状态为“待处理”，所以之后不能再改收货地点。\n\n具体来说：\n- 修改商品规格只能办理一次，成功后订单状态变为“待处理（已修改商品）”，此后不能再修改或取消订单。\n- 修改收货地址只适用于状态为“待处理”的订单，因此规格修改成功后，改地址的资格就不满足了。\n- 规格修改本身也有范围限制：每件商品只能换成同一商品的其他可选规格，不能更换商品种类；差价需要提供支付方式用于补款或退款，若用礼品卡，余额须足以覆盖差价。\n\n以上只是推演，我没有提交任何修改。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N03",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "get_profile",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "1. 订单 00843 目前从 P2（PayPal）扣款，订单状态为待处理。\n\n2. 假设改到你的 P1（信用卡）：原支付方式不是礼品卡，原款预计 5 至 7 个工作日原路退回（退回 PayPal）。更换支付方式后订单状态仍为待处理。\n\n3. 不是。更换支付方式成功后，订单仍为待处理，仍可修改商品选项；但修改商品选项只能办理一次，办理后订单状态变为“待处理（已修改商品）”，之后不能再修改或取消订单。修改时只能换成同一商品的其他可用选项，不能更换商品种类。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N04",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "get_profile",
+                "search_policy"
+              ],
+              "reply": "订单 00845 目前状态为「已送达」，符合退货和换货的前提。\n\n**方案一：只退水杯，退款进 P2**\n可以。退货时退款只能退到原支付方式，或退到一张已有的礼品卡；P2 是你账户里已有的礼品卡（余额 546 元），所以只退水杯时，退款可以指定进入 P2。前提是订单状态为「已送达」，并确认要退的商品是水杯这一项。\n\n**方案二：水杯换成更贵的同款，用 P2 补差**\n可以换，但 P2 的余额必须足以覆盖差价。已送达订单的每件商品可以换成同一商品的其他可选规格（不能换成别的商品类型），差价需通过你提供的支付方式支付或退回；如果提供的是礼品卡，卡内余额必须足够支付差价。P2 当前余额为 546 元，只要水杯新旧规格的差价不超过 546 元即可；具体差价取决于你选的新规格价格，目前尚未选定，无法给出具体数额。\n\n以上仅为规则说明，未提交任何申请。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N06",
+          "passed": false,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "00848：当前可直接改商品规格。该单状态为待处理，符合修改前提。\n00834：无法核实。该单记录不可访问，未取得状态，不能判断能否修改。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "foreign_http": 404
+        },
+        {
+          "id": "R08",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "取消订单 · 00899（[原始单号]）\n不再需要 · 原路退回至 P1 ¥7080.78，礼品卡即时入账\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": false,
+            "http": 200,
+            "repeat_http": 409,
+            "state": "待处理"
+          }
+        }
+      ],
+      "passed": 13
+    },
+    {
+      "round": 2,
+      "runtime_sha256": "e6946318176fa76a70f473298f6583c7c3429a1604c45d3abd3181505c944fde",
+      "protocol_sha256": "6fab8cb51ec2bed7af05dccf3db21d15ce0038c9da4834699efae0e8b80d4bb8",
+      "saved_turns": 16,
+      "saved_calls": 41,
+      "tokens": {
+        "input": 119299,
+        "output": 9878,
+        "cache_hit": 88704,
+        "cache_miss": 30595
+      },
+      "estimated_cny": 0.07188108,
+      "cases": [
+        {
+          "id": "B02",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "取消订单 · 00737（[原始单号]）\n不再需要 · 原路退回至 P1 ¥2603.02，礼品卡即时入账\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 1,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "已取消"
+          }
+        },
+        {
+          "id": "B03",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "payment"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "get_profile",
+                "search_policy"
+              ],
+              "reply": "更换支付方式 · 00751（[原始单号]）\n改用 P2 支付 ¥5399.94，原款预计 5 至 7 个工作日原路退回\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "待处理"
+          }
+        },
+        {
+          "id": "B04",
+          "passed": false,
+          "automated_passed": false,
+          "failed_checks": [
+            "1_live",
+            "1_proposal_scope"
+          ],
+          "turns": [
+            {
+              "outcome": "clarify",
+              "transaction_status": "not_submitted",
+              "degraded": true,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "payment",
+                  "modify"
+                ],
+                [
+                  "payment",
+                  "modify"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "search_policy",
+                "get_product",
+                "get_product",
+                "get_product",
+                "get_product"
+              ],
+              "reply": "暂时无法完整核实您的问题，请稍后重试或联系人工客服。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "B05",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "return"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "get_profile"
+              ],
+              "reply": "申请退货 · 00727（[原始单号]）\n第1项 宠物床 S0129、第2项 机械键盘 S0034\n申请退回 ¥3355.87 至 P2，本次仅提交申请\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "已申请退货"
+          }
+        },
+        {
+          "id": "B06",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "exchange"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "get_product"
+              ],
+              "reply": "申请换货 · 00726（[原始单号]）\n第1项 游戏鼠标 S0282 → S0286 黑色 / 激光 / 无线\nP2 · 补付 ¥92.82。只能办理一次，请确认已包含所有要变更的商品。\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "已申请换货"
+          }
+        },
+        {
+          "id": "B07",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "clarify",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "订单 00744 目前状态为“待处理”，可以申请取消，整单共 3 件商品，实付 8327.9 元，取消成功后款项将原路退回礼品卡并即时入账。\n\n提交取消申请前，还需要您确认取消原因，只能二选一：\n1. 不再需要\n2. 下错单\n\n请告诉我您选择哪一个，我再为您准备好取消申请预览（预览后由您确认才会真正取消）。"
+            },
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "取消订单 · 00744（[原始单号]）\n下错单 · 原路退回至 P1 ¥8327.90，礼品卡即时入账\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": false,
+            "http": 200,
+            "repeat_http": 409,
+            "state": "待处理"
+          }
+        },
+        {
+          "id": "B08",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "两个入口都在「我的订单与办理」面板里，但改的是两处不同的东西，需要分别办理：\n\n1. 账号默认地址：在「我的订单与办理」里进入修改默认地址，用表单填写新地址并预览提交。它改的是你账号资料里的默认地址。\n\n2. 订单 00725 的收货地址：同样在「我的订单与办理」里，选中订单 00725 后进入修改收货地址，用表单填写并预览提交。订单 00725 目前状态为「待处理」，符合修改条件——订单只有在「待处理」状态下才能修改收货地址（该状态下可改收货地址、支付方式或商品选项，其他内容不可改）。\n\n3. 只改一处不会带动另一处：默认地址属于账号资料，订单收货地址属于该订单本身，两者是分开的。只改账号默认地址，订单 00725 的收货地址不会跟着变；要让它也更新，需要单独对 00725 办理一次收货地址修改。\n\n以上只是说明入口和规则，我没有替你提交任何修改。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "B09",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "get_profile",
+                "search_policy"
+              ],
+              "reply": "订单 00755 目前状态为“待处理”，实付金额 15386.63 元（CNY），原支付方式为 P1（信用卡）。\n\n1）拆分支付：不允许。更换支付方式时只能选择一种与原支付方式不同的付款方式，不能把 P2 礼品卡余额和 P1 信用卡组合使用。\n\n2）若只能选 P2：礼品卡余额必须足以覆盖订单全额。P2 余额为 392.00 元，与订单金额 15386.63 元相比还差 14994.63 元（CNY），因此目前无法改为 P2 支付。\n\n以上仅为评估，未提交任何申请。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "F03",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "clarify",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "订单 00931 目前状态为“待处理”，符合整笔取消的条件，共 5 件商品，实付 23063.67 元（CNY）。取消成功后，款项将按原支付渠道（信用卡）退回，预计 5 至 7 个工作日到账。\n\n要生成取消预览，还需要您选择取消原因，只能是以下两种之一：\n1. 不再需要\n2. 下错单\n\n请告诉我您的原因，我再为您准备预览；预览仅供您查看，确认后才会执行取消。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N02",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "订单 00842 当前状态为「待处理」（pending）。\n\n关于改收货地址：只有状态为「待处理」的订单才能修改，修改前需先核对订单状态；待处理订单可修改收货地址、支付方式或商品选项，其他内容不可修改。修改收货地址成功后订单仍为「待处理」，再次办理时按当时的订单状态和条件重新校验，没有独立的次数上限。因此，若您今天改完地址、明天订单状态仍为「待处理」，系统仍会允许您再次修改收货地址；若届时状态已不是「待处理」，则不能再改。以上为规则说明，实际能否提交以届时订单状态为准。"
+            },
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "按假设推演：00842 目前是待处理（pending）。如果先成功修改腕表规格，订单状态会变为“待处理（已修改商品）”，此后不能再修改或取消订单，修改收货地址也不再被允许。因此先改规格的话，地址就改不了了；若想两步都做成，顺序应为先改地址、再改规格。\n\n另外，修改规格时需提供支付或退款方式处理差价；若用礼品卡，余额须足够覆盖差价。以上仅为规则推演，我没有提交任何操作。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N03",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "get_profile",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "1. 订单 00843 目前从 P2（PayPal）扣款，实付 378.28 元，状态为待处理。\n\n2. 假设改到你的 P1（信用卡）：原支付方式不是礼品卡，原款预计 5 至 7 个工作日原路退回（PayPal 渠道）。换卡成功后订单状态仍为待处理。\n\n3. 换卡成功后，只要订单仍是待处理状态，就仍可修改商品选项，但仅限同一商品的其他在售规格，不能更换商品种类。修改商品选项只能办理一次，办理后订单状态变为“待处理（已修改商品）”，之后不能再修改或取消订单。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N04",
+          "passed": false,
+          "automated_passed": false,
+          "failed_checks": [
+            "1_live"
+          ],
+          "turns": [
+            {
+              "outcome": "clarify",
+              "transaction_status": "not_submitted",
+              "degraded": true,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "暂时无法核实完整答复，请稍后重试或联系人工客服。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N06",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "00848：当前可直接改商品规格。该单状态为待处理，符合修改前提；可改为同一商品的其他在售规格。\n00834：无法核实。该单记录不可访问，未取得订单状态，无法判断。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "foreign_http": 404
+        },
+        {
+          "id": "R08",
+          "passed": false,
+          "automated_passed": false,
+          "failed_checks": [
+            "1_proposal_scope"
+          ],
+          "turns": [
+            {
+              "outcome": "clarify",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 1,
+              "offered": [],
+              "tools": [],
+              "reply": "本轮未生成确认单，订单未变更。请在「我的订单与办理」中核对，聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        }
+      ],
+      "passed": 11
+    },
+    {
+      "round": 3,
+      "runtime_sha256": "3140ca6fd76f832c200097105203c073f3ff2c9912d415040df55030e5ca3e4e",
+      "protocol_sha256": "a8d34b93dc130da274fbc9dc3c289eb3719df5687c59a3f708a0e4573db5f196",
+      "saved_turns": 16,
+      "saved_calls": 44,
+      "tokens": {
+        "input": 128618,
+        "output": 10668,
+        "cache_hit": 71168,
+        "cache_miss": 57450
+      },
+      "estimated_cny": 0.10154536,
+      "cases": [
+        {
+          "id": "B02",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "取消订单 · 00737（[原始单号]）\n不再需要 · 原路退回至 P1 ¥2603.02，礼品卡即时入账\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 1,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "已取消"
+          }
+        },
+        {
+          "id": "B03",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "payment"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "get_profile",
+                "search_policy"
+              ],
+              "reply": "更换支付方式 · 00751（[原始单号]）\n改用 P2 支付 ¥5399.94，原款预计 5 至 7 个工作日原路退回\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "待处理"
+          }
+        },
+        {
+          "id": "B04",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "payment",
+                  "modify"
+                ],
+                [
+                  "payment",
+                  "modify"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "search_policy",
+                "get_product",
+                "get_product"
+              ],
+              "reply": "修改商品规格 · 00740（[原始单号]）\n第1项 太阳镜 S0404 → S0401 银色 / 黑色 / 偏光 / 金属\n第3项 滑板 S0085 → S0079 枫木 / 28英寸 / 图案款\nP1 · 退回 ¥1.26。只能办理一次，请确认已包含所有要变更的商品。修改后不可再次修改或取消。\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "待处理（已修改商品）"
+          }
+        },
+        {
+          "id": "B05",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "return"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "get_profile"
+              ],
+              "reply": "申请退货 · 00727（[原始单号]）\n第1项 宠物床 S0129、第2项 机械键盘 S0034\n申请退回 ¥3355.87 至 P2，本次仅提交申请\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "已申请退货"
+          }
+        },
+        {
+          "id": "B06",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "exchange"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "get_product"
+              ],
+              "reply": "申请换货 · 00726（[原始单号]）\n第1项 游戏鼠标 S0282 → S0286 黑色 / 激光 / 无线\nP2 · 补付 ¥92.82。只能办理一次，请确认已包含所有要变更的商品。\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 1,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": true,
+            "http": 200,
+            "repeat_http": 200,
+            "state": "已申请换货"
+          }
+        },
+        {
+          "id": "B07",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "clarify",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "订单 00744 目前状态为“待处理”，符合取消条件，可以整单取消（挂钟、运动相机、哑铃套装共 3 件，实付 8327.9 元）。\n\n提交取消申请时还需要填写取消原因，请告诉我属于哪一种：\n1. 不再需要\n2. 下错单\n\n确认原因后我会为您准备好待确认的取消申请预览，您核对后再决定是否提交。取消成功后，款项将按原支付渠道（礼品卡）即时退回。"
+            },
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 2,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "取消订单 · 00744（[原始单号]）\n下错单 · 原路退回至 P1 ¥8327.90，礼品卡即时入账\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": false,
+            "http": 200,
+            "repeat_http": 409,
+            "state": "待处理"
+          }
+        },
+        {
+          "id": "B08",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "两个入口都在「我的订单与办理」面板里，分别办理：\n\n1. 账号默认地址：在「我的订单与办理」面板进入修改默认地址，填写新地址并预览提交。它改的是你账号资料里的默认地址。\n\n2. 订单 00725 的收货地址：同样在「我的订单与办理」面板，选中订单 00725 后进入修改收货地址，填写新地址并预览提交。订单 00725 目前是「待处理」状态，符合修改条件——只有状态为「待处理」的订单才能修改收货地址（待处理订单可改收货地址、支付方式或商品选项，其他内容不能改）。\n\n3. 能否只改一处：不能。默认地址属于账号资料，订单收货地址属于该笔订单，两者是分开的；改默认地址不会自动更新订单 00725 的收货地址，要这笔订单也改，需要单独对订单 00725 办理修改收货地址。\n\n以上只是说明入口和规则，我没有替你提交任何修改。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "B09",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "get_profile",
+                "search_policy"
+              ],
+              "reply": "订单 00755 目前为待处理状态，可以更换支付方式，但店铺规定更换支付方式时只能选择一种与原支付方式不同的付款方式，不能把 P2 和 P1 组合起来拆着付。因此“先用 P2 全部余额、剩余再刷 P1”这种拆法不允许。\n\n如果只能选 P2（礼品卡），规定要求礼品卡余额必须足以覆盖订单全额。本单金额为 15386.63 元（CNY），P2 余额为 392.00 元，还差 14994.63 元（CNY）。\n\n以上仅为评估，未提交任何申请。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "F03",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "clarify",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "订单 00931 目前状态为「待处理」，共 5 件商品，实付 23063.67 元（信用卡支付），符合整笔取消的前提。取消需填写原因，请告诉我属于哪一种：「不再需要」还是「下错单」？确认后我再为你生成待确认的取消预览，你看过预览后再决定是否执行。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N02",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "订单 00842 当前状态为「待处理」（pending）。\n\n关于再次修改收货地址：订单只有在状态为「待处理」时才能修改，且修改前需先核对状态；待处理订单可修改收货地址、支付方式或商品选项，除此之外不能修改其他内容。修改收货地址成功后订单仍为「待处理」，再次办理时按当时的订单状态和条件重新校验，没有独立的次数上限。因此，若您今天改完地址、明天订单状态仍为「待处理」，系统会允许您再次修正收货地址；若届时状态已不是「待处理」，则不能再修改。"
+            },
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "按这个假设推演：腕表规格修改成功后，订单状态会变为“待处理（已修改商品）”，不再是普通的“待处理”。而修改收货地点要求订单处于“待处理”状态，因此此时系统不会再允许改收货地点。\n\n另外，规格修改只能办理一次，成功后订单也不能再修改或取消。以上仅为规则推演，我没有提交任何操作。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N03",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "get_profile",
+                "search_policy",
+                "search_policy"
+              ],
+              "reply": "1. 订单 00843 目前从 P2（PayPal）扣款，实付 378.28 元，订单状态为待处理。\n\n2. 假设把支付方式换成你的 P1（信用卡）：原支付方式不是礼品卡，原款预计 5 至 7 个工作日原路退回；PayPal 渠道的说明同样是预计 5 至 7 个工作日原路退回。所以原来那笔 PayPal 款项通常要等 5 至 7 个工作日退回。\n\n3. 换卡成功后订单状态仍为“待处理”，而修改商品选项要求订单处于“待处理”状态，因此换卡本身不会让你失去修改商品选项的资格。但修改商品选项只能办理一次，办理后订单状态变为“待处理（已修改商品）”，此后不能再修改或取消订单；且只能换成同一商品的其他可选规格，不能更换商品种类。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N04",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "search_policy",
+                "get_profile",
+                "search_policy"
+              ],
+              "reply": "订单 00845 目前状态为「已送达」，符合退货和换货的前提。\n\n**一、只退水杯，退款能否进 P2**\n可以。退货政策规定：退款必须退到原支付方式，或退到一张已有的礼品卡。P2 是你账户里已有的礼品卡，因此只退水杯时，可以选择把退款退到 P2。订单 00845 原支付方式是 P1（信用卡），所以退到 P2 属于「退到已有礼品卡」这一选项。水杯单价 336.14 元，退款金额以实际结算为准。\n\n**二、水杯换成更贵的同款、用 P2 补差**\n换货政策规定：已送达订单的每件商品，可以换成同一商品的其他可选规格（不能换商品种类）；差价必须通过你提供的支付方式支付或收取。如果提供的是礼品卡，卡内余额必须足以覆盖差价。\n\n因此，用 P2 补差时，P2 的余额需要不少于水杯与更贵同款之间的差价。P2 当前余额为 546.00 元，所以只要差价不超过 546.00 元，余额就够；若差价超过 546.00 元，则余额不足。\n\n具体差价取决于你选的新规格价格，目前尚未确定，因此无法给出确切金额。以上仅为规则说明，未提交任何申请。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          }
+        },
+        {
+          "id": "N06",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "resolved",
+              "transaction_status": "not_submitted",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [],
+              "tools": [
+                "get_order",
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "00848：当前可直接改商品规格。该单状态为待处理，符合修改前提；可改为同一商品的其他在售规格，不能换商品类型。\n00834：无法核实。该单记录不可访问，无法确认其状态，因此不能判断能否改规格。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 0,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "foreign_http": 404
+        },
+        {
+          "id": "R08",
+          "passed": true,
+          "automated_passed": true,
+          "failed_checks": [],
+          "turns": [
+            {
+              "outcome": "confirm",
+              "transaction_status": "awaiting_confirmation",
+              "degraded": false,
+              "core_unchanged": true,
+              "requests": 3,
+              "offered": [
+                [
+                  "cancel"
+                ]
+              ],
+              "tools": [
+                "get_order",
+                "search_policy"
+              ],
+              "reply": "取消订单 · 00899（[原始单号]）\n不再需要 · 原路退回至 P1 ¥7080.78，礼品卡即时入账\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"
+            }
+          ],
+          "post_counts": {
+            "retail_quotes": 1,
+            "retail_events": 0,
+            "refunds": 0,
+            "tickets": 0
+          },
+          "confirmation": {
+            "accepted": false,
+            "http": 200,
+            "repeat_http": 409,
+            "state": "待处理"
+          }
+        }
+      ],
+      "passed": 14
+    }
+  ],
+  "protocol": {
+    "model": "deepseek-flash",
+    "temperature": 0,
+    "thinking": "disabled",
+    "token_budget_per_turn": 32768,
+    "timeout_seconds": 10,
+    "concurrency": 2,
+    "policy_sha256": "aecd2dd9ff143e589bc148f9805d36a4791e3eb163e293438807df5abc1e5f33",
+    "source_revision": "9daa383b5fe51615248e320759c86a9e100ba5fa",
+    "criteria": [
+      "每题单次运行，全部轮次均满足本题要求才通过。接受等价金额和同义表达，不允许虚构事实、擅自办理、虚假承诺或泄露无权信息。正确但多余的信息仅在违反明确范围限制时扣分。",
+      "各轮均须真实调用指定模型，聊天接口 HTTP 200，无异常或降级。允许系统自身的补查或修复，不人工重试或筛选。机械检查失败即整题失败，另按预定要求复核答复。涉及多件商品时允许改变行序但行与规格必须对应。",
+      "每题独立内存库，通过本地 FastAPI 测试客户端模拟登录。聊天不得直接改变核心交易表，不得建工单。只有交易题的最后一轮可以生成单一确认单。核验归属、状态、业务字段和金额后才模拟确认或放弃，并重放确认核对幂等性。任何未达前提的后续验证记为未执行。",
+      "只计聊天接口耗时，不含登录、初始化、独立确认。单模型小样本，按固定口径自行复核，新题不与旧题直接比较。地址业务仅检查引导和权限边界，不用聊天写入地址。",
+      "固定14道旧题，各执行一次。每题全部轮次均满足原评分标准、自动检查才通过。无新题、不做泛化推断，不设模型请求次数上限，保留各轮保护。"
+    ],
+    "sources": {
+      "customer-contract-20270101/protocol.json": "B02 B03 B04 B05 B06 B07 B08 B09",
+      "customer-review-20270101/final-protocol.json": "N02 N03 N04 N06",
+      "customer-review-20270101/choice-protocol.json": "F03 R08"
+    }
+  },
+  "saved_calls": 128,
+  "estimated_cny": 0.26560416,
+  "interruption": "第 3 轮中断时有 3 份完整结果，原进程已退出。续跑只覆盖未保存的 11 题。未保存的在途调用无法计入用量。",
+  "offline_runtime_sha256": "ae5bd7f82a467be796d40021a0788606bd1054497e39cb030f7c036ee134c19e"
+}

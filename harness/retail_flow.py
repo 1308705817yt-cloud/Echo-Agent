@@ -1,13 +1,11 @@
 """零售客服接入现有任务图。交易明细和确认走服务端，模型只创建草稿。"""
 import re
 
-from pydantic import ValidationError
-
 from . import retail_actions as actions, retail_data as data, tasks
-from .binding import bind
 from .common import Blocked
 from .dialogue import check_access
-from .interpretation import RouteDecision
+from .retail_requests import DraftError, checked_draft
+from .retrieval import order_ids
 from .state import Decision
 
 
@@ -22,17 +20,18 @@ def alias_question(store, owner, question):
 
 
 def route(service, t):
-    state = t.execution
-    state.retail = True
-    query = bind(t.request.question,t.business.memory)
-    check_access(service.tools,t,start=True)
+    t.execution.retail = service.store.retail
+    check_access(service.tools, t, start=True)
     if service.model:
-        return tasks.route(service.model,service.tools,t,query,RouteDecision("",query.order_id,False))
-    # 离线仅提供结构化工具和当前客户查询，不能套用旧店的交易策略。
+        return tasks.route(service.model, service.tools, t)
+    question = t.request.question
+    if "工单" in question:
+        question = re.sub(r"(?<![a-zA-Z0-9])[a-fA-F0-9]{12}(?![a-zA-Z0-9])", "", question)
+    ids = order_ids(question)
     with service.store.lock:
-        if query.ids:
+        if ids:
             try:
-                rows = [data.details(service.store.db,t.request.owner,oid) for oid in query.ids[:10]]
+                rows = [data.details(service.store.db,t.request.owner,oid) for oid in ids[:10]]
             except Blocked:
                 return Decision("checked","blocked",{"text":"订单不可访问，请核对本人单号。"})
         else:
@@ -53,21 +52,16 @@ def route(service, t):
     return Decision("checked","resolved",{"text":text+"\n\n离线查询仅展示订单，变更请打开「我的订单与办理」。"})
 
 
-def proposal(store,t):
+def proposal(tools, t):
     try:
-        req = actions.Request.model_validate(t.execution.retail_request)
-        order = next((c.value for c in t.evidence.calls if c.tool=="get_order" and not c.error
-                      and c.arguments.get("order_id")==req.order_id), None)
-        if not order:
-            raise Blocked("请先查明本轮要办理的订单")
-        if req.action in ("cancel", "payment") and req.lines:
-            if sorted(req.lines) != [line["行号"] for line in order["明细"]]:
-                return Decision("checked","clarify",{"text":
-                    f"{actions.LABELS[req.action]}会影响整笔订单 {req.order_id}，不能只办理部分商品。您要办理整单吗？"})
-            req = req.model_copy(update={"lines":[]})
-        quote = actions.propose(store,t.request.owner,t.request.sid,req)
-    except (Blocked,ValidationError) as exc:
-        reason = str(exc) if isinstance(exc,Blocked) else "所需参数不完整"
-        return Decision("checked","clarify",{"text":reason+"。请在订单与办理面板核对，尚未执行。"})
+        if not tools.can_submit(t, "propose"):
+            raise Blocked("本轮未授权生成办理预览")
+        req = checked_draft(t.execution.retail_request, t)
+        quote = actions.propose(tools.store,t.request.owner,t.request.sid,req)
+    except DraftError as exc:
+        return Decision("checked", "clarify", {"text": exc.clarification()})
+    except Blocked as exc:
+        return Decision("checked","clarify",{"text":str(exc)+"。请在订单与办理面板核对，尚未执行。"})
     t.execution.retail_quote = quote
-    return Decision("checked","confirm",{"text":quote["preview"]+"\n请在 5 分钟内确认。确认前不会变更订单。"})
+    return Decision("checked","confirm",{"text":quote["preview"]+
+        "\n请在 5 分钟内点击确认单上的「确认执行」或「放弃」。聊天回复不会执行交易。"})

@@ -71,7 +71,7 @@ def work_receipt(db, subject):
             WHERE ticket=? ORDER BY created LIMIT 1""", (key,)).fetchone()
     else:
         r = db.execute("""SELECT created,action AS status FROM notifications WHERE ticket=?
-            AND action IN ('close','approve','reject') ORDER BY id DESC LIMIT 1""", (key,)).fetchone()
+            AND action IN ('close','reject') ORDER BY id DESC LIMIT 1""", (key,)).fetchone()
     return dict(r) if r else None
 
 

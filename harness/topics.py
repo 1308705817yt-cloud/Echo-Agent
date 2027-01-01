@@ -72,7 +72,7 @@ def canonical(key):
 
 
 def classify_topic(intent, read_topics, query):
-    # 与回答核验复用同一个政策分类，避免独立的关键词列表与知识库漂移。
+    # 这些标签用于客服记录与统计，不向模型注入业务判断。
     from .planning import LOGISTICS, ORDER, PRICE, STATUS, clauses, policy_topics
     if intent in ("security", "restricted", "human", "profile", "chat"):
         return canonical(intent)
@@ -97,32 +97,23 @@ def classify_topic(intent, read_topics, query):
     return canonical("+".join(labels) or intent)
 
 
-def ticket_topic(plan, query, coverage, understanding):
-    """人工是处理渠道。用业务主题匹配普通工单，无法归类时只合并纯转接请求。"""
+def ticket_topic(plan, q):
+    """按业务主题归并工单，无法归类时只合并纯转接请求。"""
     from .planning import LOGISTICS, PRICE, STATUS, policy_topics
-    if plan.gaps:
-        return "其他"
-    labels = {item["topic"] for item in coverage if not item["supported"]}
-    if not labels:
-        labels = set(plan.read_topics or ()) - {"其他"}
-    q = query
-    if not labels:
-        labels.update(policy_topics(q))
-        if STATUS.search(q):
-            labels.add("退款进度")
-        elif "退款" in q or plan.intent == "refund":
-            labels.add("退款")
-        if LOGISTICS.search(q):
-            labels.add("物流")
-        if PRICE.search(q):
-            labels.add("实付")
+    labels = set(policy_topics(q))
+    if STATUS.search(q):
+        labels.add("退款进度")
+    elif "退款" in q or plan.intent == "refund":
+        labels.add("退款")
+    if LOGISTICS.search(q):
+        labels.add("物流")
+    if PRICE.search(q):
+        labels.add("实付")
     if not labels:
         if re.search("少了|缺少|漏了", q):
             labels.add("缺件")
         elif re.search("坏了|没声音|没有声音|不能用|故障", q):
             labels.add("维修")
-    if understanding:
-        labels.difference_update(understanding.excluded)
     if labels:
         return canonical("+".join(labels))
     if plan.intent == "security":

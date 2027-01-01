@@ -2,19 +2,14 @@
 from collections import Counter, defaultdict
 
 from .csds_classifier import Centroids, MAPPING, label, questions
-from harness.binding import bind
 from .classifier import suggest
-from harness.state import ExecutionState, ModelContext, Trace
-from harness.router import route
 from harness.topics import classify_topic
 
 
-def agent_topics(texts):
+def workbench_topics(texts):
     found = set()
     for text in texts:
-        context = ModelContext.bind(ExecutionState(learn=False), Trace())
-        decision = route(bind(text, {}), context)
-        found.update(classify_topic(decision.intent, decision.topics, decision.focus or text).split("+"))
+        found.update(classify_topic("faq", (), text).split("+"))
     return found
 
 
@@ -70,7 +65,7 @@ def evaluate(model, rows):
     for row in rows:
         texts = questions(row)
         guesses = model.predict(texts)
-        detected = agent_topics(texts)
+        detected = workbench_topics(texts)
         labels = list(map(label, row["QA"]))
         gold = set(labels) - {""}
         mapped = mapped_topics(gold)
@@ -100,7 +95,7 @@ def evaluate(model, rows):
     return {
         "sessions": n["sessions"], "pairs": n["pairs"], "blank_pairs": n["blank"],
         "mapped_pairs": n["mapped"], "mapped_sessions": n["covered"],
-        "agent_offline": metrics(routed),
+        "workbench_topics": metrics(routed),
         "train_centroids": {
             "sessions": model.size, "classes": model.classes,
             "mapped_top3": metrics(baseline),

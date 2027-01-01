@@ -1,4 +1,3 @@
-from tests.replay import setUpModule, tearDownModule
 import csv
 import io
 import json
@@ -107,7 +106,7 @@ class OlistTests(unittest.TestCase):
             self.assertEqual(api.get(root).json(),{"available":False})
             self.assertEqual(api.get(root+"/week"+params).status_code,404)
             self.assertFalse(self.path.exists())
-            self.assertEqual(len(store.rows("SELECT * FROM orders")),6)
+            self.assertEqual(len(store.rows("SELECT * FROM orders")),1000)
 
     def test_model_only_receives_historical_aggregates(self):
         prompts = []

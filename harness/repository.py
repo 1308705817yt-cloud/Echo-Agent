@@ -25,17 +25,8 @@ class AfterSalesRepository:
     def pending_case(self, ticket):
         return self.db.execute("SELECT * FROM tickets WHERE id=? AND status='open'", (ticket,)).fetchone()
 
-    def customer_case(self, owner, *, ticket="", oid="", category=""):
-        if ticket:
-            return self.db.execute("SELECT * FROM tickets WHERE id=? AND owner=?", (ticket, owner)).fetchone()
-        if category:
-            return self.db.execute("""SELECT * FROM tickets WHERE owner=? AND order_id=? AND category=?
-                ORDER BY created DESC LIMIT 1""", (owner, oid, category)).fetchone()
-        if oid:
-            return self.db.execute("""SELECT * FROM tickets WHERE owner=? AND order_id=?
-                AND category!='refund' ORDER BY created DESC,rowid DESC LIMIT 1""", (owner, oid)).fetchone()
-        return self.db.execute("SELECT * FROM tickets WHERE owner=? ORDER BY created DESC LIMIT 1",
-                               (owner,)).fetchone()
+    def customer_case(self, owner, *, ticket):
+        return self.db.execute("SELECT * FROM tickets WHERE id=? AND owner=?", (ticket, owner)).fetchone()
 
     @staticmethod
     def summary(row):
@@ -71,10 +62,6 @@ class AfterSalesRepository:
         if owner is not None:
             return self.db.execute("SELECT * FROM refunds WHERE owner=? AND order_id=?", (owner, oid)).fetchone()
         return self.db.execute("SELECT * FROM refunds WHERE order_id=?", (oid,)).fetchone()
-
-    def insert_refund(self, owner, oid, cents, source, now):
-        return bool(self.db.execute("""INSERT INTO refunds(order_id,owner,cents,source,created)
-            VALUES(?,?,?,?,?) ON CONFLICT(order_id) DO NOTHING""", (oid, owner, cents, source, now)).rowcount)
 
     def update_refund(self, oid, previous, version, status):
         return self.db.execute("""UPDATE refunds SET status=?,version=version+1

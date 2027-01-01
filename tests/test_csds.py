@@ -1,5 +1,4 @@
 """只用合成会话。禁止在测试套件中读取真实留出数据。"""
-from tests.replay import setUpModule, tearDownModule
 from contextlib import closing
 from hashlib import sha256
 import json
@@ -75,11 +74,11 @@ class CSDS(unittest.TestCase):
     def test_validation_never_reads_holdout_or_fits_validation(self):
         self.install()
         csds.raw_path(self.root, "test").unlink()
-        with patch.object(csds_eval, "agent_topics", return_value={"配送时效"}) as agent:
+        with patch.object(csds_eval, "workbench_topics", return_value={"配送时效"}) as agent:
             report = csds.run(self.root)
             agent.assert_called_once_with(["配送要几天12345678"])
         self.assertEqual(report, csds.status(self.root)["validation"])
-        self.assertEqual(report["metrics"]["agent_offline"]["topic_recall"]["rate"], 1)
+        self.assertEqual(report["metrics"]["workbench_topics"]["topic_recall"]["rate"], 1)
         self.assertEqual(report["metrics"]["train_centroids"]["top1_hit"]["hits"], 1)
         self.assertNotIn("12345678", str(report))
         csds.raw_path(self.root, "val").write_bytes(b"[]")
@@ -91,15 +90,15 @@ class CSDS(unittest.TestCase):
         row["QA"] += [{"Topic": "申请退款"}, {"intent": ""}, {"intent": "配送周期"}]
         model = unittest.mock.Mock(size=2, classes=1)
         model.predict.return_value = ["配送周期"]
-        with patch.object(csds_eval, "agent_topics", return_value={"配送时效"}):
+        with patch.object(csds_eval, "workbench_topics", return_value={"配送时效"}):
             result = csds_eval.evaluate(model, [row])
         model.predict.assert_called_once_with(["配送多久"])
         self.assertEqual(result["blank_pairs"], 1)
-        self.assertEqual(result["agent_offline"]["topic_recall"]["rate"], .5)
-        self.assertEqual(result["agent_offline"]["multi_all_recalled"]["rate"], 0)
+        self.assertEqual(result["workbench_topics"]["topic_recall"]["rate"], .5)
+        self.assertEqual(result["workbench_topics"]["multi_all_recalled"]["rate"], 0)
         self.assertEqual(result["train_centroids"]["recall_at_3"]["total"], 2)
-        self.assertEqual(result["train_centroids"]["mapped_top3"], result["agent_offline"])
-        self.assertIsNone(csds_eval.evaluate(model, [])["agent_offline"]["topic_recall"]["rate"])
+        self.assertEqual(result["train_centroids"]["mapped_top3"], result["workbench_topics"])
+        self.assertIsNone(csds_eval.evaluate(model, [])["workbench_topics"]["topic_recall"]["rate"])
 
     def test_fallback_is_scored_on_question_evidence_only(self):
         row = case("a", "明 天 到 吗")

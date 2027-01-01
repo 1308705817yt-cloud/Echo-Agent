@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "metrics": {
+    "counts": {
+      "pending": 423,
+      "delivered": 373,
+      "cancelled": 102,
+      "processed": 102
+    },
+    "total": 1000,
+    "failures": [],
+    "unexpected_refunds": 0,
+    "model_requests": 0
+  }
+}

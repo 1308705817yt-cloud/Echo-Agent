@@ -1,7 +1,6 @@
 """会话、用户、工单和审计。只在写入阶段持有 SQLite 事务。"""
 import json
 import math
-import os
 import sqlite3
 import threading
 import time
@@ -14,9 +13,8 @@ from .common import dump
 
 class Store:
     def __init__(self, path=".harness/retail.sqlite", cache=None, *, empty=False):
-        fixture = os.getenv("HARNESS_REPLAY_DIR") if not empty else None
-        self.retail = not (fixture or empty)
         Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self.retail = not empty
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.lock = threading.RLock()
@@ -25,7 +23,6 @@ class Store:
         self.db.executescript("""
         CREATE TABLE IF NOT EXISTS sessions(
             owner TEXT, sid TEXT, updated REAL, state TEXT, PRIMARY KEY(owner,sid));
-        CREATE TABLE IF NOT EXISTS profiles(owner TEXT PRIMARY KEY, preference TEXT);
         CREATE TABLE IF NOT EXISTS turns(
             id TEXT PRIMARY KEY, owner TEXT, sid TEXT, created REAL, intent TEXT,
             emotion TEXT, priority TEXT, outcome TEXT, follow_up INTEGER,
@@ -37,17 +34,16 @@ class Store:
             turn_id TEXT PRIMARY KEY, ticket TEXT NOT NULL, created REAL NOT NULL, message TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS ticket_messages_by_ticket ON ticket_messages(ticket,created);
         CREATE TABLE IF NOT EXISTS refunds(
-            order_id TEXT PRIMARY KEY, owner TEXT, cents INTEGER, source TEXT, created REAL);
+            order_id TEXT PRIMARY KEY, owner TEXT, cents INTEGER, source TEXT, created REAL,
+            status TEXT NOT NULL DEFAULT 'processing', version INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS notifications(
             id INTEGER PRIMARY KEY, ticket TEXT, action TEXT, created REAL);
         """)
-        from .orders import migrate
+        from .orders import setup_orders
         from . import learning
         from .operations import setup
         with self.transaction() as db:
-            if fixture and db.execute("SELECT 1 FROM sqlite_master WHERE name='retail_source'").fetchone():
-                raise ValueError("归档回归不能向零售业务库写入样本")
-            migrate(db, fixture)
+            setup_orders(db)
             if self.retail:
                 from .retail_data import install
                 install(db)
@@ -77,14 +73,6 @@ class Store:
     def rows(self, sql, *args):
         with self.lock:
             return [dict(row) for row in self.db.execute(sql, args)]
-
-    def invalidate_quote(self, db, owner, sid):
-        # 缓存版本与失效同步更新，避免从旧 Redis 键取回已撤销的报价。
-        now = time.time()
-        db.execute("""UPDATE sessions SET state=json_remove(state,'$.pending'),
-                      updated=max(updated+0.000001,?)
-                      WHERE owner=? AND sid=? AND updated>=?
-                      AND json_type(state,'$.pending') IS NOT NULL""", (now, owner, sid, now - 1800))
 
     def load(self, owner, sid):
         rows = self.rows("SELECT updated,state FROM sessions WHERE owner=? AND sid=?", owner, sid)
@@ -120,15 +108,6 @@ class Store:
                 self.cache.setex(key, 1800, record.session)
             except Exception:
                 pass
-
-    def set_preference(self, owner, preference):
-        with self.transaction() as db:
-            db.execute("INSERT OR REPLACE INTO profiles VALUES(?,?)", (owner, preference))
-
-    def profile(self, owner):
-        pref = self.rows("SELECT preference FROM profiles WHERE owner=?", owner)
-        history = self.rows("SELECT intent,outcome FROM turns WHERE owner=? ORDER BY created DESC LIMIT 3", owner)
-        return {"preference": pref[0]["preference"] if pref else "标准", "history": history}
 
     def open_ticket(self, db, key, owner, sid, order_id, category, reason, priority, summary):
         now = time.time()
